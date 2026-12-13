@@ -220,10 +220,9 @@ function atlas() {
 }
 
 // Geometry-only pass used to validate the same rendered placements in Node.
-export function library(display) {
+export function library(display, art = brandAtlas(signs)) {
   const sheet = typeof document === 'undefined' ? { label: () => [0, 0, 1, 1], map: null, flush() {} } : atlas()
   const shapes = Object.fromEntries(Object.entries(meshTypes).map(([key, make]) => [key, make()]))
-  const art = brandAtlas(signs)
   const lettering = new T.MeshBasicMaterial({
     map: art.canvas ? atlasTexture(art.canvas) : null,
     vertexColors: true,

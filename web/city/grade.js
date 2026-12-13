@@ -1,9 +1,10 @@
 import grade from '../../world/city/grade.json' with { type: 'json' }
 
-const { x: west, z: north, step, grid } = grade
+const { step } = grade
 // Continuous planes on the two triangles of each DEM cell. Keep the local
 // surface offsets (road, kerb, platform) distinct from orthometric relief.
-export function rise(x, z) {
+export function rise(x, z, field = grade) {
+  const { x: west, z: north, step, grid } = field
   const u = Math.max(0, Math.min(grid[0].length - 1, (x - west) / step))
   const v = Math.max(0, Math.min(grid.length - 1, (z - north) / step))
   const i = Math.min(Math.floor(u), grid[0].length - 2)

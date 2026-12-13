@@ -12,7 +12,7 @@ import { railService, fountain, berths } from './transit.js'
 import { library, freeBatch, iron, wood, glass, cream, half } from './kit.js'
 
 const colors = [0x8e3529, 0xa49782, 0xe3dfd6, 0x2a3949, 0x525b5a, 0xc8c6bb, 0x304c5f, 0x355451]
-function car(f, i, near) {
+export function car(f, i, near) {
   const c = colors[i % colors.length],
     suv = i % 3 === 0
   const h = suv ? 1.76 : 1.48
@@ -47,7 +47,7 @@ function car(f, i, near) {
     }
   }
 }
-function tree(f, i, fir, near) {
+export function tree(f, i, fir, near) {
   const random = randomStream(i * 381 + 145)
   random()
   random()

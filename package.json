@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
+    "postbuild": "node web/build-districts.mjs",
     "preview": "vite preview",
     "test": "node --test",
     "check": "npm run build && npm test"
