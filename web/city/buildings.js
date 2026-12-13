@@ -12,7 +12,7 @@ const fronts = new Map([
   [1027654720, [0, 1, 'PATRICIA RESER CENTER FOR THE ARTS']],
   [367864242, [-1, 0, 'BG’S FOOD CARTEL']],
 ])
-export function building(batch, b, near) {
+export function building(batch, b, near, facade = { windows, storefront }) {
   if (b.id === 327190175 || b.id === 327190215) {
     const f = batch.frame(b.x, b.z, -0.337, b.base)
     const depth = b.id === 327190175 ? 1.031 : 0.688
@@ -64,13 +64,13 @@ export function building(batch, b, near) {
       best = score
       chosen = faces.length
     }
-    faces.push([X, Z, a, w, windows(b, index, X, Z, w)])
+    faces.push([X, Z, a, w, facade.windows(b, index, X, Z, w)])
   })
   for (const [i, [X, Z, a, w, shops]] of faces.entries()) {
     const f = batch.frame(X, Z, a, base),
       { box, sign, pane } = f
     const feature = i === chosen
-    if (shops) for (const suite of shops) storefront(f, b, suite, near)
+    if (shops) for (const suite of shops) facade.storefront(f, b, suite, near)
     const trim = home ? cream : garage ? 0x918f86 : b.mall ? 0x637988 : arc ? 0xadb4ad : iron
     const ledge = bank ? 0xb3583e : home ? 0x494d4c : library ? 0x75392e : cream
     box(trim, 0, h - 0.12, 0.12, w + 0.06, 0.23, 0.36)
@@ -104,7 +104,7 @@ export function building(batch, b, near) {
           if (theater && Z < -594) continue
           box(trim, t, y, 0.044, width + 0.1, ht + 0.1, 0.112)
           pane(
-            [1, 5, 7][(j + l + id) % 3],
+            [1, 5, 7][(j + l + Math.abs(id)) % 3],
             t,
             y,
             0.112,

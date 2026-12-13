@@ -2,7 +2,7 @@ import { rise } from './city/grade.js'
 import * as T from 'three'
 
 // One atlas for both sides of every real street name, stop sign and station board.
-function signAtlas(scene) {
+function signAtlas(scene, rise) {
   const atlas = document.createElement('canvas')
   atlas.width = 2048
   atlas.height = 4096
@@ -83,7 +83,8 @@ function signAtlas(scene) {
   return { add, finish }
 }
 
-export function streetFurniture(scene, terrain, trees, detail, signs = signAtlas(scene)) {
+export function streetFurniture(scene, terrain, trees, detail, signs, heightAt = rise) {
+  signs ??= signAtlas(scene, heightAt)
   const geometry = {
     box: new T.BoxGeometry(),
     rod: new T.CylinderGeometry(0.5, 0.5, 1, 8),
@@ -96,7 +97,7 @@ export function streetFurniture(scene, terrain, trees, detail, signs = signAtlas
     const key = (sampleTree ? 'sample:' : '') + type + ':' + Math.floor(x / 250) + ':' + Math.floor(z / 250)
     if (!bins.has(key)) bins.set(key, { type, sampleTree, items: [] })
     const matrix = new T.Matrix4().makeRotationY(-angle)
-    matrix.scale(new T.Vector3(w, h, d)).setPosition(x, y + rise(x, z), z)
+    matrix.scale(new T.Vector3(w, h, d)).setPosition(x, y + heightAt(x, z), z)
     bins.get(key).items.push([matrix, color])
   }
   const iron = 0x344549,
