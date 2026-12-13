@@ -167,7 +167,7 @@ function canopy(f, b, shop, y, trim, near) {
   const { t, w, name, id } = shop
   const stripe = /Clockwork|Bootleggers|Bakery|Family Cafe/.test(name)
   const color = stripe ? 0x25272a : colors[id % 7]
-  if (!b.mall && (stripe || (!/Nak Won|Lionheart|Kulfi/.test(name) && w > 5 && id % 4 === 1))) {
+  if (!b.mall && (stripe || (!/Nak Won|Kulfi/.test(name) && w > 5 && id % 4 === 1))) {
     const n = stripe && near ? Math.ceil(w / 0.33) : 1
     for (let i = 0; i < n; i++) {
       const x = t - w / 2 + ((i + 0.5) * w) / n,
@@ -183,8 +183,7 @@ function canopy(f, b, shop, y, trim, near) {
   f.box(trim, x, h + 0.46, 0.724, 0.089, 0.075, 1.53)
   f.link(trim, 0.042, [x, h + 0.851, 0.072], [x, h + 0.473, 0.94])
   for (const s of [0.384, 1.19]) f.rod(brass, x, h + 0.316, s, 0.021, 0.27)
-  const plate = name.includes('Lionheart') ? cream : trim
-  f.box(plate, x, h, 0.787, 0.105, 0.448, 1.258)
+  f.box(trim, x, h, 0.787, 0.105, 0.448, 1.258)
   for (const k of [-1, 1]) f.brand(name, x + k * 0.058, h, 0.787, 1.217, 0.425, -k * half)
 }
 
@@ -194,15 +193,10 @@ export function storefront(f, b, shop, near, signage, showcase) {
   const id = shop.id ?? Math.abs(b.id)
   const high = lintel(b)
   const trim = frameColors[id % 5]
-  const frame = name === 'Petco' ? 0x375777 : name === 'Lionheart Coffee Company' ? 0x171e20 : trim
+  const frame = name === 'Petco' ? 0x375777 : trim
   const named = !!name
   const d = named ? Math.min(2.86, w * 0.515, Math.sqrt(b.area) * 0.26) : Math.min(w * 0.33, 1.18)
-  const back =
-    name === 'Lionheart Coffee Company'
-      ? 0x67391b
-      : name === 'Clockwork Rose Tea Emporium'
-        ? 0x401713
-        : plaster[id % 5]
+  const back = name === 'Clockwork Rose Tea Emporium' ? 0x401713 : plaster[id % 5]
   const left = t - w / 2
   const count = Math.max(1, Math.floor(w / (named ? 2.45 : 3.33)))
   const span = w / count
@@ -246,7 +240,7 @@ export function storefront(f, b, shop, near, signage, showcase) {
         }
       } else {
         box(frame, x, 1.4, 0.012, 0.045, high - 0.18, 0.061)
-        if (!signage && named && j === 0 && !shop.returnWindow && w < 18 && name !== 'Lionheart Coffee Company')
+        if (!signage && named && j === 0 && !shop.returnWindow && w < 18)
           f.brand(name, x, 1.63, 0.053, Math.min(span * 0.61, 1.71), 0.297)
       }
     }
@@ -386,30 +380,6 @@ function feature(f, name, t, z, at, span) {
           0.106,
         )
       }
-    }
-    return true
-  }
-  if (name === 'Lionheart Coffee Company') {
-    // Espresso bar, bean hopper, cups and two portafilters.
-    const width = Math.min(span * 0.9, 1.69)
-    box(wood, t, 0.524, at, width, 0.922, 0.61)
-    box(0xf1d2a0, t, 1.007, at, width + 0.054, 0.084, 0.68)
-    box(0x234645, t, 1.322, at - 0.116, 0.79, 0.518, 0.243)
-    box(0xaaaba1, t, 1.536, at, 0.855, 0.159, 0.395)
-    box(iron, t, 1.082, at, 0.88, 0.061, 0.45)
-    for (const side of [-1, 1]) {
-      rod(iron, t + side * 0.188, 1.425, at + 0.092, 0.125, 0.117)
-      box(iron, t + side * 0.295, 1.401, at + 0.107, 0.235, 0.036, 0.043)
-      rod(cream, t + side * 0.188, 1.17, at + 0.096, 0.108, 0.111)
-    }
-    for (let i = -2; i < 3; i++) rod(cream, t + i * 0.126, 1.679, at, 0.095, 0.116)
-    rod(iron, t + 0.589, 1.278, at, 0.19, 0.449)
-    rod(0x63321e, t + 0.589, 1.611, at, 0.236, 0.235)
-    rod(iron, t + 0.589, 1.741, at, 0.25, 0.032)
-    for (let i = 0; i < 2; i++) {
-      const y = 1.59 + i * 0.426
-      box(wood, t, y, z, span * 0.84, 0.056, 0.315)
-      for (let j = -2; j < 3; j++) box(j % 2 ? cream : 0xba7845, t + j * 0.229, y + 0.16, z, 0.185, 0.28, 0.153)
     }
     return true
   }

@@ -1,3 +1,4 @@
+import { coffeeShop } from './lionheart/cafe.js'
 import { lookingAt, shopStops } from './city/shops.js'
 import { guidedWalk, paintTrail, walkTitle } from './city/guide.js'
 import { places, destination, nearestPlace, notes } from './city/destinations.js'
@@ -11,8 +12,7 @@ import roads from '../world/roads.json'
 
 import { clear, edges, lanes, nearest } from './city/clearance.js'
 const shopNotes = {
-  'Lionheart Coffee Company':
-    '从 Watson 转过街角，两面橱窗属于同一家咖啡店。看看吧台上的咖啡机，再转身找 1st Street 的户外长桌。',
+  'Lionheart Coffee Company': '沿着弧形窗转到 1st，走进门牌 4590 的凹廊。在吧台点一杯咖啡，试试窗边长桌。',
   'Clockwork Rose Tea Emporium': '条纹雨篷下是一间蒸汽朋克主题的下午茶室。找一找黄铜钟摆和三层点心架。',
   'Happy Lamb Hot Pot': '从停车场走向这排廊柱，红灯笼后面能看到桌上的火锅。沿柱廊往北走就是亚洲超市。',
   'Forager Vintage': '橱窗里的衣架和折叠毛衣是这间古着店的线索。沿着二层砖楼继续向东走，留意街边挑牌。',
@@ -56,8 +56,18 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     changed = true
   })
   const sky = new T.Color(0xc6e0ee)
-  const open = (x, z) => clear(x, z) && !terrain.blocked(x, z) && !sample.blocked(x, z)
-  const canStep = (x, z) => open(x, z) && !sample.trainAt(x, z)
+  const open = (x, z) => clear(x, z) && !terrain.blocked(x, z) && !sample.blocked(x, z) && !cafe.rail(x, z)
+  const cafe = coffeeShop(
+    scene,
+    eye,
+    keys,
+    () => {
+      changed = true
+      sun.shadow.needsUpdate = true
+    },
+    open,
+  )
+  const canStep = (x, z) => (cafe.accessible(x, z) || open(x, z)) && !sample.trainAt(x, z)
   const auto = guidedWalk(pos, open, (x, z) => sample.trainAt(x, z))
   const autoButton = document.querySelector('#auto')
   let remain = 0
@@ -87,7 +97,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   let selected
   const info = document.querySelector('#info')
   const story = document.querySelector('#story')
-  const paused = () => postcard.open || story.open
+  const paused = () => postcard.open || story.open || cafe.modal
   info.onclick = () => {
     if (!active || paused() || info.disabled) return
     const { place } = nearestPlace(pos.x, pos.z)
@@ -136,7 +146,8 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     if (active && !e.repeat && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'p') photo()
   })
   function place(x, z, dx, dz) {
-    if (!canStep(x, z)) return false
+    if (!open(x, z) || sample.trainAt(x, z)) return false
+    cafe.reset()
     if (story.open) story.close()
     if (postcard.open) postcard.close()
     menuOpen(false)
@@ -167,6 +178,15 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     }
   }
   function land(key) {
+    if (key === 'lionheart') {
+      const [x, z, u, v] = cafe.start()
+      for (const offset of [0, 0.55, 1.1, 1.65, 2.2, 2.65])
+        if (place(x + offset * u, z + offset * v, u, v)) {
+          pitch = 0.06
+          return
+        }
+      return land('watson')
+    }
     const [x, z, u, v] = destination[key]
     if (!place(x, z, u, v)) {
       for (let r = 0.5; r <= 8; r += 0.5)
@@ -199,6 +219,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   })
   const fromHash = () => {
     const key = location.hash.slice(1)
+    if (key === 'lionheart' || key === 'shop-lionheart-coffee-company') return land('lionheart')
     if (Object.hasOwn(destination, key)) land(key)
     if (key.startsWith('shop-')) {
       const shop = shopStops.find((s) => 'shop-' + s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === key)
@@ -239,6 +260,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   }
   function stop() {
     if (!active) return
+    cafe.reset()
     active = false
     ctl.enabled = true
     keys.clear()
@@ -258,8 +280,8 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   document.querySelector('#back').onclick = stop
   window.addEventListener('keydown', (e) => {
     if (paused() || e.metaKey || e.ctrlKey || e.altKey) return
-    if (active && !e.repeat && e.key.toLowerCase() === 'e') info.click()
-    if (e.key === 'Escape') menu.hidden ? stop() : menuOpen(false)
+    if (active && !e.repeat && e.key.toLowerCase() === 'e' && !cafe.act()) info.click()
+    if (e.key === 'Escape' && !cafe.escape()) menu.hidden ? stop() : menuOpen(false)
     if (active && !e.repeat && e.key.toLowerCase() === 'b') sample.toggle()
   })
   el.ondblclick = (e) => {
@@ -281,6 +303,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
       menuOpen(false)
       auto.stop()
       syncWalk()
+      cafe.interrupt()
       drag = [e.clientX, e.clientY]
       el.setPointerCapture(e.pointerId)
     }
@@ -387,7 +410,19 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
       auto.stop()
       syncWalk()
     }
-    if (auto.active) {
+    const visit = cafe.tick(dt, yaw, pitch, v.lengthSq() || k('arrowleft') || k('arrowright'))
+    if (visit) {
+      yaw = visit.yaw
+      pitch = visit.pitch
+      distance += visit.moved
+      if (visit.dirty) changed = true
+    }
+    if (visit?.locked) {
+      if (auto.active) {
+        auto.stop()
+        syncWalk()
+      }
+    } else if (auto.active) {
       const step = auto.move(dt * (k('shift') ? 4 : 2.25))
       distance += step.traveled
       if (auto.active) {
@@ -407,7 +442,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
       distance += Math.hypot(pos.x - x, pos.z - z)
       changed = true
     }
-    const targetY = rise(pos.x, pos.z) + terrain.height(pos.x, pos.z) + 1.65
+    const targetY = cafe.height() ?? rise(pos.x, pos.z) + terrain.height(pos.x, pos.z) + 1.65
     if (Math.abs(targetY - pos.y) > 0.001) {
       pos.y += (targetY - pos.y) * (1 - Math.exp(-dt * 17))
       changed = true
@@ -415,7 +450,11 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     const animated = sample.animate(pos, dt)
     if (changed || animated) {
       const styled = sample.update(pos)
-      if (styled && (sample.blocked(pos.x, pos.z) || sample.trainAt(pos.x, pos.z))) {
+      if (
+        styled &&
+        cafe.height() === undefined &&
+        (sample.blocked(pos.x, pos.z) || sample.trainAt(pos.x, pos.z))
+      ) {
         // A map drop can predate texture loading or a change from whitebox.
         for (let r = 0.35; r <= 9; r += 0.35) {
           let found = false
@@ -432,9 +471,11 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
         }
       }
       sunlight(pos.x, pos.z, styled ? 54 : 105, styled)
+      eye.near = cafe.height() === undefined ? 0.14 : 0.045
       eye.aspect = innerWidth / innerHeight
       eye.updateProjectionMatrix()
       eye.rotation.set(pitch, yaw, 0, 'YXZ')
+      cafe.update(styled)
       if (sun.shadow.needsUpdate) {
         renderer.shadowMap.needsUpdate = true
         sun.shadow.needsUpdate = false

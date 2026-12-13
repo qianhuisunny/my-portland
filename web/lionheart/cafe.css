@@ -1,0 +1,168 @@
+#tour #coffee:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(28px, env(safe-area-inset-bottom));
+  padding: 6px;
+  color: #f7ebd9;
+  background: #1e2929f7;
+  box-shadow: 0 5px 24px #20150f40;
+  white-space: nowrap;
+}
+#coffee small {
+  font:
+    italic 17px Georgia,
+    serif;
+  letter-spacing: 0;
+  color: #ffdfad;
+  padding: 0 12px;
+}
+#coffee button {
+  font-size: 14px;
+  padding: 12px;
+  border-radius: 9px;
+  color: inherit;
+}
+#coffee button:first-of-type {
+  background: #f8e8ce;
+  color: #432b22;
+}
+#coffee button:hover {
+  background: #ffd59c;
+  color: #352823;
+}
+#coffee button:disabled {
+  cursor: default;
+}
+@media (pointer: fine) {
+  #coffee button:first-of-type:not(:disabled):before {
+    content: 'E';
+    display: inline-block;
+    margin-right: 9px;
+    font: bold 12px Georgia;
+    border: 1px solid #99674788;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+}
+#tour.indoors :is(#guide, #mini, #info),
+#tour.at-door #guide {
+  display: none;
+}
+#tour #coffee-menu {
+  position: fixed;
+  max-width: min(360px, 76vw);
+  width: 100%;
+  color: #34271e;
+  background: #fffbf2;
+  padding: 26px 29px;
+  border: none;
+  border-radius: 14px;
+  box-shadow: 0 10px 50px #26160b44;
+}
+#coffee-menu::backdrop {
+  background: #150f0959;
+  backdrop-filter: blur(3px);
+}
+#coffee-menu h2 {
+  font:
+    bold italic 37px Georgia,
+    serif;
+  margin: 7px 0 13px;
+}
+#coffee-menu small {
+  font: bold 10px Arial;
+  letter-spacing: 0.16em;
+  color: #9a4b29;
+}
+#coffee-menu form {
+  position: absolute;
+  right: 20px;
+  top: 15px;
+}
+#coffee-menu form button {
+  font: 26px Georgia;
+  padding: 6px 9px;
+}
+#coffee-menu [data-coffee] {
+  display: flex;
+  gap: 18px;
+  text-align: left;
+  align-items: center;
+  padding: 17px 4px;
+  width: 100%;
+  border-top: 1px solid #68513836;
+}
+#coffee-menu [data-coffee]:before {
+  content: '';
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  background: radial-gradient(ellipse, #fce5be 12%, #c68045 53%, #8c451e 72%);
+  border-radius: 100%;
+  border: 4px solid #fff;
+  box-shadow:
+    0 0 0 1px #bea692,
+    1px 3px 4px #38230f42,
+    10px 0 0 -5px #f3ebd9;
+}
+#coffee-menu [data-coffee='1']:before {
+  background: radial-gradient(#fff0d0 55%, #a15129 71%);
+}
+#coffee-menu [data-coffee='2']:before {
+  background: radial-gradient(#402312 55%, #b4784a 71%);
+}
+#coffee-menu [data-coffee]:after {
+  content: '↗';
+  margin-left: auto;
+  color: #ad552c;
+}
+#coffee-menu [data-coffee]:hover {
+  color: #a64524;
+  background: #f7f1e3;
+}
+#coffee-menu b {
+  font:
+    italic 18px Georgia,
+    serif;
+  margin-left: 9px;
+}
+#coffee-menu span span {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #765842;
+  margin-top: 5px;
+}
+#coffee-menu p {
+  color: #815d44;
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #tour.at-door #info {
+    display: none;
+  }
+  #tour #coffee:not([hidden]) {
+    left: auto;
+    right: 12px;
+    transform: none;
+    bottom: 47px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 145px);
+    gap: 2px;
+  }
+  #coffee small {
+    width: 100%;
+    text-align: center;
+    font-size: 14px;
+    padding: 5px 4px;
+  }
+  #coffee button {
+    font-size: 12px;
+    padding: 11px 7px;
+  }
+}

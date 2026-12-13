@@ -1,3 +1,4 @@
+import { isCafeEdge } from './lionheart/layout.js'
 import { windows, lintel } from './city/shops.js'
 import { rise, drape } from './city/grade.js'
 import { blocks, marketSpace } from './city/blocks.js'
@@ -78,6 +79,8 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
     buildings = batch(scene, true, rise),
     closures = new T.Group(),
     plugs = batch(closures, true, rise),
+    infill = new T.Group(),
+    corner = batch(infill, true, rise),
     trees = []
   const { face } = base
   function surface(rings, y, color, wall, walkable = true, block) {
@@ -100,11 +103,13 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
           else {
             const band = (bottom, top, c) =>
               buildings.face(c, [x, bottom, z], [x, top, z], [a, top, b], [a, bottom, b])
-            const opening = windows(block, i, (x + a) / 2, (z + b) / 2, Math.hypot(x - a, z - b))
+            const special = isCafeEdge(block, i)
+            const opening = special || windows(block, i, (x + a) / 2, (z + b) / 2, Math.hypot(x - a, z - b))
             if (opening) {
               // Keep original shell and collisions intact for geographic mode.
               const top = lintel(block)
-              plugs.face(wall, [x, 0, z], [x, top, z], [a, top, b], [a, 0, b])
+              const fill = special ? corner : plugs
+              fill.face(wall, [x, 0, z], [x, top, z], [a, top, b], [a, 0, b])
               band(top, y - 0.14, wall)
             } else {
               band(0, 0.38, 0xbdbcb5)
@@ -139,6 +144,7 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
       const b = blocks[bi++]
       buildings.select(b)
       plugs.select(b)
+      corner.select(b)
       surface([p], b.h, 0xfffdf7, 0xeeeae2, false, b)
     }
     if (k === 'lot') surface([p], 0.018, 0x929a9e)
@@ -220,6 +226,11 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
   base.finish()
   buildings.finish()
   plugs.finish()
+  corner.finish()
+  for (const mesh of [...infill.children]) {
+    mesh.userData.corner = true
+    scene.add(mesh)
+  }
   for (const mesh of [...closures.children]) {
     mesh.userData = { whitebox: true }
     scene.add(mesh)

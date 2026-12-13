@@ -1,3 +1,4 @@
+import { plan } from './lionheart/layout.js'
 import { rise } from './city/grade.js'
 import { walkTitle } from './city/guide.js'
 import { places as tour } from './city/destinations.js'
@@ -323,6 +324,30 @@ function App() {
             </a>
           </div>
         </dialog>
+        <div id="coffee" hidden>
+          <small />
+          <button />
+          <button hidden />
+          <button hidden />
+          <button hidden>出店</button>
+        </div>
+        <dialog id="coffee-menu" aria-labelledby="coffee-title">
+          <form method="dialog">
+            <button aria-label="取消点单">×</button>
+          </form>
+          <small>4590 SW WATSON AVE</small>
+          <h2 id="coffee-title">Lionheart</h2>
+          {plan.drinks.map(({ name, en, note }, i) => (
+            <button data-coffee={i} key={en}>
+              <span>
+                {name}
+                <b>{en}</b>
+                <span>{note}</span>
+              </span>
+            </button>
+          ))}
+          <p>店内享用 · 游戏点单，无需付款</p>
+        </dialog>
         <div id="guide">
           <button id="auto" title="沿橙线自动步行，移动即可接手">
             沿线漫步
@@ -332,6 +357,10 @@ function App() {
           </button>
           <div id="stops" aria-label="步行起点" hidden>
             <p>{walkTitle}</p>
+            <button data-place="lionheart">
+              <b>Lionheart Coffee</b>
+              <span>Watson × 1st · 进店喝咖啡</span>
+            </button>
             {tour.map(([key, name, , note]) => (
               <button key={key} data-place={key}>
                 <b>{name}</b>
