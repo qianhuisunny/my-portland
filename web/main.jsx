@@ -12,7 +12,7 @@ const places=[
  ['BG’s Food Cartel',-99,-305,3],['1st Street Pocha',85,-10,6],
  ['Happy Lamb',540,-615,7],['Petco',673,-470,10],
  ['Asian Family Market',548,-650,9],['City Park',85,245,1],
- ['HomeGoods',525,-470,10],['Teso Life',565,-510,10]]
+ ['Beaverton Central',-8,-496,4],['Transit Center',435,-608,4],['HomeGoods',525,-470,10],['Teso Life',565,-510,10]]
 const views=[[66,-33,745],[615,-529,300],[280,-260,1310]]
 let jump,zoom,north
 function init(){
@@ -24,9 +24,39 @@ function init(){
  scene.add(new T.HemisphereLight(0xf5faff,0xfff4e9,1.94))
  const sun=new T.DirectionalLight(0xfff7e8,1.67)
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
- Object.assign(sun.shadow.camera,{left:-550,right:550,top:550,bottom:-550,near:2,far:2500})
- sun.shadow.normalBias=.22;sun.shadow.bias=-.00009
- scene.add(sun,sun.target);city(scene)
+ scene.add(sun,sun.target)
+ const terrain=city(scene)
+ ren.shadowMap.autoUpdate=false
+ function sunlight(x,z,extent){
+  const camera=sun.shadow.camera
+  if(camera.right===extent&&Math.hypot(sun.target.position.x-x,sun.target.position.z-z)<extent*.24)return
+  Object.assign(camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:2,far:extent*5})
+  camera.updateProjectionMatrix()
+  sun.shadow.normalBias=extent*.00055
+  sun.shadow.bias=-.00023
+  sun.target.position.set(x,0,z)
+  sun.position.set(-1.12,1.76,.84).multiplyScalar(extent).add(sun.target.position)
+  ren.shadowMap.needsUpdate=true
+ }
+ if(import.meta.env.DEV && location.search.includes('profile')){
+  const meter=document.createElement('output')
+  meter.style.cssText='position:fixed;top:0;left:0;background:black;color:white;font:11px monospace;z-index:10'
+  document.body.append(meter)
+  const render=ren.render.bind(ren)
+  let first=0,last=0,start=0,count=0
+  ren.render=(...args)=>{
+   render(...args)
+   const now=performance.now()
+   if(!first)first=now
+   if(now-last>240){start=now;count=0}
+   last=now
+   if(now-start>=950){
+    meter.textContent=[innerWidth+'×'+innerHeight,'DPR '+ren.getPixelRatio(),Math.round(first)+'ms',Math.round(count*1000/(now-start))+' fps'].join(' · ')
+    start=now;count=0
+   }
+   count++
+  }
+ }
  const ctl=new MapControls(cam,ren.domElement)
  ctl.minPolarAngle=.02;ctl.maxPolarAngle=1.31;ctl.minZoom=.31;ctl.maxZoom=10
  const angle=new T.Vector3(420,1130,1310)
@@ -52,7 +82,9 @@ function init(){
  window.onkeydown=e=>keys.add(e.key.toLowerCase())
  window.onkeyup=e=>keys.delete(e.key.toLowerCase())
  window.onblur=()=>keys.clear()
- const walking=walker(scene,ren,ctl,keys,(x,z)=>{jump([x,z,225],true);dirty=true})
+ const walking=walker(scene,ren,ctl,keys,terrain,sunlight,(x,z)=>{
+  jump([x,z,225],true);dirty=true
+ })
  let last=performance.now()
  function draw(now){
   requestAnimationFrame(draw)
@@ -73,7 +105,7 @@ function init(){
   ctl.update()
   if(!dirty)return
   dirty=false
-  sun.target.position.copy(ctl.target);sun.position.set(-530,850,350).add(ctl.target)
+  sunlight(ctl.target.x,ctl.target.z,Math.ceil(860/cam.zoom))
   ren.render(scene,cam)
   const used=[]
   labels.forEach((el,i)=>{
@@ -115,7 +147,12 @@ function App(){
  <header><small>PORTLAND RETRO</small><h1>Beaverton</h1></header>
  <section><button title="正北俯视" onClick={()=>north()}><span id="needle">▲</span>N</button>
  <button aria-label="放大" onClick={()=>zoom(1.4)}>+</button><button aria-label="缩小" onClick={()=>zoom(1/1.4)}>−</button></section>
- <div id="tour"><button id="back">← 返回地图</button><div id="info"><strong id="where"/><div id="meters"/></div><canvas id="mini" width="300" height="300"/><div id="pad"/><div id="help">WASD 步行 · 拖动看四周 · Shift 快走 · Esc 返回</div></div>
+ <div id="tour"><button id="back">← 返回地图</button><div id="info"><strong id="where"/><div id="meters"/></div><canvas id="mini" width="300" height="300"/><div id="pad"/>
+ <div id="stops" aria-label="步行起点">
+  <button data-place="watson">Watson × 1st</button>
+  <button data-place="plaza">Canyon Place</button>
+  <button data-place="max">MAX Central</button>
+ </div><div id="help">WASD 步行 · 拖动看四周 · Shift 快走 · Esc 返回</div></div>
  <nav>{['Old Town','Canyon Place','全景'].map((s,i)=><button className={active===i?'on':''} key={s} onClick={()=>{set(i);jump(views[i])}}>{s}</button>)}<button id="walk">步行</button></nav>
  <aside/><footer>双击选点步行 · 右键旋转 · 滚轮缩放 · WASD 移动</footer>
  <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
