@@ -1,3 +1,4 @@
+import { local as cafeLocal } from '../lionheart/layout.js'
 import { rise } from '../city/grade.js'
 import * as T from 'three'
 import layout from '../../world/watson/facades.json'
@@ -86,6 +87,11 @@ export function autumn(group, random, terrain) {
           0.24 + 0.32 * b + random() * 0.18,
           T.SRGBColorSpace,
         )
+        // Prune overhang at the Watson glazing after drawing the random
+        // values so this local edit doesn't move any other tree.
+        const [u, d] = cafeLocal(pt.x, pt.z)
+        const radius = size * 0.71
+        if (u + radius > -3.34 && u < 0 && d > 1.6 && d < 10.63 && pt.y - radius < 3.16) continue
         leaves.push([new T.Matrix4().compose(pt, q, new T.Vector3(size, size, 1)), color])
       }
     }
