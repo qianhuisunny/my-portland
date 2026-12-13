@@ -25,7 +25,7 @@ const skinShape = new T.IcosahedronGeometry(1, 2)
 const identity = new T.Quaternion()
 const rot = (x = 0, y = 0, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z))
 
-function part(material) {
+export function part(material) {
   const positions = [],
     normals = [],
     colors = []
