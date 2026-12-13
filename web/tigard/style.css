@@ -1,0 +1,108 @@
+.tigard header button {
+  pointer-events: auto;
+  margin-top: 10px;
+  background: #f7e9d5;
+  padding: 9px 12px;
+  border-radius: 9px;
+  color: #853f29;
+}
+.tigard > canvas {
+  touch-action: none;
+}
+.tigard #tour #hint {
+  top: 19px;
+  left: 104px;
+  padding: 10px 12px;
+  pointer-events: none;
+  font-size: 11px;
+  transition: opacity 0.4s;
+}
+.tigard #stops b {
+  font-weight: 600;
+}
+.tigard .visited b::after {
+  content: ' ✓';
+  color: #b6532b;
+}
+.tigard #tour #story,
+.tigard #tour #postcard {
+  margin: auto;
+}
+.tigard #info #meters {
+  font-variant-numeric: tabular-nums;
+}
+.tigard.clean #credit {
+  display: none;
+}
+.tigard #mini {
+  background: #ede7da;
+}
+@media (max-width: 1000px), (pointer: coarse) {
+  .tigard #tour #hint {
+    display: none;
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .tigard #tour #guide {
+    bottom: 45px;
+    left: auto;
+    right: 11px;
+    transform: none;
+  }
+  .tigard #stops:not([hidden]) {
+    right: 0;
+    left: auto;
+    transform: none;
+    width: min(485px, calc(100vw - 40px));
+  }
+  .tigard #tour #info {
+    max-width: 42vw;
+  }
+  .tigard #tour #back {
+    left: 10px;
+  }
+  .tigard #tour:has(#sample:not([hidden])) #mini {
+    width: 75px;
+    right: 10px;
+  }
+  .tigard #guide #auto,
+  .tigard #guide #choose {
+    font-size: 12px;
+    padding: 13px 9px;
+  }
+  .tigard #tour #pad {
+    left: 12px;
+  }
+  .tigard #tour #sample {
+    top: 86px;
+  }
+  .tigard #tour #meters {
+    white-space: normal;
+  }
+}
+@media (max-width: 350px) {
+  .tigard #tour #pad {
+    bottom: 102px;
+  }
+  .tigard #tour #guide {
+    bottom: 36px;
+  }
+  .tigard #tour #sample {
+    top: 105px;
+  }
+}
+@media (max-height: 510px) {
+  .tigard #tour #stops:not([hidden]) {
+    position: fixed;
+    top: 10px;
+    bottom: 95px;
+    right: 10px;
+  }
+  .tigard #tour #sample {
+    top: 10px;
+    left: 30%;
+  }
+  .tigard #tour #info {
+    left: 55%;
+  }
+}
