@@ -2,11 +2,13 @@
 
 [打开 3D 地图](https://qianhuisunny.github.io/my-portland/) · [构建和发布记录](https://github.com/qianhuisunny/my-portland/actions/workflows/pages.yml)
 
-从 [City Library](https://qianhuisunny.github.io/my-portland/#library) 选「沿线漫步」，走约 2.99 公里，穿过市立公园、农贸市场、[Watson × 1st](https://qianhuisunny.github.io/my-portland/#watson)、Broadway、餐车区、[MAX Central](https://qianhuisunny.github.io/my-portland/#max)、The Reser、换乘中心，最后到 [Canyon Place](https://qianhuisunny.github.io/my-portland/#plaza)。从 [Petco](https://qianhuisunny.github.io/my-portland/#petco) 可以反向走。路线为游戏内设计。
+从 [City Library](https://qianhuisunny.github.io/my-portland/#library) 选「沿线漫步」，走约 2.96 公里，穿过市立公园、农贸市场、[Watson × 1st](https://qianhuisunny.github.io/my-portland/#watson)、Broadway、餐车区、[MAX Central](https://qianhuisunny.github.io/my-portland/#max)、The Reser、换乘中心，最后到 [Canyon Place](https://qianhuisunny.github.io/my-portland/#plaza)。从 [Petco](https://qianhuisunny.github.io/my-portland/#petco) 可以反向走。路线为游戏内设计。
 
 - 双击地图选点或在「探索街区」选 11 个起点。WASD 步行，拖动转头，Shift 快走，Esc 返回。触屏使用左下角摇杆。手动移动会接管自动漫步。
-- 点带 ⓘ 的地名或按 E 阅读地点手记。浏览器在本地保存到访记录。P 预览相机照片，H 收起界面，B 在场景与地理白模间切换。步行时可选阴天或雨后暖光。
+- 点带 ⓘ 的地名或按 E 阅读地点手记。走近商店，对准橱窗按 E 或点店名查看地址并记录发现。试试 [Lionheart](https://qianhuisunny.github.io/my-portland/#shop-lionheart-coffee-company) 和 [Clockwork Rose](https://qianhuisunny.github.io/my-portland/#shop-clockwork-rose-tea-emporium)。浏览器在本地保存到访记录。P 预览相机照片，H 收起界面，B 在场景与地理白模间切换。步行默认雨后暖光，V 切换附近机位。
 - [场景研究、估算边界、重建和验收](docs/beaverton.md)
+
+[新街区共用要求](docs/neighborhood-brief.md)
 
 ## 本地开发
 

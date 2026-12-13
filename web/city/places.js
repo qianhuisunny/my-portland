@@ -1,3 +1,4 @@
+import { carts } from './shops.js'
 import * as T from 'three'
 import { gold, iron, cream, wood, glass, half } from './kit.js'
 import { rise } from './grade.js'
@@ -207,17 +208,24 @@ export function precincts(lib, root, terrain, obstacles) {
   })
   area(-91, -362, (b) => {
     const colors = [0xa5492c, 0x2e5650, 0xdd972d, 0x435970, 0x8b3139, 0x768445, 0xf4e6cc]
-    const cuisines = ['GYROS', 'TACOS', 'COFFEE', 'DUMPLINGS', 'BBQ', 'THAI', 'BOBA', 'PIZZA', 'RAMEN', 'CURRY']
-    function cart(x, z, a, j) {
+    function cart({ x, z, a, name }, j) {
       const f = local(b, x, z, a),
         c = colors[j % 7]
       f.hit(0, 0, 4.54, 2.53)
-      f.box(c, 0, 1.52, 0, 4.58, 2.53, 2.53)
+      f.box(c, 0, 0.654, 0, 4.58, 0.798, 2.53)
+      f.box(c, 0, 2.519, 0, 4.58, 0.526, 2.53)
+      f.box(c, 0, 1.66, -1.207, 4.58, 1.23, 0.116)
+      for (const side of [-1, 1]) f.box(c, side * 2.22, 1.66, 0, 0.145, 1.23, 2.53)
+      f.box(c, 1.67, 1.66, 1.196, 1.199, 1.23, 0.14)
+      f.box(c, -2.131, 1.66, 1.196, 0.327, 1.23, 0.14)
+      f.box(0x435352, -0.423, 1.7, -0.83, 3.24, 1.329, 0.079)
+      f.box(0xbebab0, -0.423, 1.312, -0.636, 3.29, 0.079, 0.466)
+      f.part('lit', 0xffc564, -0.424, 2.142, -0.647, 2.414, 0.067, 0.172)
+      for (let k = 0; k < 6; k++) f.rod(colors[(k + j) % 7], k * 0.416 - 1.62, 1.49, -0.571, 0.184, 0.316)
+      f.box(iron, 0.287, 1.208, 0.7, 0.528, 0.38, 0.46)
       f.box(cream, 0, 2.83, 0, 4.71, 0.176, 2.7)
       f.box(0xa5a7a2, -1.1, 3.13, 0.08, 0.98, 0.55, 0.85)
       f.rod(iron, 1.28, 3.24, -0.3, 0.38, 0.81)
-      f.box(0x282920, -0.42, 1.67, 1.28, 3.16, 1.27, 0.089)
-      f.pane([3, 4, 6][j % 3], -0.42, 1.67, 1.336, 3.08, 1.16)
       f.box(iron, -0.42, 1.67, 1.359, 0.068, 1.21, 0.064)
       if (j % 3 === 1)
         for (let n = 0; n < 7; n++) {
@@ -232,7 +240,8 @@ export function precincts(lib, root, terrain, obstacles) {
       if (j % 4 === 1 || j % 5 === 2) person(f, -0.84, 2.284, j)
       f.box(cream, -0.42, 1.04, 1.443, 3.32, 0.076, 0.54)
       f.box(cream, -0.42, 2.36, 1.72, 3.25, 0.082, 0.94, 0, -0.15)
-      f.sign(cuisines[j % 10], 0, 2.85, 1.4, 3.83, 0.583, '#2c3938')
+      f.box(iron, 0, 2.85, 1.34, 3.96, 0.72, 0.12)
+      f.brand(name, 0, 2.85, 1.415, 3.83, 0.647)
       f.box(cream, 1.58, 1.66, 1.28, 0.68, 1.25, 0.11)
       for (let i = 0; i < 6; i++) {
         f.box(iron, 1.58, 2.03 - i * 0.146, 1.349, 0.48, 0.023, 0.024)
@@ -240,10 +249,7 @@ export function precincts(lib, root, terrain, obstacles) {
       }
       for (const d of [-1, 1]) f.part('tire', iron, d * 1.4, 0.351, 1.22, 0.68, 0.68, 0.21)
     }
-    for (let j = 0; j < 8; j++) cart(-113.3 + j * 1.36, -341 - j * 5.35, -1.32, j)
-    for (let j = 0; j < 7; j++) cart(-79 + j * 1.21, -337 - j * 5.88, 1.77, j + 8)
-    for (let j = 0; j < 6; j++) cart(-96 + j * 5.77, -397 + 0.32 * j, 0.055, j + 15)
-    for (let j = 0; j < 4; j++) cart(-112 + j * 5.77, -335 + j * 0.9, Math.PI + 0.155, j + 21)
+    carts.forEach(cart)
     const f = local(b, -93, -368, 0.15)
     f.part('disc', 0x568447, 0, 0.046, 0, 13, 0.01, 18)
     for (let j = 0; j < 4; j++)

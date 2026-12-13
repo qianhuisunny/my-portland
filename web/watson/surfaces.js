@@ -244,17 +244,17 @@ function wetAsphalt(tiles, tex) {
   return puddle
 }
 
-function skyDome(tex, cloud) {
+function skyDome(tex) {
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { fleck: { value: tex }, cloud },
+    uniforms: { fleck: { value: tex } },
     vertexShader: `varying vec3 d;
    void main(){
      d=position;
      gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);
    }`,
-    fragmentShader: `varying vec3 d; uniform sampler2D fleck; uniform float cloud;
+    fragmentShader: `varying vec3 d; uniform sampler2D fleck;
    void main(){
     vec3 v=normalize(d);
     float y=max(.0,v.y);
@@ -264,9 +264,7 @@ function skyDome(tex, cloud) {
     vec3 col=mix(vec3(1.,.64,.38),vec3(.135,.35,.65),smoothstep(-.05,.47,y));
     col=mix(col,mix(vec3(1.,.86,.7),vec3(.65,.69,.74),y),smoothstep(.37,.72,n)*.85);
     col+=vec3(1.,.76,.4)*sun*.86;
-    vec3 gray=mix(vec3(.76,.79,.804),vec3(.19,.295,.38),smoothstep(.0,.74,y));
-    gray=mix(gray,vec3(.93,.94,.98),smoothstep(.32,.77,n)*.72);
-    gl_FragColor=vec4(mix(col,gray,cloud),1.);
+    gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
    }`,
   })
@@ -275,7 +273,7 @@ function skyDome(tex, cloud) {
   return dome
 }
 
-export function surfaces(scene, group, random, light, skyMap, cloud) {
+export function surfaces(scene, group, random, light, skyMap) {
   const tex = grain(random)
   const tiles = []
   const materials = {}
@@ -290,7 +288,7 @@ export function surfaces(scene, group, random, light, skyMap, cloud) {
     })
     tiles.push([mesh, mesh.material, materials[role]])
   }
-  group.add(skyDome(tex, cloud), wetAsphalt(tiles, tex))
+  group.add(skyDome(tex), wetAsphalt(tiles, tex))
   return (active) => {
     for (const [mesh, raw, dressed] of tiles) mesh.material = active ? dressed : raw
   }

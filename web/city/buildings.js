@@ -1,78 +1,17 @@
-import { edges, isFront, randomStream } from './blocks.js'
-import { iron, cream, glass, wood, half } from './kit.js'
+import { edges, randomStream } from './blocks.js'
+import { iron, cream, wood } from './kit.js'
+import { windows } from './shops.js'
+import { storefront } from './storefront.js'
 
-// Main entrances chosen on outward-facing edges of mapped footprints.
-// The secondary coordinate on Broadway controls tenant order, not the door width.
+// Commercial frontages are assigned by the GIS compiler.
 const fronts = new Map([
-  [
-    234722862,
-    [
-      0,
-      -1,
-      [
-        [128, 'FAMILY CAFE'],
-        [137, 'FORAGER VINTAGE'],
-        [146, 'DON’S FAVORITE FOODS'],
-        [155, 'BARBER'],
-        [163, 'SHOE REPAIR'],
-        [170, 'BEAVERTON SUB STATION'],
-      ],
-    ],
-  ],
-  [234722860, [0, -1, [[183, 'BROADWAY SALOON']]]],
-  [
-    234722857,
-    [
-      0,
-      -1,
-      [
-        [194, 'BOOTLEGGERS'],
-        [204, 'CLOCKWORK ROSE'],
-      ],
-    ],
-  ],
-  [
-    234722854,
-    [
-      0,
-      -1,
-      [
-        [217, 'TITO’S TAQUITOS'],
-        [226, 'DOS HERMANOS'],
-      ],
-    ],
-  ],
-  [234684388, [-1, 0, 'LOYAL LEGION']],
-  [234700983, [1, 0, 'LAZY DAYS']],
-  [234700974, [1, 0, 'BREAKSIDE']],
-  [234700975, [0, 1, 'TOP BURMESE']],
-  [327190232, [0, 1, 'HAPA PIZZA']],
-  [298020354, [-1, 0, 'AVA ROASTERIA']],
   [96737741, [0, 1, 'BEAVERTON CITY LIBRARY']],
   [97898731, [0, 1, 'CITY HALL  /  THE BEAVERTON BUILDING']],
   [97898729, [0, 1, 'P   THE ROUND']],
   [1027654721, [0, 1, 'P   BEAVERTON CENTRAL']],
   [1027654720, [0, 1, 'PATRICIA RESER CENTER FOR THE ARTS']],
-  [915322837, [1, 0, 'HYATT HOUSE']],
   [367864242, [-1, 0, 'BG’S FOOD CARTEL']],
-  [317887960, [1, 0, '快乐小羊   Happy Lamb Hot Pot']],
-  [317887949, [1, 0, 'ASIAN FAMILY MARKET']],
-  [96742040, [-1, 0, 'petco']],
-  [96742034, [0, -1, 'HomeGoods']],
-  [96742053, [1, 0, 'TESO LIFE']],
-  [317887957, [1, 0, 'bb.q CHICKEN']],
-  [317887972, [1, 0, 'AKIRA SUSHI']],
-  [317887978, [0, 1, 'NATURAL GROCERS']],
-  [96742042, [0, 1, 'PLATO’S CLOSET']],
-  [317887959, [1, 0, 'LUKE’S NOODLE HOUSE']],
-  [96742035, [-1, 0, 'SOLA SALONS']],
-  [317887977, [0, 1, 'STARBUCKS']],
-  [1082460732, [0, 1, 'PENZEYS SPICES']],
-  [317887961, [0, 1, 'PHIN CAPHE & BOBA']],
-  [317887971, [1, 0, 'FASHION KOREA']],
 ])
-const awnings = [0x314847, 0x6c3432, 0xac5c2d, 0x56554b, 0x264257]
-const signColors = ['#315347', '#792d20', '#263640', '#584031', '#953f26']
 export function building(batch, b, near) {
   if (b.id === 327190175 || b.id === 327190215) {
     const f = batch.frame(b.x, b.z, -0.337, b.base)
@@ -107,8 +46,6 @@ export function building(batch, b, near) {
   const library = id === 96737741,
     theater = id === 1027654720,
     bank = id === 234684388
-  const hotpot = id === 317887960,
-    pet = id === 96742040
   const front = fronts.get(id),
     arc = id === 130696049
   let best = -1,
@@ -116,36 +53,35 @@ export function building(batch, b, near) {
     long = 0,
     axis
   const faces = []
-  edges(b, (X, Z, a, w) => {
+  edges(b, (X, Z, a, w, index) => {
     if (w > long) {
       long = w
       axis = a
     }
-    if (w < 1.15 || isFront(id, X, Z)) return
+    if (w < 1.15) return
     const score = front ? (-Math.sin(a) * front[0] + Math.cos(a) * front[1]) * Math.sqrt(w) : w
     if (score > best) {
       best = score
       chosen = faces.length
     }
-    faces.push([X, Z, a, w])
+    faces.push([X, Z, a, w, windows(b, index, X, Z, w)])
   })
-  for (const [i, [X, Z, a, w]] of faces.entries()) {
+  for (const [i, [X, Z, a, w, shops]] of faces.entries()) {
     const f = batch.frame(X, Z, a, base),
       { box, sign, pane } = f
-    const feature = i === chosen,
-      store = b.mall || b.town || arc || (front && feature)
-    const accent = awnings[id % 5]
+    const feature = i === chosen
+    if (shops) for (const suite of shops) storefront(f, b, suite, near)
     const trim = home ? cream : garage ? 0x918f86 : b.mall ? 0x637988 : arc ? 0xadb4ad : iron
     const ledge = bank ? 0xb3583e : home ? 0x494d4c : library ? 0x75392e : cream
     box(trim, 0, h - 0.12, 0.12, w + 0.06, 0.23, 0.36)
     if (near) box(ledge, 0, h - 0.34, 0.1, w, 0.11, 0.3)
     if (w < 1.8 || h < 2.9) continue
     if (garage) {
-      for (let y = 1.9; y < h - 0.7; y += 3.25) {
+      for (let y = shops ? 5.15 : 1.9; y < h - 0.7; y += 3.25) {
         box(0x2f3839, 0, y, 0.032, w - 0.24, 1.89, 0.088)
         if (near) box(0xbdb49e, 0, y - 0.68, 0.135, w, 0.13, 0.15)
       }
-      for (let j = -w / 2 + 0.17; j < w / 2; j += 6.3) box(0xaea89a, j, h / 2, 0.14, 0.52, h, 0.41)
+      if (!shops) for (let j = -w / 2 + 0.17; j < w / 2; j += 6.3) box(0xaea89a, j, h / 2, 0.14, 0.52, h, 0.41)
     } else {
       const pitch = library ? 5.7 : home ? 4.4 : bank ? 4.1 : theater ? 2.55 : 3.15
       const n = Math.max(1, Math.floor(w / pitch))
@@ -154,28 +90,21 @@ export function building(batch, b, near) {
       const step = (h - 0.38) / floors
       for (let j = 0; j < n; j++) {
         const t = (j + 0.5 - n / 2) * span
-        const door =
-          feature &&
-          (j === Math.floor(n / 2) ||
-            (Array.isArray(front?.[2]) &&
-              front[2].some(([sx]) => Math.abs((sx - X) / Math.cos(a) - t) < span / 2)))
+        const door = feature && j === Math.floor(n / 2)
         if (home && j % 4 === 3 && !door) continue
-        for (let l = 0; l < floors; l++) {
-          const shop = l === 0 && store && !bank && !library
+        for (let l = shops ? 1 : 0; l < floors; l++) {
+          if (shops && step * l < 3.54) continue
           const high = theater || id === 97898731
-          const width = Math.min(
-            span - (shop || high ? 0.19 : 0.5),
-            shop ? 4.65 : high ? 4.1 : library ? 2.85 : 1.86,
-          )
-          const bottom = step * l + (l === 0 && door ? 0.23 : shop ? 0.43 : high ? 0.32 : 1.01)
-          const top = step * l + Math.min(step - 0.28, shop ? 3.1 : bank ? 4.1 : high || library ? 4.1 : 2.74)
+          const width = Math.min(span - (high ? 0.19 : 0.5), high ? 4.1 : library ? 2.85 : 1.86)
+          const bottom = step * l + (l === 0 && door ? 0.23 : high ? 0.32 : 1.01)
+          const top = step * l + Math.min(step - 0.28, bank ? 4.1 : high || library ? 4.1 : 2.74)
           if (top <= bottom || width < 0.3) continue
           const y = (bottom + top) / 2,
             ht = top - bottom
           if (theater && Z < -594) continue
           box(trim, t, y, 0.044, width + 0.1, ht + 0.1, 0.112)
           pane(
-            l > 0 ? [1, 5, 7][(j + l + id) % 3] : pet ? (j % 4 === 0 ? 1 : 4) : hotpot ? 3 : (j + id) % 8,
+            [1, 5, 7][(j + l + id) % 3],
             t,
             y,
             0.112,
@@ -190,7 +119,7 @@ export function building(batch, b, near) {
             if (!home) box(trim, t, top - 0.42, 0.15, width, 0.071, 0.085)
             if (l === 0 && door) {
               const doorWidth = Math.min(2.13, width)
-              const frame = pet ? 0x1c4266 : hotpot ? 0x422823 : iron
+              const frame = iron
               box(frame, t, 2.53, 0.198, doorWidth + 0.13, 0.14, 0.159)
               box(frame, t, 0.331, 0.197, doorWidth, 0.255, 0.153)
               for (const side of [-1, 1]) {
@@ -200,15 +129,7 @@ export function building(batch, b, near) {
               }
               if (front && width > 1.53) {
                 box(frame, t, 2.221, 0.185, 1.068, 0.269, 0.057)
-                sign(
-                  library || theater ? 'WELCOME' : 'OPEN',
-                  t,
-                  2.221,
-                  0.227,
-                  1.035,
-                  0.225,
-                  hotpot ? '#98291c' : '#203736',
-                )
+                sign(library || theater ? 'WELCOME' : 'OPEN', t, 2.221, 0.227, 1.035, 0.225, '#203736')
               }
             }
             if (arc && l > 0 && j % 2 === 0) {
@@ -228,15 +149,6 @@ export function building(batch, b, near) {
           f.rod(cream, t, 1.56, 2.08, 0.43, 3.36)
           f.rod(0x948a76, t, 0.44, 2.08, 0.57, 0.87)
         }
-      } else if (store && h > 3.6 && w > 4 && b.town && !bank) {
-        const n = Math.ceil(w / 7)
-        for (let j = 0; j < n; j++) {
-          const t = ((j + 0.5) * w) / n - w / 2,
-            c = awnings[(j + id) % 5]
-          box(c, t, 3.11, 0.68, w / n - 0.22, 0.085, 1.34, 0, 0.23)
-          box(c, t, 2.85, 1.3, w / n - 0.22, 0.27, 0.05)
-          if (near) box(cream, t, 2.77, 1.334, w / n - 0.22, 0.028, 0.022)
-        }
       }
     }
     if (theater && Math.cos(a) > 0.5 && w > 5) {
@@ -248,63 +160,11 @@ export function building(batch, b, near) {
       if (w > 10) sign('T H E    R E S E R', 0, 4.46, 2.5, 8.41, 0.825, '#373e41')
     }
     if (feature && front && !library) {
-      const name = front[2],
-        items = typeof name === 'string' ? [[X, name]] : name
-      for (const [sx, label] of items) {
-        const t = (sx - X) / (Math.cos(a) || 1)
-        const tall = library || theater || id === 97898731,
-          big = b.mall || tall
-        const strip = items.length > 1 ? 7.8 : w - 0.5
-        const width = pet
-          ? 7.6
-          : Math.min(strip, Math.max(4.3, label.length * (big ? 0.61 : 0.36)), big ? 21 : 9)
-        const y = Math.min(h - 0.72, tall ? 7.6 : b.mall ? 4.92 : bank ? 4.94 : 3.66)
-        const bg =
-          id === 96742040 ? '#184576' : b.mall ? '#b7b1a6' : signColors[(id + Math.floor(sx) + 5000) % 5]
-        // Lanterns sit under the colonnade, clear of the central entrance.
-        if (hotpot) {
-          for (const side of [-1, 1])
-            for (const k of [1.95, 4.74, 6.45]) {
-              const u = side * k
-              f.rod(iron, u, 3.015, 1.26, 0.028, 0.54)
-              f.part('crown', 0xcd3525, u, 2.67, 1.26, 0.54, 0.72, 0.54)
-              for (const h of [2.39, 2.94]) f.rod(0xe4a33f, u, h, 1.26, 0.28, 0.072)
-              f.rod(0xa72018, u, 2.24, 1.26, 0.065, 0.24)
-            }
-          for (const side of [-1, 1])
-            for (let m = 0; m < 12; m++)
-              box(0x643528, side * (4.91 + m * 0.212), 1.78, 0.286, 0.053, 2.62, 0.083)
-        }
-        if (pet && near) {
-          for (const s of [-1, 1]) {
-            box(0x1e4667, s * 6.52, 1.839, 0.191, 1.74, 1.828, 0.09)
-            sign(s < 0 ? 'GROOMING' : 'PET CARE', s * 6.52, 1.46, 0.257, 1.62, 0.27, '#174876', '#ffffff')
-            f.part('crown', cream, s * 6.52, 1.975, 0.265, 0.54, 0.428, 0.047)
-            for (let k = 0; k < 4; k++)
-              f.part(
-                'crown',
-                cream,
-                s * 6.52 + (k - 1.5) * 0.205,
-                2.353 - 0.095 * Math.abs(1.5 - k),
-                0.264,
-                0.159,
-                0.201,
-                0.045,
-              )
-          }
-        }
-        box(accent, t, y, 0.18, width + 0.16, big ? 1.14 : 0.78, 0.28)
-        sign(
-          label,
-          t,
-          y,
-          0.336,
-          width,
-          pet ? 1.44 : big ? 1.07 : 0.71,
-          bg,
-          b.mall && id !== 96742040 ? '#293039' : '#fff5d7',
-        )
-      }
+      const label = front[2]
+      const width = Math.min(w - 0.4, label.length * 0.54, 20)
+      const y = Math.min(h - 0.72, 7.6)
+      box(iron, 0, y, 0.18, width + 0.16, 1.14, 0.28)
+      sign(label, 0, y, 0.336, width, 1.07, '#263640', '#fff5d7')
     }
   }
   const f = batch.frame(x, z, axis, base)

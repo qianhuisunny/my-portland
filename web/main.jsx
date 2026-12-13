@@ -301,6 +301,9 @@ function App() {
           <small>MY PORTLAND　/　街区手记</small>
           <h2 id="story-title" />
           <p />
+          <a id="find-shop" hidden target="_blank" rel="noreferrer">
+            在 Google 地图查看 ↗
+          </a>
           <form method="dialog">
             <button>继续漫步</button>
           </form>
@@ -308,21 +311,8 @@ function App() {
         <canvas id="mini" width="300" height="300" />
         <div id="pad" />
         <div id="sample" hidden>
-          <button data-look="cloud">阴天</button>
           <button data-look="gold">雨后暖光</button>
           <button data-look="white">白模</button>
-          <button id="viewpoint" title="切换附近机位">
-            换视角 ↻
-          </button>
-          <button id="photo" title="保存街景照片 (P)" aria-label="保存街景照片">
-            <svg width="17" height="15" viewBox="0 0 22 18" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M2 5H6L8 2H14L16 5H20V16H2Z" />
-              <circle cx="11" cy="10" r="3.6" />
-            </svg>
-          </button>
-          <button id="clean" aria-label="收起界面" title="收起界面 (H)">
-            ⛶
-          </button>
         </div>
         <dialog id="postcard">
           <img alt="当前步行街景" />
