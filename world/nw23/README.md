@@ -2,7 +2,7 @@
 
 [打开街区](https://qianhuisunny.github.io/my-portland/web/nw23/) · [从 Burnside 往北走](https://qianhuisunny.github.io/my-portland/web/nw23/#burnside) · [从 Lovejoy 往南走](https://qianhuisunny.github.io/my-portland/web/nw23/#lovejoy)
 
-默认站在 Kearney 路口，面向 Salt & Straw。点左上角街名或小地图，可以选十个起点。橙线串起 W Burnside、Westover、Everett、Flanders、Glisan、Hoyt、Irving、Johnson、Kearney、Lovejoy，步行轨迹约 713 米。点「沿线漫步」开始，手动移动会接管。支路可以自由探索，离路线过远可重新选起点。
+默认站在 Kearney 路口，面向 Salt & Straw。点左上角街名或小地图，可以选十个起点。橙线串起 W Burnside、Westover、Everett、Flanders、Glisan、Hoyt、Irving、Johnson、Kearney、Lovejoy，从 Burnside 到 Lovejoy 沿道路中心线约 704 米，含两次横穿主街的步行轨迹约 717 米。点「街段」查看两路口的中心线长度，点「路口」看放大图。图中北向上，带 20 米或 10 米比例尺，点两处可量平面直线距离。点「沿线漫步」开始，手动移动会接管。支路可以自由探索，离路线过远可重新选起点。
 
 - 拖动转头，WASD 或触控摇杆移动，Shift 快走，V 转身，H 隐藏操作区，B 在雨后暖光和白模间切换。
 - 对准店面按 E 或点店名，打开手记。72 个点位的发现记录存在本浏览器的 `my-portland.nw23.discoveries.v1`。禁用存储时只保留本次浏览记录。
@@ -10,14 +10,16 @@
 
 ## 数据和尺度
 
-2026-12-13 整理。道路、建筑、停车场、电车轨道、公交站与部分树木取自 [OpenStreetMap 范围查询](https://api.openstreetmap.org/api/0.6/map?bbox=-122.701,45.5202,-122.6945,45.5324)。© OpenStreetMap contributors，街区衍生地理数据库随 [district.json](district.json) 按 [ODbL 1.0](https://www.openstreetmap.org/copyright) 提供。原始 XML 不发布。本次使用已有下载，核对了文件头、范围及内容，SHA-256 为 `eeddd1f8ea76b993732e452c931a3a963409932fcc8dbe097eb75df4393cc92f`。
+2026-12-13 整理。建筑、私人通道、停车场、电车轨道、公交站与少量树木取自 [OpenStreetMap 范围查询](https://api.openstreetmap.org/api/0.6/map?bbox=-122.701,45.5202,-122.6945,45.5324)。© OpenStreetMap contributors，街区衍生地理数据库随 [district.json](district.json) 按 [ODbL 1.0](https://www.openstreetmap.org/copyright) 提供。原始 XML 不发布。本次使用已有下载，核对了文件头、范围及内容，SHA-256 为 `eeddd1f8ea76b993732e452c931a3a963409932fcc8dbe097eb75df4393cc92f`。
+
+路网采用 [City of Portland 开放数据服务](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer) 的街道中心线、路缘、街角、人行道和交通设施，行道树以 [市公园局在册点位](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Environment/MapServer/1415) 为主。市府[开放数据条款第六条](https://www.portlandmaps.com/bps/arpa/tos.pdf#page=3)规定，数据和元数据另有说明时从其规定，其他使用 [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/)。[路缘元数据](https://www.portlandmaps.com/metadata/index.cfm?action=DisplayLayer&LayerID=52483)标为可公开使用，且说明定位精度有限。市府不保证位置或内容准确性。本项目仅供街区探索。详见[路网校正记录](streets.md)。
 
 高程采用 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium 格式，按[来源及署名说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) 使用美国 USGS 公有领域高程。只保留平滑采样后的 48 米网格。网格高程仅适合街区坡向，不能用于测量台阶高度。
 
 - WGS84 经纬度，共享原点 45.486° N、122.807° W，X 东、Y 上、Z 南，1 单位为 1 米。
 - 局部 `x = (lon + 122.807) × 78180 − 8480`，`z = (45.486 − lat) × 111140 + 4480`。加回 `(8480, −4480)` 得到项目 X、Z。Y 取高程减去 Beaverton 数据的基准 60.612 米。地面、道路、标线和脚下高度使用同一三角网。
 - 411 栋建筑中，50 栋指定了 75 段沿街立面。其余按占地与层数标签生成，缺失层数按体量估计。场景保留向外延伸的远景，自由步行范围为局部 X ±104 米，Z −421 至 346 米。
-- 23rd 车行道宽度估为 10.1 或 10.5 米，普通支路多为 8.7 米。圆角、路缘、车位、坡道、站牌避让、花箱、路灯、自行车桩和部分过街线均经简化。887 棵树中 36 棵有地图点位，其余按道路和空地补足。289 个停车位标线和 473 辆静态车是场景布置，不代表实际车位数。
+- 年代和精度不同的图层在个别点位有出入。保留 783 个市府树位及 5 个 OSM 树位，另在远处院落补树 72 棵。筛除与车行道、门面或路径冲突的记录。路边 524 辆车使用市府普通计时车位点，车库外的 168 处车位标线及其中 97 辆车按场地范围估排。车流、车位占用、树高、树冠和信号灯外观均为表现性布置。
 - 店宽、门中心、檐口、材料、台阶尺寸和陈列以估算为主。合并同一门面的短折线时对轮廓有局部简化。尚无外业控制点，不能给出路口、轮廓或入口的实测误差。
 
 ## 门面核对
@@ -39,32 +41,43 @@
 
 在工作树根目录使用 Node 24。运行 `npm ci` 后执行 `npm run dev -- --port 5191 --strictPort`，打开 [本地入口](http://localhost:5191/web/nw23/)。运行 `npm run check` 会先生成 Beaverton 主站，再分别编译 `web/<区域>/index.html` 至 `dist/web/<区域>/`，随后执行地图、碰撞和资源路径测试。网页只需要仓库内的导出文件。
 
-若要重新生成数据，在 `world/nw23/references/` 放入上面范围的 `map.osm`，以及 [Terrarium 瓦片](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/2607/5859.png) 四张。URL 末尾两段是 X 和 Y，X 取 2607、2608，Y 取 5859、5860，本地命名为 `{X}-{Y}.png`。地图接口返回最新数据，重新下载后要先核对 way、顶点序号和路口坐标，尤其是 Burnside 南端锚点。原始资料和预览图都放在被忽略的目录中。
+若要重新生成数据，在 `world/nw23/references/` 放入上面范围的 `map.osm`，以及 [Terrarium 瓦片](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/2607/5859.png) 四张。URL 末尾两段是 X 和 Y，X 取 2607、2608，Y 取 5859、5860，本地命名为 `{X}-{Y}.png`。地图接口返回最新数据，重新下载后要先核对 way、顶点序号和路口坐标，特别是 PBOT 的九个街段 ID、街角与杆位。原始资料和预览图都放在被忽略的目录中。
 
 ```sh
 # 本次使用 Python 3.11 和 Blender Python 4.5.3
 python3.11 -m venv .venv
-.venv/bin/python -m pip install numpy==1.26.4 shapely==2.2.0 Pillow==13.0.0 bpy==4.5.3
+.venv/bin/python -m pip install numpy==1.26.4 shapely==2.2.0 Pillow==13.0.0 bpy==4.5.3 requests==2.34.2
+# 首次获取市府开放数据或有意刷新时运行，原始响应保存在 references 目录
+.venv/bin/python world/nw23/survey.py
 .venv/bin/python world/nw23/build.py
 .venv/bin/python world/nw23/bake.py
 npm run check
 ```
 
-- `build.py` 固定随机种子，生成地面、地块、街具、步行路线和坡度数据。地面与主体轮廓常驻。近景使用 62 米分块和实例化，按距分块中心约 92 米进入、106 米退出近景，约 218 米加载、226 米卸载远景。
+- `survey.py` 在显式执行时才联网，按 `OBJECTID` 排序后分批下载市府图层。`build.py` 从本地资料生成地面、地块、街具、步行路线和坡度数据，随机布置使用固定种子。地面与主体轮廓常驻。近景使用 62 米分块和实例化，按距分块中心约 92 米进入、106 米退出近景，约 218 米加载、226 米卸载远景。
 - `bake.py` 制作 Salt & Straw 的原创冰淇淋柜，生成 `cabinet.blend`、`cabinet.glb`、`cabinet.png` 和本地预览。Blender 的 +Y 朝店内，+Z 向上，导出为 Three.js 的 (X, Z, −Y)。Cycles 使用 16 采样，512 像素贴图只烘焙柜内和局部展示灯的漫反射直射及间接光。材质为纯色，唯一的展开 UV 专用于烘焙，网页绑定 TEXCOORD_0、sRGB、flipY=false，作为局部附加光使用。日光、阴影和玻璃反射在网页处理。距店约 75 米请求，超过 92 米卸载。
 - 其他橱窗用真实开口、窗框、玻璃、窗后侧墙、吊灯和多层陈列，复用 Beaverton 的展示照明资源。没有对整条街逐店烘焙，也未完成全街匹配相机的 Cycles 三版对比。
 
 ## 网页验收记录
 
-2026-12-13，macOS、Apple M2、Chrome 159.0.8154.58 无头浏览器，WebGL 2 使用 ANGLE Metal。通过本地 HTTP 以 Pages 的 `/my-portland/web/nw23/` 路径加载生产包。使用独立浏览上下文，服务器未压缩传输。记录浏览器报告的首次内容绘制（FCP）和首次 WebGL 实例化绘制后两次动画帧回调的时间。后者是脚本计时，可能早于实际呈现。漫步启动 0.75 秒后采样约 5.9 秒，记录 requestAnimationFrame 平均频率，不能代表全程最低帧率。
+2026-12-13，macOS、Apple M2、Chrome 159.0.8154.58 无头浏览器，WebGL 2 使用 ANGLE Metal。通过本地 HTTP 以 Pages 的 `/my-portland/web/nw23/` 路径加载生产包。各次冷启动使用独立浏览上下文，未压缩传输。FCP 是浏览器报告的首次内容绘制时间。WebGL 计时取首次实例化绘制后两次动画帧回调，可能早于实际呈现。触控渲染倍率上限为 1.35。
 
-| 视口 | WebGL 绘制尺寸 | 本地传输量 | FCP | WebGL 计时 | 短程漫步 | 最长帧间隔 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 桌面 1280 × 800，DPR 1 | 1280 × 800 | 1,812,580 字节 | 0.81 秒 | 0.78 秒 | 60.0 帧/秒 | 16.8 毫秒 |
-| 触控模拟 390 × 844，DPR 2 | 526 × 1139 | 1,812,580 字节 | 0.47 秒 | 0.45 秒 | 60.0 帧/秒 | 16.8 毫秒 |
+| 视口 | WebGL 绘制尺寸 | 本地传输量 | FCP | WebGL 计时 | Kearney 起步短测 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 桌面 1280 × 800，DPR 1，首测 | 1280 × 800 | 1,916,346 字节 | 0.36 秒 | 1.40 秒 | 59.8 帧/秒 |
+| 触控模拟 390 × 844，DPR 2，首测 | 526 × 1139 | 1,916,346 字节 | 1.46 秒 | 1.40 秒 | 60.0 帧/秒 |
+| 桌面 1280 × 800，DPR 1，复测 | 1280 × 800 | 1,916,733 字节 | 9.60 秒 | 6.43 秒 | 53.4 帧/秒 |
+| 触控模拟 390 × 844，DPR 2，复测 | 526 × 1139 | 1,916,733 字节 | 3.96 秒 | 2.59 秒 | 59.3 帧/秒 |
 
-以上为共用车辆、树木和行人模块后的本地实测。触控渲染倍率上限为 1.35。接入前的 72 家店版本在相同桌面视口下平均 55.6 帧/秒，最长帧间隔 166.7 毫秒。工作负载、浏览器与显卡均会影响表现。未测实体手机、Safari、长时间漫步和弱网。
+首测和双向全程使用同一版路网。修正手动横移碰撞后，重建生产包复测，静态文件合计 1,914,933 字节。复测时本机同时运行其他任务，系统负载高，桌面短测最长帧间隔约 417 毫秒。不能据此判断改动对性能的单独影响。
 
-- 浏览器查看了南北出发、Johnson 支路转弯、Kearney 转角、Westover、Hoyt、Irving、门廊和多处近景。检查了贴近橱窗的碰撞、横移视差、切换白模、手动接管、触摸转头、打开手记、重载和禁用存储。回归检查原入口的 Watson 步行、Mississippi 和 Pearl 街区的初始画面。
-- 初测后调整了南端起点、Sloan 栏杆旁的路线、站牌、门廊碰撞、转角橱窗交叠和白模残留颜色。没有逐栋排除所有接缝和漏光。
-- [自动化测试](../../web/nw23/nw23.test.js) 逐步通过双向全线，抽查 Everett 至 Lovejoy 八条横街的东西各 73 米，检查台阶到达平台、72 处取景点的店名识别、玻璃和前后景实例、发布路径与 GLB 的 UV。全程双向验证使用导航与碰撞代码，网页实测为分段取景。
+短测从启动漫步后 0.75 秒起计约 5.9 秒。另在浏览器中分别从两端点击「沿线漫步」，按顺序走完全部十个路口，到终点自动结束，未见控制台、资源请求或脚本错误。表中频率按 requestAnimationFrame 回调计算，测量从开始漫步后的首个采样帧算起。并行负载和设备会影响结果，未测实体手机、Safari 和弱网。
+
+| 全程方向 | 采样时间 | 平均频率 | 帧间隔 95 分位 | 最长帧间隔 | 超过 100 毫秒 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 桌面 Burnside → Lovejoy | 219.84 秒 | 59.7 帧/秒 | 16.8 毫秒 | 100 毫秒 | 0 次 |
+| 触控模拟 Lovejoy → Burnside | 219.56 秒 | 58.5 帧/秒 | 16.8 毫秒 | 450 毫秒 | 8 次 |
+
+- 固定相机和视角对比重建前后的街景和俯视图，覆盖 Burnside、Westover、Everett、Flanders、Glisan、Hoyt、Irving、Johnson、Kearney 和 Lovejoy。复核后调整了坡口三角网、斜交路口的条带、树位、停车避让和信号杆。桌面和触控视口下，切换街段、放大路口、按比例点选相距 10 米的两点，读数均为 10.0 米。
+- 修正贴着轻微斜转的外墙横移时停滞的问题，以四种步幅复测 Salt & Straw。检查橱窗碰撞、横移视差、切换白模、手动接管、触摸转头、打开手记、重载和禁用存储。店面资产沿用前版，没有逐栋排除所有接缝和漏光。
+- [自动化测试](../../web/nw23/nw23.test.js)覆盖九段街长、34 处路面宽度、双向漫步的连续性、支路通行、台阶到达平台、72 处取景点的店名识别、玻璃和前后景实例、发布路径与 GLB 的 UV。详细[尺度和误差记录](streets.md)单列。

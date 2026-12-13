@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { library, freeBatch, half, iron, cream, wood } from '../city/kit.js'
 import { car, tree } from '../city/props.js'
-import { WALK, ROAD } from '../terrain.js'
+import { ROAD } from '../terrain.js'
 import { district, blocks, shops, local, rise } from './map.js'
 import { signs, steps, showroom } from './display.js'
 import bounce from '../../world/city/display.png'
@@ -156,7 +156,11 @@ function junction(f, name, controlled) {
   f.rod(iron, 0, 1.99, 0, 0.073, 4.04)
   for (const [text, y, a] of [
     ['NW 23rd Ave', 3.826, half],
-    [name === 'Burnside' ? 'W Burnside St' : 'NW ' + name + ' St', 3.498, 0],
+    [
+      name === 'Burnside' ? 'W Burnside St' : name === 'Westover' ? 'NW Westover Rd' : 'NW ' + name + ' St',
+      3.498,
+      0,
+    ],
   ]) {
     f.box(iron, 0, y, 0, 1.73, 0.32, 0.074, a)
     for (const k of [-1, 1])
@@ -177,6 +181,29 @@ function junction(f, name, controlled) {
     for (let i = 0; i < 3; i++)
       f.part('tire', i === 2 ? 0xb9493b : 0x171b1e, 0, 2.27 + i * 0.34, 0.183, 0.255, 0.255, 0.052)
   }
+}
+
+function mast(f, reach, facing, tram) {
+  const y = tram ? 7.48 : 6.61
+  f.rod(iron, 0, y / 2, 0, 0.189, y + 0.36)
+  f.rod(iron, 0, 0.2, 0, 0.34, 0.42)
+  f.link(iron, 0.127, [0, y - 0.48, 0], [reach * 0.19, y, 0])
+  f.link(iron, 0.118, [reach * 0.19, y, 0], [reach, y, 0])
+  f.link(iron, 0.06, [0, y, 0], [reach * 0.19, y, 0])
+  for (const offset of [0.54, 0.96]) {
+    const t = reach * offset
+    f.box(iron, t, y - 0.58, 0, 0.48, 1.28, 0.27)
+    for (let i = 0; i < 3; i++) {
+      const dy = y - 0.21 - 0.366 * i
+      f.part('tire', i === 0 ? 0xc9482b : 0x20292a, t, dy, 0.15 * facing, 0.293, 0.293, 0.064)
+      f.box(iron, t, dy + 0.144, 0.215 * facing, 0.32, 0.047, 0.196)
+    }
+  }
+  // Square pedestrian head mounted below the street name blades.
+  f.box(iron, 0, 2.54, 0.23 * facing, 0.47, 0.51, 0.25)
+  f.box(0x201f20, 0, 2.54, 0.36 * facing, 0.39, 0.43, 0.012)
+  f.box(0xd47b42, 0, 2.52, 0.37 * facing, 0.11, 0.105, 0.014)
+  for (let i = 0; i < 4; i++) f.box(0xe28846, -0.045 + i * 0.03, 2.598, 0.37 * facing, 0.017, 0.09, 0.013)
 }
 
 function cabinet(root, dirty) {
@@ -231,7 +258,7 @@ function cabinet(root, dirty) {
   }
 }
 
-export function streetscape(root, dirty) {
+export function streetscape(root, dirty, height) {
   const light = new T.TextureLoader().load(bounce, dirty)
   light.colorSpace = T.SRGBColorSpace
   const lib = library(light, signs(), rise)
@@ -248,7 +275,7 @@ export function streetscape(root, dirty) {
   for (const b of blocks) index(b.x, b.z, (batch, near) => architecture(batch, b, near))
   district.trees.forEach(([x, z, fir], i) =>
     index(x, z, (b, near) => {
-      const f = b.frame(x, z, i, rise(x, z) + WALK)
+      const f = b.frame(x, z, i, height(x, z))
       tree(f, i, fir, near)
       if (near) {
         f.part('disc', 0x584830, 0, 0.015, 0, 1.1, 0.01, 1.11)
@@ -265,44 +292,67 @@ export function streetscape(root, dirty) {
   district.cars.forEach(([x, z, a], i) =>
     index(x, z, (b, near) => car(b.frame(x, z, a, rise(x, z) + ROAD), i, near)),
   )
-  for (const [x, z] of district.lights) index(x, z, (b) => lamp(b.frame(x, z, 1.545, rise(x, z) + WALK)))
+  for (const [x, z, a] of district.lights) index(x, z, (b) => lamp(b.frame(x, z, a, height(x, z))))
+  for (const [x, z, a, length, side, name] of district.masts)
+    index(x, z, (b) => mast(b.frame(x, z, a, height(x, z)), length, side, name === 'Lovejoy'))
   for (const [name, x, z, signal] of district.markers)
-    index(x, z, (b) => junction(b.frame(x, z, -0.026), name, signal))
-  for (const [x, z, s] of district.bulbs)
+    index(x, z, (b) =>
+      junction(
+        b.frame(x, z, name === 'Burnside' ? 0.19 : -0.026, height(x, z)),
+        name,
+        signal && !district.masts.some(([u, v]) => Math.hypot(x - u, z - v) < 0.45),
+      ),
+    )
+  for (const [x, z, type] of district.posts)
     index(x, z, (b) => {
-      const f = b.frame(x, z, -0.026)
-      for (const t of [-1.11, 1.11]) {
-        f.rod(cream, -0.51 * s, 0.443, t, 0.091, 0.797)
-        f.rod(0x7b8175, -0.51 * s, 0.731, t, 0.1, 0.067)
+      const f = b.frame(x, z, 0, rise(x, z) + ROAD)
+      if (type === 'CSTK') {
+        f.box(0x615c55, 0, 0.053, 0, 0.22, 0.11, 0.64)
+        return
       }
+      const h = type === 'WWND32' ? 0.813 : 0.914
+      f.rod(iron, 0, 0.025, 0, 0.25, 0.05)
+      f.rod(type === 'TMY36' ? 0xeeb349 : cream, 0, h / 2, 0, 0.094, h)
+      for (const dy of [0.13, 0.24]) f.rod(0xa2a59d, 0, h - dy, 0, 0.098, 0.055)
     })
   for (const [x, z] of district.bus)
     index(x, z, (b) => {
-      const f = b.frame(x, z, 0)
+      const f = b.frame(x, z, 0, height(x, z))
       f.rod(iron, 0, 1.661, 0, 0.071, 3.35)
       f.box(0x265281, 0, 2.92, 0, 0.599, 0.812, 0.077)
       f.box(0xe77043, 0, 3.27, 0, 0.603, 0.148, 0.085)
       f.sign('TriMet', 0, 2.96, 0.049, 0.572, 0.199, '#265281', '#fff7db')
     })
-  // Kearney's mapped Biketown dock. The station length, number of
-  // occupied slots and bicycle geometry are artistic estimates.
-  index(-24.4, -312, (b) => {
-    const f = b.frame(-24.4, -312, -0.026, rise(-24.4, -312) + ROAD)
-    for (let i = -4; i <= 4; i++) {
-      const t = i * 0.89
-      f.box(0xd76b38, t, 0.426, 0, 0.164, 0.851, 0.278)
-      f.box(iron, t, 0.824, 0, 0.216, 0.122, 0.324)
-      if (i % 3 === 0) continue
-      for (const side of [-1, 1]) {
-        f.part('tire', iron, t + 0.19, 0.351, 0.43 + 0.561 * side, 0.653, 0.653, 0.076, half)
-        f.part('tire', 0xa6aaa0, t + 0.19, 0.351, 0.43 + 0.561 * side, 0.534, 0.534, 0.081, half)
-        f.link(0xe75e25, 0.076, [t + 0.19, 0.35, 0.43 + 0.561 * side], [t + 0.19, 0.66, 0.48])
+  // Kearney BIKETOWN and the corral on the avenue use their mapped spans
+  // and rack counts. Individual bicycles and occupancy are illustrative.
+  for (const [cx, cz, a, length, n, kind] of district.bikes)
+    index(cx, cz, (b, near) => {
+      const shared = kind === 'BSHARE'
+      for (let i = 0; i < n; i++) {
+        const u = length * ((i + 0.5) / n - 0.5),
+          x = cx + Math.cos(a) * u,
+          z = cz + Math.sin(a) * u
+        const f = b.frame(x, z, a, rise(x, z) + ROAD)
+        if (shared) {
+          f.box(0xd76b38, 0, 0.426, -0.43, 0.164, 0.851, 0.278)
+          f.box(iron, 0, 0.824, -0.43, 0.216, 0.122, 0.324)
+        } else {
+          for (const k of [-1, 1]) f.rod(iron, 0, 0.4, k * 0.33, 0.06, 0.8)
+          f.box(iron, 0, 0.8, 0, 0.06, 0.06, 0.72)
+        }
+        if (!near || i % 3 === 0) continue
+        const color = shared ? 0xe75e25 : i % 2 ? 0x51614d : 0x986036
+        for (const side of [-1, 1]) {
+          f.part('tire', iron, 0.17, 0.34, 0.554 * side, 0.65, 0.65, 0.076, half)
+          f.part('tire', 0xa6aaa0, 0.17, 0.34, 0.554 * side, 0.534, 0.534, 0.081, half)
+          f.link(color, 0.066, [0.17, 0.34, 0.554 * side], [0.17, 0.65, 0.05])
+        }
+        f.link(iron, 0.054, [0.17, 0.34, 0.554], [0.17, 1.019, 0.4])
+        f.link(color, 0.054, [0.17, 0.65, 0.05], [0.17, 0.84, -0.19])
+        f.box(iron, 0.17, 1.018, 0.4, 0.49, 0.041, 0.048)
+        f.box(iron, 0.17, 0.84, -0.19, 0.17, 0.073, 0.298)
       }
-      f.link(iron, 0.062, [t + 0.19, 0.35, 0.999], [t + 0.19, 1.019, 0.79])
-      f.box(iron, t + 0.19, 1.018, 0.79, 0.525, 0.041, 0.048)
-      f.box(iron, t + 0.19, 0.742, 0.241, 0.17, 0.073, 0.298)
-    }
-  })
+    })
   // Portland Streetcar curve on Lovejoy. Align the wire to the surveyed track nodes.
   for (const p of district.tracks)
     p.slice(1).forEach(([x, z], i) => {

@@ -111,7 +111,9 @@ export function navigation() {
   for (const [x, z] of [...district.trees, ...district.bus, ...district.lights]) map.post(x, z, 0.18)
   for (const [, x, z] of district.markers) map.post(x, z, 0.13)
   for (const [x, z, a] of district.cars) map.rect(x, z, a, 4.29, 1.86)
-  map.rect(-24.4, -311.57, -0.026, 7.79, 1.83)
+  for (const [x, z, a, w] of district.bikes) map.rect(x, z, a, w - 0.4, 1.92)
+  for (const [x, z] of district.masts) map.post(x, z, 0.17)
+  for (const [x, z] of district.posts) map.post(x, z, 0.055)
   const stairs = []
   for (const s of shops.filter((s) => s.lift > 0 && s.id !== 734)) {
     const { t, width, run, depth, tall } = porch(s)
@@ -126,8 +128,6 @@ export function navigation() {
     for (const e of b.edges)
       for (const s of e.fronts) if (!s.id) map.rect(...local(s, s.w / 2 - 0.36, 1.79), s.a, 0.7, 1.22)
   }
-  for (const [x, z, side] of district.bulbs)
-    for (const t of [-1.11, 1.11]) map.post(x - 0.51 * side + 0.026 * t, z + t, 0.046)
   function height(x, z) {
     for (const { s, t, width, run, depth, tall } of stairs) {
       const dx = x - s.x,
@@ -165,7 +165,39 @@ export function navigation() {
       return false
     return true
   }
-  return { map, height, open }
+  // Splitting a diagonal step into global X and Z can trap the walker
+  // against a slightly skewed shop window. Slide along that wall first.
+  function step(pos, dx, dz) {
+    const x = pos.x + dx,
+      z = pos.z + dz
+    if (open(x, z, pos)) {
+      pos.x = x
+      pos.z = z
+      return
+    }
+    for (const b of blocks) {
+      if (x < b.l - 0.5 || b.r + 0.5 < x || z < b.n - 0.5 || b.s + 0.5 < z) continue
+      for (const e of b.edges) {
+        const u = Math.cos(e.a),
+          v = Math.sin(e.a)
+        const along = (x - e.x) * u + (z - e.z) * v
+        const across = (z - e.z) * u - (x - e.x) * v
+        // Match the 16 cm façade collider and the player radius in ground.rect.
+        if (Math.abs(along) >= e.w / 2 + 0.29 || Math.abs(across) >= 0.08 + 0.29) continue
+        const d = dx * u + dz * v
+        const tx = pos.x + u * d,
+          tz = pos.z + v * d
+        if (open(tx, tz, pos)) {
+          pos.x = tx
+          pos.z = tz
+          return
+        }
+      }
+    }
+    if (open(x, pos.z, pos)) pos.x = x
+    if (open(pos.x, z, pos)) pos.z = z
+  }
+  return { map, height, open, step }
 }
 
 export function lookingAt({ x, y, z }, yaw, pitch) {
@@ -205,6 +237,7 @@ for (let i = 1; i < route.length; i++) {
   lengths.push(lengths.at(-1) + Math.hypot(x - u, z - v))
 }
 export const distance = lengths.at(-1)
+export const avenueLength = district.legs.reduce((total, leg) => total + leg[1], 0)
 export const stops = district.stops.map(([name, x, z], i) => {
   const target =
     i === 0 ? route[0] : route.reduce((p, q) => (Math.abs(q[1] - z) < Math.abs(p[1] - z) ? q : p))
@@ -213,7 +246,8 @@ export const stops = district.stops.map(([name, x, z], i) => {
     x,
     z,
     key: name.toLowerCase(),
-    view: [...target, i === 9 ? Math.PI - 0.27 : target[0] > x ? 0.29 : -0.29, 0.023],
+    leg: district.legs[i]?.[1],
+    view: [...target, i === district.stops.length - 1 ? Math.PI - 0.27 : target[0] > x ? 0.29 : -0.29, 0.023],
   }
 })
 
