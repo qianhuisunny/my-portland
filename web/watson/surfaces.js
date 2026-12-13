@@ -3,7 +3,7 @@ import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
 // Tileable multiscale noise. Red is aggregate, green is mottling, blue is moisture.
-function grain(random) {
+export function grain(random) {
   const size = 256,
     pixels = new Uint8Array(size * size * 4)
   const octaves = [4, 8, 16, 32, 64].map((n) => {
@@ -176,7 +176,7 @@ function styleTiles(original, role, textures) {
   return material
 }
 
-function wetAsphalt(tiles, tex, field) {
+export function wetAsphalt(tiles, tex, field) {
   // Reflect only the original road triangles. Curbs, crossings and paint stay above the film.
   const xyz = []
   for (const [mesh] of tiles) {
@@ -247,7 +247,7 @@ function wetAsphalt(tiles, tex, field) {
   return puddle
 }
 
-function skyDome(tex) {
+export function skyDome(tex) {
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,

@@ -20,14 +20,14 @@ export function rise(x, z, field = grade) {
 
 // Split even thin paint stripes on the same grid lines as the asphalt. Without
 // this, interpolation between sparse OSM nodes buries the paint on hills.
-export function drape(points, emit) {
+export function drape(points, emit, spacing = step) {
   function split(poly, axis) {
     for (; axis < 3; axis++) {
       const key = axis === 0 ? (p) => p[0] : axis === 1 ? (p) => p[2] : (p) => p[0] - p[2]
       const values = poly.map(key)
       const low = Math.min(...values),
         high = Math.max(...values)
-      const cut = (Math.floor((low + 1e-6) / step) + 1) * step
+      const cut = (Math.floor((low + 1e-6) / spacing) + 1) * spacing
       if (cut >= high - 1e-6) continue
       const l = [],
         r = []
