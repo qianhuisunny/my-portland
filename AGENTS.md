@@ -2,6 +2,30 @@
 
 适用于整个仓库。后续会话在开始工作前读取本文件。用户当次明确要求优先。用中文简短汇报结果、验证情况和阻碍。
 
+## 每个开发会话独立使用 Git worktree
+
+1. 编辑任何文件前（包括文档），检查 `git status -sb`、`git worktree list` 和 `git fetch origin` 的结果。主目录保留在 `main`，禁止在上面编辑、提交、合并开发分支或直接推送到 `main`。
+2. 每个新会话从最新 `origin/main` 创建独立分支和 worktree。将下方的 `<任务名-会话短ID>` 换成唯一标识。已有本会话专属工作树时继续使用它。不要复用其他会话的目录、分支或共享的 `codex/develop`。
+
+   ```sh
+   name="<任务名-会话短ID>"
+   dir="$HOME/.codex/worktrees/$name/my-portland"
+   git worktree add --no-track -b "codex/$name" "$dir" origin/main &&
+   cd "$dir" &&
+   git status -sb
+   ```
+
+3. 创建成功后用 `attach_worktree` 将绝对路径关联到当前 Codex 会话。确认当前目录与分支匹配后，所有编辑、安装、测试和提交都在这个工作树内完成。若创建失败或名称冲突，先解决问题，禁止回退到主目录开发。不要清理或覆盖其他会话的改动。
+4. 新工作树运行 `npm ci`。并行预览使用空闲端口，例如 `npm run dev -- --port 5180 --strictPort`。
+
+## 提交、CI 与发布
+
+- 提交前运行 `npm run check`（生产构建、地图和资源路径测试）。只暂存本任务的文件，用 `git diff --cached` 和 `git diff --cached --check` 复核。公开仓库禁止提交私人照片、参考素材、密钥及本机配置。
+- 用 `git push -u origin HEAD` 推送当前会话分支，向 `main` 发起 PR，默认草稿。仅推送会话分支不会触发部署。以 [Pages 工作流](.github/workflows/pages.yml) 为准。
+- PR 自动运行 `check`，不发布。检查失败在原会话分支修复并重新推送。检查通过后经 PR 合并到 `main`，不得绕过检查。
+- 合并后 GitHub Actions 重新执行 `check`，成功后由 `deploy` 发布同一份 `dist/` 到 [GitHub Pages](https://qianhuisunny.github.io/my-portland/)。手动运行工作流也只有选择 `main` 才会发布。发布后核对 [Actions 记录](https://github.com/qianhuisunny/my-portland/actions/workflows/pages.yml) 和线上地图。区分 PR 检查通过、已合并和已上线。
+- 合并后如需更新主目录，先确认其干净且仍在 `main`，仅用 `git fetch origin` 和 `git merge --ff-only origin/main` 同步。遇到分叉或未提交改动时保留现场。
+
 ## 产品与技术
 
 - 制作打开网址即可探索的 3D 城市旅行指南。使用 React、Vite、Three.js 和 WebGL。首版无需独立游戏引擎、后端或数据库。

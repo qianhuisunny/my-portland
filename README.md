@@ -14,7 +14,7 @@
 
 ## 分支和发布
 
-主目录保留在 `main`。用 `git worktree list` 查看关联目录。日常开发在独立工作树的 `codex/develop` 分支进行。开始新一轮开发前先 `git fetch origin`，在干净的开发分支上用 `git merge --ff-only origin/main` 同步。若已分叉，先核对未合并的改动。
+主目录保留在 `main`。每个开发会话从最新 `origin/main` 创建独立的 `codex/<任务名-会话短ID>` 分支和 worktree。请按 [AGENTS.md](AGENTS.md) 操作，不直接修改或推送 `main`。
 
 提交并推送开发分支后向 `main` 发起 PR。GitHub Actions 对 PR 执行检查。合并到 `main` 后重新检查并自动发布同一份 dist 产物到 GitHub Pages。也可以在 Actions 页面为 main 手动运行工作流。仅推送开发分支不会发布。
 
