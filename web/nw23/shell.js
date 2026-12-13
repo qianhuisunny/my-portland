@@ -3,6 +3,7 @@ import { grain, skyDome, wetAsphalt } from '../watson/surfaces.js'
 import { randomStream } from '../city/kit.js'
 import { drape } from '../city/grade.js'
 import { ROAD, WALK } from '../terrain.js'
+import { pavement } from './pavement.js'
 import { blocks, district, rise } from './map.js'
 
 // The ground follows exactly the same DEM triangles used by the walker.
@@ -60,6 +61,10 @@ function material(texture) {
         shine=wet*.44;
       } else if(surface==3.){
         diffuseColor.rgb*=.76+noise(p*2.)*.38+.46*grain;
+      } else if(surface==7.){
+        vec2 dotPos=fract(p/.053)-.5;
+        float bump=1.-smoothstep(.17,.24,length(dotPos));
+        diffuseColor.rgb*=1.+bump*(.06-2.1*dotPos.y)*(1.-smoothstep(2.,8.,dist));
       } else if(surface>=4.){
         vec2 uv=vec2(dot(positionM.xz,vec2(normalM.z,-normalM.x)),positionM.y);
         if(surface==4.){
@@ -113,24 +118,15 @@ export function surfaces(scene, terrain) {
     triangle(color, layer, ...pts.slice(0, 3))
     if (pts.length === 4) triangle(color, layer, pts[0], pts[2], pts[3])
   }
-  function surface(rings, y, color, layer, curb = false) {
+  function surface(rings, y, color, layer, solid = true) {
     const paths = rings.map((r) => r.map(([x, z]) => new T.Vector2(x, z)))
     const tris = T.ShapeUtils.triangulateShape(paths[0], paths.slice(1))
-    const vertices = paths.flat().map((p) => [p.x, y, p.y])
+    const vertices = paths.flat().map((p) => [p.x, typeof y === 'function' ? y(p.x, p.y) : y, p.y])
     for (const [a, b, c] of tris) {
       const pts = [vertices[a], vertices[c], vertices[b]]
-      if (!shell) terrain.triangle(...pts)
+      if (!shell && solid) terrain.triangle(...pts)
       face(color, layer, ...pts)
     }
-    if (curb)
-      for (const ring of rings)
-        ring.forEach(([x, z], i) => {
-          const [u, v] = ring[(i + 1) % ring.length]
-          face(0x928e84, 0, [x, 0, z], [x, y, z], [u, y, v], [u, 0, v])
-          const d = Math.hypot(u - x, v - z)
-          if (d > 0.01)
-            strip((x + u) / 2, (z + v) / 2, Math.atan2(v - z, u - x), d, 0.115, 0, 0xc9bcab, y + 0.003)
-        })
   }
   function strip(x, z, a, w, d, off, c, y = ROAD + 0.014) {
     const u = Math.cos(a),
@@ -153,24 +149,10 @@ export function surfaces(scene, terrain) {
   )
   for (const r of district.green) surface(r, 0.016, 0x647b43, 3)
   for (const r of district.parking) surface(r, 0.029, 0x666364, 1)
+  for (const r of district.drives) surface(r, 0.029, 0x676562, 1)
   for (const r of district.asphalt) surface(r, ROAD, 0x454c53, 1)
-  for (const r of district.walk) surface(r, WALK, 0xb9ae9b, 2, true)
-  for (const lane of district.lanes) strip(...lane, 0xe0b258)
-  for (const [x, z, a, w] of district.bars) {
-    for (let t = -w / 2 + 0.5; t < w / 2 - 0.15; t += 0.91)
-      strip(x + Math.cos(a) * t, z + Math.sin(a) * t, a, 0.423, 2.36, 0, 0xe8e1ce, 0.067)
-  }
-  for (const [x, z, a] of district.bays) {
-    for (const side of [-1, 1])
-      strip(x + side * 2.57 * Math.cos(a), z + side * 2.57 * Math.sin(a), a, 0.076, 2.19, 0, 0xdad1b8, 0.055)
-  }
-  for (const [x, z, side, name] of district.bulbs) {
-    for (let i = -2; i <= 2; i++) {
-      const color = name === 'Irving' ? 0x588ca3 : [0xb26b40, 0x508484, 0xc1925b][(i + 2) % 3]
-      strip(x, z + i * 0.62, -0.026, 1.25, 0.62, 0, color, 0.065)
-    }
-    strip(x - side * 0.67, z, 1.545, 3.1, 0.125, 0, 0xeadfcb, 0.066)
-  }
+  for (const r of district.walk) surface(r, WALK, 0xb9ae9b, 2)
+  pavement(district, surface, strip, face)
   for (const track of district.tracks)
     track.slice(1).forEach(([x, z], i) => {
       const [u, v] = track[i],

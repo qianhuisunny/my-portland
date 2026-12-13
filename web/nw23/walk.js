@@ -1,55 +1,10 @@
 import * as T from 'three'
-import { district, stops, shops, blocks, navigation, lookingAt, follow, cameraFor } from './map.js'
+import { district, stops, shops, navigation, lookingAt, follow, cameraFor } from './map.js'
 import { surfaces } from './shell.js'
 import { pedestrians } from '../city/pedestrians.js'
 import { WALK } from '../terrain.js'
 import { streetscape } from './district.js'
-
-function paint(map, pos, yaw) {
-  const ctx = map.getContext('2d'),
-    size = map.width,
-    w = size / 2
-  ctx.save()
-  ctx.fillStyle = '#ece6d6'
-  ctx.fillRect(0, 0, size, size)
-  ctx.translate(w, w)
-  ctx.scale(size / 124, size / 124)
-  ctx.translate(-pos.x, -pos.z)
-  function line(path, color, width) {
-    ctx.beginPath()
-    for (const p of path) ctx.lineTo(...p)
-    if (width) {
-      ctx.lineWidth = width
-      ctx.lineJoin = 'round'
-      ctx.strokeStyle = color
-      ctx.stroke()
-    } else {
-      ctx.fillStyle = color
-      ctx.fill()
-    }
-  }
-  for (const path of district.streets) line(path, '#fffdf6', 8.7)
-  for (const b of blocks)
-    if (Math.abs(b.x - pos.x) < 114 && Math.abs(b.z - pos.z) < 114)
-      line(b.ring, b.retail ? '#a1b4a5' : '#ccccc1')
-  line(district.route, '#da703b', 2.31)
-  ctx.translate(pos.x, pos.z)
-  ctx.rotate(-yaw)
-  ctx.fillStyle = '#fff'
-  ctx.beginPath()
-  ctx.arc(0, 0, 6.34, 0, Math.PI * 2)
-  ctx.fill()
-  line(
-    [
-      [0, -5.5],
-      [4.69, 4],
-      [0, 2],
-      [-4.69, 4],
-    ],
-    '#244b41',
-  )
-  ctx.restore()
-}
+import { paint } from './plan.js'
 
 export function walk(canvas, mini, stick, report, callbacks) {
   const world = new T.Scene(),
@@ -70,7 +25,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
   sun.shadow.bias = -0.00023
   sun.shadow.radius = 3
   world.add(hemi, sun, sun.target)
-  const { open, map, height } = navigation()
+  const { open, map, height, step } = navigation()
   const weather = surfaces(world, map)
   const people = new T.Group()
   world.add(people)
@@ -101,9 +56,13 @@ export function walk(canvas, mini, stick, report, callbacks) {
     held = new Set()
   const root = new T.Group()
   world.add(root)
-  const update = streetscape(root, () => {
-    dirty = lighting = true
-  })
+  const update = streetscape(
+    root,
+    () => {
+      dirty = lighting = true
+    },
+    height,
+  )
   const paper = new T.MeshLambertMaterial({ color: 0xf5f3eb, side: T.DoubleSide })
   // Three's instance colours also multiply override materials.
   paper.onBeforeCompile = (shader) => {
@@ -157,7 +116,11 @@ export function walk(canvas, mini, stick, report, callbacks) {
     else pitch = 0.017
     dirty = true
   }
+  let miniX = Infinity,
+    miniZ = Infinity,
+    miniYaw = Infinity
   function size() {
+    miniX = Infinity
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
     renderer.setSize(innerWidth, innerHeight, false)
@@ -241,10 +204,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
       const steps = Math.max(1, Math.ceil(stride / 0.102))
       const x = ((Math.cos(yaw) * dx + Math.sin(yaw) * dz) * stride) / steps
       const z = ((Math.cos(yaw) * dz - Math.sin(yaw) * dx) * stride) / steps
-      for (let i = 0; i < steps; i++) {
-        if (open(pos.x + x, pos.z, pos)) pos.x += x
-        if (open(pos.x, pos.z + z, pos)) pos.z += z
-      }
+      for (let i = 0; i < steps; i++) step(pos, x, z)
       dirty = true
     } else if (guide.active) {
       const frame = guide.move(dt * 3.26)
@@ -282,7 +242,13 @@ export function walk(canvas, mini, stick, report, callbacks) {
     }
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
     renderer.render(world, camera)
-    paint(mini, pos, yaw)
+    // Pedestrians can animate while the map remains completely still.
+    if (!focus && (Math.hypot(pos.x - miniX, pos.z - miniZ) > 0.09 || Math.abs(yaw - miniYaw) > 0.012)) {
+      paint(mini, pos, yaw)
+      miniX = pos.x
+      miniZ = pos.z
+      miniYaw = yaw
+    }
     stop = stops.reduce((p, q) => (Math.abs(q.z - pos.z) < Math.abs(p.z - pos.z) ? q : p))
     current = lookingAt(pos, yaw, pitch)
     const summary = [stop.key, current?.id, white, focus, guide.active, guide.active && remain].join('/')

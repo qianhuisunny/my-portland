@@ -1,4 +1,4 @@
-"""Compile the local NW 23rd OSM snapshot. See README.md for sources."""
+"""Compile NW 23rd city surveys, OSM and terrain. See README.md for sources."""
 import json
 import math
 import random
@@ -11,6 +11,8 @@ from PIL import Image
 from shapely import LineString, Point, Polygon, box, union_all, prepare
 
 from fronts import FRONTS
+from survey import (LIMITS, Curb, at, centerlines, crossings, layer, markings,
+                    outline, pavement, sidewalks, tour, signals, arrows, check_fit)
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -51,12 +53,10 @@ def elevation():
 
 
 # Work with whole buildings even if a footprint straddles the scenery boundary.
-extent = box(-186, -517, 190, 424)
+extent = LIMITS
 ways = {int(w.get('id')): (tags(w), points(w)) for w in root.findall('way')}
-blocks, lots, green, tram, roads, crossings, paths = [], [], [], [], [], [], []
+blocks, lots, green, tram, drives, paths = [], [], [], [], [], []
 rng = random.Random(2301)
-name23 = 'Northwest 23rd Avenue'
-junctions, main = {}, {}
 
 
 def building(wid, t, p):
@@ -112,185 +112,155 @@ for wid, (t, p) in ways.items():
     line = LineString(p).intersection(extent)
     if t.get('railway') == 'tram':
         tram.extend(list(g.coords) for g in lines(line))
-    road, name = t.get('highway'), t.get('name', '')
+    road = t.get('highway')
     if not road or t.get('area'):
         continue
-    width = road_width(t)
-    if width <= 2:
-        if t.get('footway') == 'crossing':
-            crossings.extend(list(g.coords) for g in lines(line))
-        elif road in ('footway', 'path', 'steps'):
-            paths.append(line.buffer(.82, quad_segs=2))
-        continue
-    if name == name23:
-        width = 10.5 if t.get('lanes') == '3' else 10.1
-        main.update({z: x for x, z in p})
-    elif name == 'West Burnside Street':
-        width = 4.6 if t.get('lanes') == '1' else 15.2
-    elif road not in ('service', 'primary'):
-        width = 10.5 if name.endswith(('Lovejoy Street', 'Glisan Street', 'Everett Street')) else 8.7
-    for g in lines(line):
-        roads.append((g, width, name, road == 'service'))
+    if road == 'service':
+        drives.append(line.buffer(road_width(t)/2, quad_segs=3))
+    elif road in ('footway', 'path', 'steps') and t.get('footway') not in ('crossing', 'sidewalk'):
+        paths.append(line.buffer(.82, quad_segs=2))
 
 assert not FRONTS.keys() - {b[0] for b in blocks}, 'Check updated OSM way IDs'
-for line, width, name, service in roads:
-    if not name.startswith('Northwest ') or name == name23:
-        continue
-    for x, z in line.coords:
-        if main.get(z) == x and -390 < z < 300:
-            junctions[name.split()[1]] = (x, z)
-junctions['Burnside'] = (main[316.88], 316.88)
-stops = sorted([(k, x, z) for k, (x, z) in junctions.items()], key=lambda a: -a[2])
-profile = sorted(main.items())
-
-
-def axis(z):
-    return float(np.interp(z, *zip(*profile)))
-
-
-route = [[23.7, 306], [19.05, 284], [17.4, 269]]
-for z in range(260, -381, -4):
-    # The walk crosses to the long brick frontage at Glisan and returns
-    # to the porches on the north side of Johnson.
-    if z in (0, -236):
-        for k in range(6, -7, -2):
-            route.append([axis(z) + (k if z == 0 else -k), z])
-    route.append([axis(z) + (6.82 if z > 0 or z <= -236 else -6.37 if -224 <= z <= -212 else -6.93), z])
+stops, legs, axis = centerlines()
+asphalt = pavement(axis)
+prepare(asphalt)
+curb = Curb(asphalt)
+route = tour()
 trail = LineString(route)
 solid = union_all([Polygon(b[4]).buffer(0) for b in blocks])
 prepare(solid)
-roadway = union_all([p.buffer(w/2, quad_segs=4) for p, w, _, _ in roads])
-curb = union_all([p.buffer(w/2, quad_segs=3) for p, w, _, s in roads if not s])
-# Fillet the outer corners, and raise the sidewalk surface wherever it
-# meets an entrance. Drive aisles cut through the walks down to street level.
-asphalt = roadway.buffer(1.22, quad_segs=3).buffer(-1.22, quad_segs=3)
-walk = union_all([curb.buffer(3.55), trail.buffer(.95), *paths,
-                  *[Polygon(b[4]).buffer(2.6, quad_segs=2) for b in blocks if b[5]]]).difference(asphalt)
-parking = union_all(lots).difference(union_all([walk, asphalt, solid]))
-
-# Mapped crossings are sparse on the avenue. Use crossing nodes for paint
-# perpendicular to the avenue, with estimated bars at the side street mouths.
-signals, bus, trees, lights, cars, bays, bars = [], [], [], [], [], [], []
-markers, lanes = [], []
-for n in root.findall('node'):
-    x, z = nodes[n.get('id')]
-    if not extent.contains(Point(x, z)):
-        continue
-    t = tags(n)
-    if t.get('highway') == 'bus_stop':
-        bus.append([x - .72 if trail.distance(Point(x, z)) < .52 else x, z])
-    if t.get('natural') == 'tree':
-        trees.append([x, z, int(t.get('leaf_type') == 'needleleaved')])
-    if t.get('highway') == 'crossing' and abs(x-axis(z)) < .25 and -411 < z < 251:
-        bars.append([x, z, -.026, 10.1])
-mapped = len(trees)
-for name, x, z in stops:
-    if name == 'Burnside':
-        markers.extend([[name, 25.11, 307.76, True], [name, 12.46, 325.11, True]])
-    if name in ('Burnside', 'Westover'):
-        continue
-    controlled = name in ('Lovejoy', 'Everett', 'Glisan')
-    width = 10.5 if controlled else 8.7
-    for side in (-1, 1):
-        bars.append([x + side*7.12, z - side*.18, 1.545, width])
-        markers.append([name, x + side*5.9, z+side*(width/2+1.28), controlled])
-    if name in ('Johnson', 'Irving', 'Kearney'):
-        for side in (-1, 1):
-            signals.append([x + side*4.49, z - side*7.4, side, name])
-for q in crossings:
-    a, b = q[0], q[-1]
-    if 247 < a[1] < 340 or abs(a[0]) > 28:
-        bars.append([(a[0]+b[0])/2, (a[1]+b[1])/2,
-                     math.atan2(b[1]-a[1], b[0]-a[0]), math.dist(a, b)])
-
-# Keep infill away from the accessible path and clear of driveways.
-keep = [*bus, *[m[1:3] for m in markers], *[p[:2] for p in trees]]
-drive = union_all([g.buffer(w/2) for g, w, name, service in roads if service])
-prepare(drive)
+fronts = [Polygon(b[4]).buffer(2.6, quad_segs=2) for b in blocks if b[5]]
+walk = sidewalks(asphalt, paths, fronts)
 prepare(walk)
-
-
-def plant(x, z, fir, spacing=5):
-    p = Point(x, z)
-    if solid.distance(p) < 1.15 or drive.intersects(p) or trail.distance(p) < .98:
-        return
-    if any(math.hypot(x-u, z-v) < spacing for u, v in keep):
-        return
-    keep.append([x, z])
-    trees.append([x, z, fir])
-
-
-for side in (-1, 1):
-    for z in range(-397, 270, 4):
-        if min(abs(z-j[2]) for j in stops) > 11:
-            lanes.append([axis(z), z, 1.545, 4.02, .084, .073*side])
-    for i, ((name, _, south), (_, _, north)) in enumerate(zip(stops, stops[1:])):
-        if name == 'Burnside':
-            continue
-        for z in (north+13.8, south-14.2):
-            x = axis(z)+5.62*side
-            if drive.intersects(Point(x, z)) or any(math.dist((x, z), c) < 2 for c in keep):
-                continue
-            lights.append([x, z, side])
-            keep.append([x, z])
-        for z in np.arange(north+10, south-10, 11):
-            z = float(z + rng.uniform(-1, 1))
-            x = axis(z)+5.62*side
-            if walk.contains(Point(x, z)):
-                plant(x, z, int(rng.random() < .06), 2.55)
-        for z in np.arange(north+17, south-13, 6.5):
-            z = float(z)
-            x = axis(z)+3.92*side
-            if drive.distance(Point(x, z)) < 2.8 or any(math.dist((x, z), c) < 8 for c in bus):
-                continue
-            bays.append([x, z, 1.545])
-            if rng.random() < .61:
-                cars.append([x, z, -1.597 if side == 1 else 1.545])
-
-for line, width, name, service in roads:
-    if service or name == name23:
+assert trail.distance(solid) > .6
+assert trail.difference(union_all([walk, asphalt])).length < .05
+street, walk_base, ramps, curbs = crossings(asphalt, walk, curb, axis)
+check_fit(street)
+paint, areas, bars, posts = markings(asphalt)
+masts = signals(stops)
+drive = union_all(drives)
+parking = union_all(lots).difference(union_all([walk, asphalt, solid, drive]))
+private = drive.difference(union_all([walk, asphalt, solid, parking]))
+prepare(parking)
+prepare(drive)
+bikes = []
+bike_area = []
+for a, g in layer(1290):
+    if g.distance(axis) > 35:
         continue
-    for side in (-1, 1):
-        for d in range(7, int(line.length)-5, 13):
-            p, q = line.interpolate(d), line.interpolate(d+1)
-            a = math.atan2(q.y-p.y, q.x-p.x)
-            r = side*(width/2+.85)
-            x, z = p.x-r*math.sin(a), p.y+r*math.cos(a)
-            if abs(x-axis(z)) < 17 or not walk.contains(Point(x, z)):
-                continue
-            plant(x, z, int(rng.random() < .23))
-            h = side*(width/2-1.12)
-            x, z = p.x-h*math.sin(a), p.y+h*math.cos(a)
-            if width >= 8 and not drive.intersects(Point(x, z)) and rng.random() < .46:
-                cars.append([x, z, a if side == 1 else a+math.pi])
-    if width > 9.6:
-        for l in lines(line.difference(union_all([Point(x, z).buffer(10) for _, x, z in stops]))):
-            for p, q in zip(l.coords, list(l.coords)[1:]):
-                a = math.atan2(q[1]-p[1], q[0]-p[0])
-                lanes.append([(p[0]+q[0])/2, (p[1]+q[1])/2, a, math.dist(p, q), .1, 0])
+    ring = list(g.minimum_rotated_rectangle.exterior.coords)
+    u, v = max(zip(ring, ring[1:]), key=lambda pair: math.dist(*pair))
+    angle = math.atan2(v[1]-u[1], v[0]-u[0]) % math.pi
+    if angle > math.pi/2:
+        angle -= math.pi
+    bikes.append([g.centroid.x, g.centroid.y, angle, math.dist(u, v),
+                  a['NumberRacks'], a['BikeParkType']])
+    bike_area.append(g)
+
+trees, lights, bus, markers, keep = [], [], [], [], []
+
+
+def free(p, spacing):
+    xy = p.x, p.y
+    return (extent.contains(p) and p.distance(solid) > .45 and p.distance(trail) > .6
+            and all(math.dist(xy, q) >= spacing for q in keep))
+
+
+def add(p, where, *extra):
+    keep.append((p.x, p.y))
+    where.append([p.x, p.y, *extra])
+
+
+# Street blades share mounts. Collapse both blades, and any duplicate
+# inventory coordinates, to a single pole before building the collision grid.
+for a, p in layer(223):
+    if a['SignCode'] not in ('G5500', 'G5501') or not free(p, .65):
+        continue
+    name, x, z = min(stops, key=lambda s: p.distance(Point(s[1:])))
+    if p.distance(Point(x, z)) < 18 and asphalt.distance(p) > .14:
+        markers.append([name, p.x, p.y, name in ('Burnside', 'Everett', 'Glisan', 'Lovejoy')])
+        keep.append((p.x, p.y))
+
+keep.extend([(x, z) for x, z, *_ in masts])
+for n in root.findall('node'):
+    if tags(n).get('highway') != 'bus_stop':
+        continue
+    p = Point(nodes[n.get('id')])
+    if asphalt.distance(p) < .25 or p.distance(trail) < .65:
+        p = Point(at(*curb.frame(p), 0, .61))
+    if free(p, .54):
+        add(p, bus)
+
+# Exclude conflicting observations, including trees in the carriageway.
+# No uniformly spaced infill on the curb; reserve infill for distant yards.
+for a, p in layer(1415):
+    if not a['FUNCTIONAL_TYPE'] or not extent.contains(p) or asphalt.distance(p) < .2:
+        continue
+    if free(p, .81) and solid.distance(p) > .89:
+        add(p, trees, int(a['FUNCTIONAL_TYPE'].startswith('Coniferous')))
+city_trees = len(trees)
+for n in root.findall('node'):
+    t = tags(n)
+    if t.get('natural') == 'tree':
+        p = Point(nodes[n.get('id')])
+        if free(p, 2.35) and asphalt.distance(p) > .3:
+            add(p, trees, int(t.get('leaf_type') == 'needleleaved'))
+mapped = len(trees)
+
+for a, p in layer(258):
+    if p.distance(axis) < 110 and asphalt.distance(p) > .21 and free(p, 1.04):
+        add(p, lights, curb.frame(p)[2])
 
 for _ in range(660):
-    x, z = rng.uniform(-175, 176), rng.uniform(-480, 405)
-    p = Point(x, z)
-    if abs(x-axis(z)) > 28 and not any(g.contains(p) for g in (walk, asphalt, parking)):
-        plant(x, z, int(rng.random() < .51))
+    p = Point(rng.uniform(-175, 176), rng.uniform(-480, 405))
+    if (axis.distance(p) > 28 and asphalt.distance(p) > 4 and solid.distance(p) > 1.4
+            and not any(g.covers(p) for g in (walk, drive, parking)) and free(p, 5)):
+        add(p, trees, int(rng.random() < .51))
+
+# A model car is 4.29 x 1.86 m. Its whole envelope has to fit in the street.
+# Only regular metered spaces are populated. Keep track, corral, zebra,
+# curb-extension and driveway conflicts out of the eligible pool.
+exclusions = union_all([*bike_area, *(p.buffer(2.36) for _, p in layer(61)), *(LineString(t).buffer(1.45) for t in tram),
+                        *(Polygon(r[0], r[1:]) for _, r in areas),
+                        *(Point(p[:2]).buffer(.5) for p in posts),
+                        *(LineString([at(x, z, a, t*w/2, 0) for t in (-1, 1)]).buffer(1.7)
+                          for x, z, a, w, code in bars), trail.buffer(.56)])
+prepare(exclusions)
+cars, bays = [], []
+for attr, p in layer(210):
+    if attr['UseCode'] != 'M' or not asphalt.covers(p) or rng.random() > .53:
+        continue
+    x, z = p.coords[0]
+    a = curb.frame(p)[2]
+    footprint = Polygon([at(x, z, a, t, d) for t, d in
+                         [(-2.19, -1.01), (-2.19, 1.01), (2.19, 1.01), (2.19, -1.01)]])
+    if not asphalt.contains(footprint) or exclusions.intersects(footprint):
+        continue
+    if any(math.hypot(cx-x, cz-z) < 4.85 for cx, cz, _ in cars):
+        continue
+    cars.append([x, z, a])
+on_street = len(cars)
 
 # A few fully contained parking bays in mapped surface lots.
 for x in range(-105, 108, 6):
     for z in np.arange(-418, 371, 2.8):
-        if parking.contains(box(x-2.6, z-1.36, x+2.6, z+1.36)):
+        if parking.contains(box(x-2.6, z-1.36, x+2.6, z+1.36)) and not any(
+                math.hypot(tx-x, tz-z) < 3 for tx, tz in keep):
             bays.append([x, float(z), 0])
             if rng.random() < .48:
                 cars.append([x, float(z), rng.choice([0, math.pi])])
 
-def loops(geometry):
-    return list(rings(geometry.simplify(.065, preserve_topology=True)))
 
-data = dict(offset=[X, Z], grade=elevation(), blocks=blocks, streets=[list(g.coords) for g, w, n, s in roads if not s],
-            asphalt=loops(asphalt), walk=loops(walk), parking=loops(parking), green=loops(union_all(green)),
-            tracks=tram, trees=trees, mapped=mapped, cars=cars, lights=lights, bus=bus, lanes=lanes,
-            bars=bars, markers=markers, bulbs=signals, stops=stops, route=route, bays=bays)
-print(stops, 'intersects', solid.intersection(trail))
-print('grade', [a[5] for a in data['grade']['grid']])
+def loops(geometry):
+    return list(rings(geometry.simplify(.045, preserve_topology=True)))
+
+
+data = dict(offset=[X, Z], grade=elevation(), blocks=blocks, stops=stops, legs=legs, route=route,
+            asphalt=outline(street), walk=outline(walk_base), ramps=ramps, curbs=curbs,
+            parking=loops(parking), drives=loops(private), green=loops(union_all(green)),
+            tracks=tram, trees=trees, mapped=mapped, cars=cars, lights=lights, bus=bus,
+            paint=paint, areas=areas, bars=bars, markers=markers, masts=masts, arrows=arrows(axis), posts=posts, bays=bays, bikes=bikes)
+print('Axis / walk:', axis.length, trail.length, 'm. Municipal tree points:', city_trees,
+      'Mapped:', mapped, 'Street cars:', on_street)
 print({k: len(v) for k, v in data.items() if isinstance(v, list)})
 (HERE / 'district.json').write_text(json.dumps({k: compact(v) for k, v in data.items()}, separators=(',', ':')) + '\n')
