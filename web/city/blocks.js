@@ -25,10 +25,7 @@ const palette = {
   retail: [0xc5bda9, 0xb8ada0, 0xaaa9a5, 0xccc5b8],
   urban: [0x92867e, 0x6c7278, 0xaba8a0, 0x9e978a],
 }
-export function randomStream(seed) {
-  let state = seed >>> 0
-  return () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296
-}
+export { randomStream } from './kit.js'
 export function edges(b, fn) {
   for (let i = 1; i < b.ring.length; i++) {
     let [x, z] = b.ring[i - 1],

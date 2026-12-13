@@ -1,0 +1,211 @@
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import displayUrl from '../../world/city/display.png'
+import shelfUrl from '../../world/pearl-chinatown/shelf.glb?url'
+import bakeUrl from '../../world/pearl-chinatown/shelf.png'
+import { library, freeBatch, randomStream } from '../city/kit.js'
+import { surfaces } from '../watson/surfaces.js'
+import { pedestrians } from '../city/pedestrians.js'
+import grade from '../../world/pearl-chinatown/grade.json' with { type: 'json' }
+import { WALK } from '../terrain.js'
+import { map, rise, blocks, collision, track } from './district.js'
+import { buildGround } from './ground.js'
+import { lettering } from './lettering.js'
+import { streets } from './streets.js'
+import { bookColumn, cases } from './storefront.js'
+import { historicSign, gateway, garden } from './landmarks.js'
+import { facade } from './facades.js'
+import { traffic } from './streetcar.js'
+import { massing, trail } from './massing.js'
+
+function detailTiles(root, lib, terrain) {
+  const cells = new Map(),
+    cache = new Map()
+  const size = 72
+  function index(x, z, draw) {
+    const i = Math.floor(x / size),
+      j = Math.floor(z / size),
+      key = i * 1000 + j
+    if (!cells.has(key)) cells.set(key, { x: (i + 0.5) * size, z: (j + 0.5) * size, items: [] })
+    cells.get(key).items.push(draw)
+  }
+  blocks.forEach((b, i) => index(b.x, b.z, (batch, near) => facade(batch, b, map.exposed[i], near)))
+  streets(index, terrain)
+  index(...map.gate, gateway)
+  index(...map.entrance, garden)
+  index(372, -12, historicSign)
+  index(-231, 20, bookColumn)
+  index(-77, -49, (batch) => {
+    const f = batch.frame(-77.4, -49.5, 1.544, rise(-77.4, -49.5))
+    f.box(0x784634, 0, 0.568, 0, 8, 0.863, 0.34)
+    f.brand('fullers', 0, 0.603, 0.171, 7.89, 0.76)
+  })
+  let lastX = Infinity,
+    lastZ = Infinity
+  return (x, z) => {
+    if (Math.hypot(x - lastX, z - lastZ) < 10) return false
+    lastX = x
+    lastZ = z
+    for (const [key, cell] of cells) {
+      const d = Math.hypot(x - cell.x, z - cell.z),
+        prev = cache.get(key)
+      const near = d < (prev?.near ? 106 : 91)
+      if (prev && (prev.near !== near || d > 262)) {
+        freeBatch(prev.group)
+        cache.delete(key)
+      }
+      if (cache.has(key) || d > 244) continue
+      const group = new T.Group(),
+        batch = lib.batch(group)
+      for (const draw of cell.items) draw(batch, near)
+      batch.finish()
+      root.add(group)
+      cache.set(key, { group, near })
+    }
+    return true
+  }
+}
+
+// GLB and Cycles lighting are needed only near Powell's. Release both on departure.
+function bookcases(root, refresh) {
+  let active = false,
+    loading = false,
+    mesh
+  async function load() {
+    loading = true
+    try {
+      const [gltf, light] = await Promise.all([
+        new GLTFLoader().loadAsync(shelfUrl),
+        new T.TextureLoader().loadAsync(bakeUrl),
+      ])
+      const shelf = gltf.scene.children[0]
+      if (!active) {
+        light.dispose()
+        shelf.geometry.dispose()
+        shelf.material.dispose()
+        return
+      }
+      light.channel = 1
+      light.flipY = false
+      light.colorSpace = T.SRGBColorSpace
+      const material = shelf.material
+      material.lightMap = light
+      material.lightMapIntensity = 2.1
+      const transforms = cases()
+      mesh = new T.InstancedMesh(shelf.geometry, material, transforms.length)
+      transforms.forEach(([x, y, z, a], i) =>
+        mesh.setMatrixAt(i, new T.Matrix4().makeRotationY(-a).setPosition(x, y, z)),
+      )
+      root.add(mesh)
+      refresh()
+    } finally {
+      loading = false
+    }
+  }
+  return (x, z) => {
+    const visible = Math.hypot(x + 199, z - 50) < (active ? 134 : 109)
+    if (visible === active) return
+    active = visible
+    if (active && !loading) load().catch((error) => console.warn('Display case', error))
+    if (!active && mesh) {
+      mesh.removeFromParent()
+      mesh.material.lightMap.dispose()
+      mesh.material.dispose()
+      mesh.geometry.dispose()
+      mesh.dispose()
+      mesh = null
+    }
+  }
+}
+
+export function environment(renderer, refresh) {
+  const scene = new T.Scene(),
+    sun = new T.DirectionalLight(),
+    hemi = new T.HemisphereLight()
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  const fill = new T.DirectionalLight(0xe0edff, 0.78)
+  fill.position.set(3, 0.85, 1)
+  scene.add(sun, sun.target, hemi, fill)
+  const { terrain, open } = collision()
+  const cover = buildGround(scene, terrain)
+  const detail = new T.Group()
+  scene.add(detail)
+  const configure = surfaces(scene, detail, randomStream(1482), null, null, grade)
+  const display = new T.TextureLoader().load(displayUrl, refresh)
+  display.colorSpace = T.SRGBColorSpace
+  const lib = library(display, lettering(), rise)
+  const height = (x, z) => rise(x, z) + terrain.height(x, z)
+  const people = pedestrians(
+    detail,
+    track.path,
+    height,
+    (x, z) => terrain.height(x, z) === WALK && open(x, z),
+  )
+  const trams = traffic(detail, lib)
+  function advance(dt, x, z) {
+    const moving = trams.advance(dt, x, z)
+    return people({ x, z }, dt) || moving
+  }
+  const tiles = detailTiles(detail, lib, terrain),
+    books = bookcases(detail, refresh)
+  let previous,
+    model = false
+  const path = trail()
+  cover.add(path)
+  function render(camera, mode, x, z) {
+    const styled = mode === 'gold',
+      aerial = mode === 'map'
+    const changed = previous !== mode
+    if (changed) {
+      previous = mode
+      configure(styled)
+      detail.visible = styled
+      fill.visible = !styled && !aerial
+      cover.visible = !styled
+      if (!styled && !model) {
+        massing(cover, lib, terrain)
+        model = true
+      }
+      path.visible = aerial
+      const sky = styled ? 0xf0d1ad : aerial ? 0xe4dfd3 : 0xc6e0ee
+      scene.background = new T.Color(sky)
+      scene.fog = aerial ? null : new T.Fog(sky, styled ? 40 : 80, styled ? 211 : 340)
+      hemi.color.setHex(styled ? 0xd2e1ff : 0xf5faff)
+      hemi.groundColor.setHex(styled ? 0xffbc86 : 0xfff4e9)
+      hemi.intensity = styled ? 1.9 : aerial ? 1.94 : 1.24
+      sun.color.setHex(styled ? 0xffca86 : 0xfff7e8)
+      sun.intensity = styled ? 3.21 : 1.67
+      sun.shadow.radius = styled ? 3 : 1
+    }
+    books(styled ? x : Infinity, z)
+    const updated = styled && tiles(x, z)
+    const extent = aerial ? 900 : styled ? 57 : 108
+    if (
+      changed ||
+      updated ||
+      Math.hypot(sun.target.position.x - x, sun.target.position.z - z) > extent * 0.21
+    ) {
+      const cam = sun.shadow.camera
+      Object.assign(cam, {
+        left: -extent,
+        right: extent,
+        bottom: -extent,
+        top: extent,
+        near: 1,
+        far: extent * 5,
+      })
+      cam.updateProjectionMatrix()
+      sun.shadow.normalBias = extent * 0.00049
+      sun.shadow.bias = -0.00021
+      sun.target.position.set(x, rise(x, z), z)
+      sun.position
+        .set(...(styled ? [-0.65, 0.52, 1] : [-1.1, 1.76, 0.84]))
+        .multiplyScalar(extent * 1.8)
+        .add(sun.target.position)
+      renderer.shadowMap.needsUpdate = true
+    }
+    renderer.render(scene, camera)
+  }
+  return { render, open, occupied: trams.occupied, advance, height }
+}

@@ -1,0 +1,79 @@
+# Pearl District 和 Old Town Chinatown
+
+[打开街区](https://qianhuisunny.github.io/my-portland/web/pearl-chinatown/) · [从仓库起步](https://qianhuisunny.github.io/my-portland/web/pearl-chinatown/#warehouse) · [俯视全线](https://qianhuisunny.github.io/my-portland/web/pearl-chinatown/#map) · [从兰苏园回走](https://qianhuisunny.github.io/my-portland/web/pearl-chinatown/#lansu)
+
+本地运行 `npm run dev -- --host 127.0.0.1 --port 5193 --strictPort` 后打开 [5193 入口](http://127.0.0.1:5193/web/pearl-chinatown/)。`npm run check` 先生成首页，再把独立入口和相对资源写入 `dist/web/pearl-chinatown/`，最后跑 Node 测试。两地不共用地图状态。
+
+## 步行
+
+默认在 10th 与 Burnside 看 Powell’s。选择「探索街区」可直达 14 个起点或 12 家店的橱窗。全程按 `route.json` 折线长 1,988.2 米，从 13th 装卸台经 Everett、11th、Couch、Burnside、10th、9th、North Park Blocks、MAX 站台，走到 4th 的牌楼，再经老霓虹招牌、餐馆和博物馆到兰苏园。书店只是中途一站。从兰苏园选「沿线漫步」会回走。
+
+- WASD 或左下摇杆步行，拖动画面转头，Shift 加速，V 右转，B 同机位切换白模和雨后暖光。接管方向会结束自动漫步。离路线太远时可另选起点。
+- 面对 12 米内的店面，按 E 或点店名阅读手记。到访和读过的店分别保存在当前域名的 `my-portland.pearl-chinatown.visits` 和 `my-portland.pearl-chinatown.shops`。P 拍照，H 隐藏操作栏，Esc 回到街区地图。地图可平移、缩放、转向和双击落地。
+- 本版可在门外观察、读手记并查看地图地址。楼体、橱窗、兰苏园围墙和入口有碰撞。未开放室内、园内或点餐。街车为运行示意，未接时刻表，不能乘车。MAX 只做轨道和站台。步行路线服务于模型探索，不用于实地导航。
+
+## 地图、坐标与许可
+
+2026-12-13 取数并核对。地图、网页参考与模型推断分开处理。
+
+- **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)**。依据 [OSM API 截取范围](https://api.openstreetmap.org/api/0.6/map?bbox=-122.6875,45.5208,-122.668,45.5288) 的道路、封闭建筑 way、站台、轨道、绿地、车位及节点生成。派生数据库 [map.json](map.json) 以及依其定位的 [route.json](route.json)、[门面坐标](places.js) 按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。原始 XML 的 SHA-256 为 `c6c061bae3198a8222de85774d392db4ad48b157c5f813d00f5d7b6ba9b26bf6`。重新请求可能得到不同版本。
+- [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium 14 级瓦片，列 2608–2609、行 5859–5860。[Mapzen 来源及许可说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) 列出美国 3DEP 等数据来自 USGS。采用与 Beaverton 一致的高斯平滑、96 米网格和三角插值。仅表达街区坡度，不能当作门槛测高。
+- WGS84 共用原点 45.486° N、122.807° W。1 单位 = 1 米。与原项目一致的近似换算为 `X = (lon + 122.807) × 78180` 向东，`Z = (45.486 − lat) × 111140` 向南，Y 向上。局部 `x = X − 10000`、`z = Z + 4200`，`y = 海拔 − 11.197`。网页的 `toShared` 将局部点加上 `(10000, 11.197 − 60.612, −4200)`。可行走范围为局部 x −440 至 555、z −338 至 151，向外保留背景。
+- 442 个建筑轮廓、368 段道路、33 段钢轨中心线、12 个站台。10th 北向街车沿 [180639435](https://www.openstreetmap.org/way/180639435)，11th 南向沿 [326874782](https://www.openstreetmap.org/way/326874782)。参考 [Portland Streetcar](https://portlandstreetcar.org/ride-guide/pearl-district-by-streetcar)、[MAX 站名](https://www.trimet.org/max/stations.htm) 和 [Powell’s 路口照片](https://transpressnz.blogspot.com/2019/04/portland-oregon-streetcar.html)。车身、站棚、架空线、车速和停靠时间为示意。
+- 只有 2 个道路 way 可用成对路缘节点估宽。其余道路按名称、车道数或道路类型估宽。简化建筑轮廓，不含所有多边形关系和内院。缺失的楼高由层数或立面比例推算。2,070 棵树中 191 棵保留地图点位，其余树木、部分街灯、车位、路边停放车辆、标线和人行道边界按间距和避让规则补足。铺装与碰撞共用三角面。斑马线端点附近有足够直线段和退距时，切出 1.8 米长的路缘坡道，共 381 处。位置、宽度和坡度为模型推断，未逐处实测。没有实测路口、轮廓及入口误差。
+
+## 门面核对记录
+
+下表地址和顺序按公开资料、地图核对。街景链接给出观察方向，Google 可能切到其他年份或附近的室内全景。仅作目视比较，未打包照片、街景、地图切片、官方图档或商家网页。字标以文本和几何重绘，字体、图形标识、尺寸、退距、门扇、展示品和室内布局均为近似。历史影像不能确认当前经营状态。未核实的沿街铺位只显示普通立面，没有据此判定空置。
+
+| 地点与依据 | 街景与建模取舍 |
+| --- | --- |
+| [Wieden+Kennedy](https://www.wk.com/contact/) · [Allied Works 改建资料](https://alliedworks.com/projects/wieden-kennedy-agency-world-headquarters/) | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.524708,-122.684223&heading=90&pitch=0)，13th 东侧仓库的浅灰壁柱、挑篷和装卸台栏杆。未做中庭。 |
+| [Deschutes](https://deschutesbrewery.com/pages/portland-public-house) · 210 NW 11th | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.52442,-122.682134&heading=62&pitch=0)，Davis 东北角两面浅色窗格。挑牌侧视，细部待核。 |
+| [The Armory](https://www.pcs.org/visit/directions) · 128 NW 11th | [剧院沿革](https://www.pcs.org/about/about-the-armory) 记载 1891 年附楼于 2006 年改作剧院。门面朝西，砖拱和上沿比例按照片推定。街景部分落在室内，剧院标志未完整核实。 |
+| [Powell’s City of Books](https://www.travelportland.com/attractions/powells/) · 1005 W Burnside | [2024 年 7 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.522944,-122.681098&heading=310&pitch=6)，书店东南角两面灯箱和红色副条。动态活动栏改用固定店名。依据官方旅游指南在 11th 与 Couch 放置八册书柱，未核实其精确基座和雕刻。 |
+| [MadeHere](https://madehereonline.com/pages/hours-location-2-0) · 40 NW 10th | [2024 年 7 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.523628,-122.681124&heading=82&pitch=0)，街车站后面朝西，转角向北，黑底白色双行挑牌。 |
+| [Hello From Portland](https://hellofromportland.net/pages/about-us) · 120 NW 10th | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.52412,-122.68114&heading=90&pitch=0)，向北越过 Couch，低层绿窗框和浅色凸起门楣。 |
+| [Fuller’s Coffee Shop](https://fullerscoffeeshop.com/) · 136 NW 9th | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.524375,-122.680101&heading=133&pitch=0)，9th 与 Davis 东南侧的黑色雨篷、街边木围挡和蓝色店名。 |
+| [Ground Kontrol](https://groundkontrol.com/) · 115 NW 5th | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.524137,-122.675436&heading=265&pitch=0)，朝东的窄黑色底牌和粉色字。拍摄时部分卷帘闭合，机台摆放为演绎。 |
+| [Orox Leather Co.](https://www.oroxleather.com/pages/visit-us) · 450 NW Couch | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.523799,-122.675048&heading=171&pitch=0)，Couch 南侧深色立面。树遮住部分图形，只写店名。 |
+| [Chinatown Gateway 档案，第 30 项](https://www.portland.gov/sites/default/files/2020-05/nr_noms_89001957.pdf#page=47) | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.52316,-122.674421&heading=0&pitch=14)，以 [4th 入口](https://www.openstreetmap.org/node/2544562055) 和档案宽 52 英尺、高 38 英尺、中央净空 19 英尺作比例参考。用四柱、五檐、两只简化石狮，南面「砵崙華埠」，北面「四海一家」依据译意推定，待近照复核。 |
+| [旧唐人街与日本城历史街区](https://www.nps.gov/places/portland-new-chinatown-japantown-historic-district.htm) | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.523709,-122.674421&heading=18&pitch=0)，4th 与 Couch 东北角的 Hung Far Low 旧招牌。按历史地标处理，未设为营业店铺。 |
+| [Republic Cafe](https://republiccafeor.com/) · 222 NW 4th 和 [Golden Horse](https://www.goldenhorseseafood.com/) · 238 NW 4th | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.525042,-122.67449&heading=90&pitch=0)，同在 4th 东侧。从南向北先深绿雨篷，再红底黄字。墙绘和中文细字未逐字复核。 |
+| [Portland Chinatown Museum](https://pdxchinese.org/resources/communities_culture/chinatown-museum/) · 127 NW 3rd | [2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.524339,-122.673449&heading=265&pitch=0)，低砖墙朝东、浅底长字标。[地址旁证](https://www.culturaltrust.org/get-involved/nonprofits/portland-chinatown-history-and-museum-foundation/)。展品为示意。 |
+| [Old Town Pizza & Brewing](https://www.otbrewing.com/location) · [226 NW Davis](https://oldtownpizza.com/Contacts.html) | [2024 年 7 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.524546,-122.673213&heading=118&pitch=0)，Merchant Hotel 楼下朝北。三行发光挑牌、浅色线脚和拱窗。 |
+| [Lan Su Chinese Garden](https://lansugarden.org/visit/) · 239 NW Everett | [导览图](https://lansugarden.org/wp-content/uploads/Visitor-Guide-2025_map-only.pdf) 与[2024 年 5 月街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.52541,-122.673449&heading=90&pitch=0)，邮址在 Everett，圆形铁门朝 3rd。白墙、灰瓦与红灯笼，内侧[石坊](https://www.openstreetmap.org/node/13946644694)与 Burnside 牌楼分开建模，园内景物为门外可见部分的示意。 |
+
+## 再生成与渲染
+
+所需网页数据已在库中。只有更新地图或书架时才需以下步骤。命令在本工作树根目录运行。
+
+```sh
+uv venv --python 3.11
+uv pip install 'numpy==1.26.4' 'shapely==2.1.2' 'pillow==13.0.0' 'bpy==4.3.0'
+p=world/pearl-chinatown
+mkdir -p "$p/references"
+curl -fL 'https://api.openstreetmap.org/api/0.6/map?bbox=-122.6875,45.5208,-122.668,45.5288' -o "$p/references/map.osm"
+for x in 2608 2609; do
+  for y in 5859 5860; do
+    curl -fL "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/$x/$y.png" -o "$p/references/$x-$y.png"
+  done
+done
+.venv/bin/python "$p/build.py"
+.venv/bin/python "$p/shelf.py"
+npm run check
+```
+
+- `build.py` 使用固定随机种子和仓库的街道几何工具。地图更新后须复核 OSM 对象 ID、墙面开口和步行路线。源数据在已忽略的 `references/`。商业门面逐面挂在建筑边上，开口后约 2.9 米内分别布置门窗、玻璃、陈列和后墙。书店书脊、样书、手袋、桌椅、灯和机台均有独立几何。
+- 细节按 72 米分块。约 244 米内加载，262 米外释放，近景约 91 米内增加陈列、枝叶与构件。静态墙体、路面和碰撞保留。公用行人动画仅在可通行的人行道生成短路线。白模以简化体标出静态障碍，暂停街车和行人。
+- `shelf.py` 保留压缩的 `shelf.blend`，生成带倒角的橡木展架、`shelf.glb` 和 512 × 512 的 `shelf.png`。Blender 中 +Y 向店内，glTF 中 +Y 向上，+Z 朝街。Cycles 32 采样只计算两盏室内灯的直接及间接漫反射，不加入太阳或天空。独立 Light UV 用 Smart Project 展开，Three.js 绑定 `TEXCOORD_1`、`channel = 1`、sRGB、`flipY = false`。室外用实时太阳、天空、反射和局部阴影。距书店中心约 109 米内才加载展架，134 米外释放。其他店复用原街区的橱窗光照素材。只对书架模块做了预览烘焙，未做全街生产级烘焙、逐像素 UV 重叠检查和整街同机位 Cycles 对照。
+
+## 验收记录
+
+2026-12-13，Apple M2、macOS 26.5.1、Codex 内置浏览器。生产预览运行 `npm run preview -- --host 127.0.0.1 --port 5293 --strictPort`，入口末尾加 `?profile#powells` 或 `?profile#gateway`。数据仅显示在本页，不向服务器上报。
+
+- 992 × 558 CSS 像素，渲染倍率 1.75。时间从页面导航到第一次 WebGL 渲染提交，加载量累加本次导航和资源的编码正文，可能含缓存。帧率按约 1.2 秒的连续渲染窗口抽样。数值受设备和同机负载影响，不是全程平均值或公网下载用时。
+- 生产预览在增加行人和路缘坡道前，Powell’s 首次提交为 1,299 毫秒，书架载入前约 0.46 MB，载入后约 0.88 MB。沿 10th 行走时约 60 fps。单独从牌楼进入为 1,623 毫秒，约 0.43 MB，穿过牌楼时约 60 fps。
+- 加入行人及 381 处坡道后重新构建。多任务负载下，书店首帧提交 1,850 毫秒，资源从 0.47 MB 增至 0.90 MB，过街行走抽样 43、46 fps。牌楼单独加载首次提交 3,830 毫秒，约 0.45 MB，入口抽样 49、54 fps，穿过牌楼时一次读数因帧间隔超过 500 毫秒而重置。两轮负载不同，不能由此分离单个功能的开销。另目视复检 Watson 路口，招牌、树木、行人和路面正常。
+- 网页观察包括仓库、剧院、Powell’s 双面灯箱、街车停靠、路口横移、North Park Blocks、牌楼正面和穿过后回望、4th 餐馆、3rd 园门及各店机位。修正灯箱接角、立柱和招牌遮挡、Orox 覆盖玻璃的墙面、停车遮挡、白模地标缺失和全景路线。核对手记、拍照预览、刷新后 14 个地点及 2 家店记录、地图分区和全景、白模、自动漫步和手动接管。窄屏模拟拖动摇杆行走 1.6 米并转头。未用实体手机、未逐条走完所有支巷、未测试所有机型或整段持续帧率。
+- `tests/pearl-chinatown.test.js` 验证共享原点、店序、面向、20 面橱窗内的可见纵深、牌楼碰撞、坡面高度、街车停站避让和全部 14 个起点的自动行走，包括从兰苏园回走。另检查 GLB 第二套 UV 与独立入口的生产资源。

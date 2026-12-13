@@ -1,9 +1,11 @@
-import { brandAtlas } from './marks.js'
-import { signs } from './shops.js'
 import { shopGlass } from './glass.js'
 import * as T from 'three'
 import { rise } from './grade.js'
-import { randomStream } from './blocks.js'
+
+export function randomStream(seed) {
+  let state = seed >>> 0
+  return () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296
+}
 
 export const iron = 0x25373a,
   cream = 0xe8dbc0,
@@ -220,11 +222,11 @@ function atlas() {
 }
 
 // Geometry-only pass used to validate the same rendered placements in Node.
-export function library(display, art = brandAtlas(signs)) {
+export function library(display, art, elevation = rise) {
   const sheet = typeof document === 'undefined' ? { label: () => [0, 0, 1, 1], map: null, flush() {} } : atlas()
   const shapes = Object.fromEntries(Object.entries(meshTypes).map(([key, make]) => [key, make()]))
   const lettering = new T.MeshBasicMaterial({
-    map: art.canvas ? atlasTexture(art.canvas) : null,
+    map: art?.canvas ? atlasTexture(art.canvas) : null,
     vertexColors: true,
     alphaTest: 0.32,
   })
@@ -271,7 +273,7 @@ export function library(display, art = brandAtlas(signs)) {
       )
       ;(bins.rod ??= []).push([mat.clone(), c])
     }
-    function frame(x, z, a = 0, base = rise(x, z)) {
+    function frame(x, z, a = 0, base = elevation(x, z)) {
       const u = Math.cos(a),
         v = Math.sin(a)
       const point = (t, y, s) => [x + t * u - s * v, y + base, z + t * v + s * u]
@@ -310,10 +312,10 @@ export function library(display, art = brandAtlas(signs)) {
       const leaf = (n, ...args) => card([(n % 8) * 256, 256, 256, 256], ...args)
       const link = (c, r, p, q) => beam(point(...p), point(...q), r, c)
       const brand = (name, t, y, s, w, h, b = 0) => {
-        const rect = art.rect(name)
+        const rect = art?.rect(name) ?? [0, 0, 400, 88]
         const aspect = rect[2] / rect[3]
-        const width = Math.min(w, h * aspect * 1.22)
-        const height = Math.min(h, (width / aspect) * 1.22)
+        const width = art?.stretch ? w : Math.min(w, h * aspect * 1.22)
+        const height = art?.stretch ? h : Math.min(h, (width / aspect) * 1.22)
         card(rect, t, y, s, width, height, b, 0xffffff, true)
         return [width, height]
       }
