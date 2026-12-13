@@ -2,6 +2,8 @@
 
 [打开 3D 地图](https://qianhuisunny.github.io/my-portland/) · [构建和发布记录](https://github.com/qianhuisunny/my-portland/actions/workflows/pages.yml)
 
+[从 Pioneer 出发](https://qianhuisunny.github.io/my-portland/web/downtown/) · [PSU 校园](https://qianhuisunny.github.io/my-portland/web/downtown/#psu) · [RiverPlace 码头](https://qianhuisunny.github.io/my-portland/web/downtown/#marina) · [South Waterfront 缆车站](https://qianhuisunny.github.io/my-portland/web/downtown/#tram) · [地图资料与复现](world/downtown/README.md)
+
 [走进 Lionheart Coffee](https://qianhuisunny.github.io/my-portland/#lionheart) · 靠近店门或按 E 进店，点咖啡、取杯，选窗边或吧台坐下。按 E 或点屏幕提示喝一口，Esc 起身。详见[照片依据和复现方法](shops/lionheart/README.md)。
 
 从 [City Library](https://qianhuisunny.github.io/my-portland/#library) 选「沿线漫步」，走约 2.96 公里，穿过市立公园、农贸市场、[Watson × 1st](https://qianhuisunny.github.io/my-portland/#watson)、Broadway、餐车区、[MAX Central](https://qianhuisunny.github.io/my-portland/#max)、The Reser、换乘中心，最后到 [Canyon Place](https://qianhuisunny.github.io/my-portland/#plaza)。从 [Petco](https://qianhuisunny.github.io/my-portland/#petco) 可以反向走。路线为游戏内设计。

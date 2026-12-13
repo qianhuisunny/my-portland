@@ -357,6 +357,10 @@ function App() {
           </button>
           <div id="stops" aria-label="步行起点" hidden>
             <p>{walkTitle}</p>
+            <button onClick={() => location.assign('./web/downtown/')}>
+              <b>Downtown Portland ↗</b>
+              <span>Pioneer · PSU · South Waterfront</span>
+            </button>
             <button data-place="lionheart">
               <b>Lionheart Coffee</b>
               <span>Watson × 1st · 进店喝咖啡</span>

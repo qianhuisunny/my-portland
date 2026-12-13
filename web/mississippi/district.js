@@ -5,7 +5,7 @@ import grade from '../../world/mississippi/grade.json' with { type: 'json' }
 import { mississippi, williams, failing, trailers } from '../../world/mississippi/directory.js'
 import { rise as sample } from '../city/grade.js'
 import { edges } from '../city/blocks.js'
-import { buildMap } from '../model.js'
+import { districtBlocks, districtBase, visibleShop } from '../city/district.js'
 
 export { map, detail, grade }
 export const rise = (x, z) => sample(x, z, grade)
@@ -49,29 +49,11 @@ const stucco = new Map([
   [243105974, 0xbebcb0],
 ])
 export const shops = []
-export const blocks = map.blocks.map(([id, kind, levels, h, ring]) => {
-  const box = new T.Box2().setFromPoints(ring.map(([x, z]) => new T.Vector2(x, z)))
-  const { x, y: z } = box.getCenter(new T.Vector2())
-  const area = ring.slice(1).reduce((s, [u, v], i) => s + ring[i][0] * v - ring[i][1] * u, 0) / 2
+export const blocks = districtBlocks(map, rise, (id, kind, levels, h) => {
   const home = /detached|house|residential|garage|shed/.test(kind)
   const type = home || siding.has(id) ? 'wood' : stucco.has(id) || levels > 3 || h < 4 ? 'urban' : 'brick'
   const colors = palette[type]
-  return {
-    id,
-    kind,
-    levels,
-    ring,
-    h,
-    x,
-    z,
-    type,
-    area: Math.abs(area),
-    flip: area > 0,
-    color: siding.get(id) ?? stucco.get(id) ?? colors[Math.abs(id) % colors.length],
-    base: rise(x, z),
-    bays: new Map(),
-    box,
-  }
+  return { type, color: siding.get(id) ?? stucco.get(id) ?? colors[Math.abs(id) % colors.length] }
 })
 const byId = new Map(blocks.map((b) => [b.id, b]))
 const register = (props) => {
@@ -168,75 +150,5 @@ export const carts = trailers.map(([cx, cz, q, name, site, number = 4233]) => {
 })
 export const windows = (b, i) => b.bays.get(i)
 
-export function lookingAt(x, z, yaw, open) {
-  let best = 11,
-    found
-  const dx = -Math.sin(yaw),
-    dz = -Math.cos(yaw)
-  for (const shop of shops) {
-    const u = Math.cos(shop.a),
-      v = Math.sin(shop.a)
-    const d = (shop.x - x) * v - (shop.z - z) * u
-    const facing = dx * v - dz * u
-    if (d < 0 || facing < 0.22 || d / facing > best) continue
-    const t = d / facing
-    const offset = Math.abs((x + t * dx - shop.x) * u + (z + t * dz - shop.z) * v)
-    if (offset > shop.w / 2 + 0.04) continue
-    // Avoid discovering a rear tenant through an intervening solid shell.
-    if (open && !open(x + t * 0.5 * dx, z + t * 0.5 * dz)) continue
-    best = t
-    found = shop
-  }
-  return found
-}
-
-export function baseMap(scene) {
-  const data = [
-    ...blocks.map((b) => ['block', b.h, b.ring]),
-    ...map.lots.map((p) => ['lot', 0, p]),
-    ...map.greens.map((p) => ['green', 0, p]),
-  ]
-  const atlas = typeof document === 'undefined' ? { add() {}, finish() {} } : undefined
-  const terrain = buildMap(
-    scene,
-    {
-      data,
-      blocks,
-      windows,
-      rise,
-      details: detail,
-      district: { plazas: detail.plazas, creek: [], bays: [] },
-      marketSpace: () => false,
-    },
-    atlas,
-  )
-  // Each facade blocks the player's radius. Also reject map clicks inside shells.
-  for (const b of blocks) {
-    edges(b, (x, z, a, w) => terrain.rect(x, z, a, w, 0.15))
-  }
-  const areas = new Map()
-  const key = (x, z) => Math.floor(x / 32) * 1000 + Math.floor(z / 32)
-  for (const b of blocks) {
-    const { min, max } = b.box
-    for (let x = Math.floor(min.x / 32) * 32; x <= max.x; x += 32)
-      for (let z = Math.floor(min.y / 32) * 32; z <= max.y; z += 32) {
-        const id = key(x, z)
-        if (!areas.has(id)) areas.set(id, [])
-        areas.get(id).push(b)
-      }
-  }
-  const outside = (x, z) => {
-    for (const { box, ring } of areas.get(key(x, z)) || []) {
-      if (x < box.min.x || x > box.max.x || z < box.min.y || z > box.max.y) continue
-      let inside = false
-      for (let i = 1; i < ring.length; i++) {
-        const [u, v] = ring[i - 1],
-          [a, b] = ring[i]
-        if (v > z !== b > z && x < u + ((z - v) * (a - u)) / (b - v)) inside = !inside
-      }
-      if (inside) return false
-    }
-    return true
-  }
-  return { terrain, outside }
-}
+export const lookingAt = (...args) => visibleShop(shops, ...args)
+export const baseMap = (scene) => districtBase(scene, { map, blocks, windows, rise, detail })
