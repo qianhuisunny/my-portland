@@ -1,7 +1,10 @@
+import { bindActions } from '../web/lionheart/actions.js'
+import { atReturnPoint, mealBoundary, doorTarget } from '../web/lionheart/layout.js'
+import { serviceTray, trayHeight } from '../web/lionheart/tray.js'
 import { menu, drinks, pastries, ticket, placeOrder, dollars } from '../web/lionheart/menu.js'
 import { caseItems, caseStop, bite } from '../web/lionheart/food.js'
 import { customers } from '../web/lionheart/customers.js'
-import { Group, Texture, SphereGeometry, Float32BufferAttribute } from 'three'
+import { PerspectiveCamera, Group, Texture, SphereGeometry, Float32BufferAttribute } from 'three'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -201,5 +204,111 @@ test('all regulars build, lift their mugs and return to the same table', () => {
     assert.ok(Math.abs(heights[0] - guest.table) < 0.01)
     assert.ok(heights[2] > heights[0] + 0.19)
     assert.ok(Math.abs(heights[0] - heights[4]) < 1e-6)
+  }
+})
+
+test('manual and guided tray routes stop before the recessed porch, including the two front aisles', () => {
+  const allowed = (x, d) => !mealBoundary(x, d) && free(x, d)
+  const stops = [
+    plan.pickup,
+    plan.counter,
+    foyer,
+    ...plan.seats.map((s) => s.approach),
+    [0.96, 2.44],
+    [6.2, 0.8],
+  ]
+  for (const start of stops) {
+    assert.ok(route(start, plan.pickup, allowed), String(start))
+    assert.equal(route(start, doorstep, allowed), null)
+  }
+  for (let x = 0.62; x < 1.31; x += 0.02) {
+    assert.ok(mealBoundary(x, 1.61))
+    assert.ok(atReturnPoint(x, 2.44))
+    assert.equal(doorTarget([x, 2.44], true), 0)
+    assert.ok(doorTarget([x, 2.44], false) > 1.21)
+    assert.ok(!mealBoundary(x, 2.44))
+  }
+  assert.ok(!atReturnPoint(...foyer))
+  assert.ok(route(plan.pickup, doorstep, free))
+})
+
+test('each visible secondary action has a direct key, never through a modal or key repeat', () => {
+  let listener,
+    modal = false
+  const ownerDocument = {
+    addEventListener: (k, f) => {
+      assert.equal(k, 'keydown')
+      listener = f
+    },
+    querySelector: () => modal,
+  }
+  const buttons = Array.from({ length: 4 }, () => ({
+    dataset: {},
+    setAttribute(k, v) {
+      this[k] = v
+    },
+    click() {
+      this.onclick?.()
+    },
+  }))
+  const bar = { setAttribute() {}, ownerDocument, querySelectorAll: () => buttons, querySelector: () => ({}) }
+  let hits = ''
+  const show = bindActions(bar)
+  function press(key, other = {}) {
+    listener({ key, preventDefault() {}, ...other })
+  }
+  show('店内', ['吧台', () => (hits += 'e')], ['甜点', () => (hits += 'f')], null, [
+    '出店',
+    () => (hits += 'x'),
+  ])
+  assert.deepEqual(
+    buttons.map((b) => b['aria-keyshortcuts']),
+    ['E', 'F', 'R', 'X'],
+  )
+  for (const key of ['F', 'r', 'x', 'ArrowRight']) press(key)
+  press('f', { repeat: true })
+  press('x', { metaKey: true })
+  modal = true
+  press('f')
+  modal = false
+  assert.equal(hits, 'fx')
+  show('座位', ['长桌', () => {}], ['转角', () => (hits += '2')], ['高凳', () => (hits += '3')])
+  for (const key of ['x', 'f', 'r']) press(key)
+  bar.hidden = true
+  press('r')
+  assert.equal(hits, 'fx23')
+})
+
+test('cup and pastry rest on one level surface from pickup to every seat and back', () => {
+  const table = new Group(),
+    eye = new PerspectiveCamera(65)
+  eye.position.set(3.46, 1.65, -2.52)
+  for (const pair of [true, false]) {
+    const { root, place, animate } = serviceTray(table, pair, drinks[pair ? 0 : 1])
+    const mug = new Group(),
+      food = new Group()
+    for (const seat of plan.seats) {
+      for (const f of [0, 0.3, 0.9, 1]) {
+        eye.rotation.set(-0.43, 0.63, 0, 'YXZ')
+        eye.aspect = 0.52
+        const next = place(eye, 1, f, seat, true)
+        assert.equal(next.cup.y, next.plate.y)
+        assert.ok(Math.abs(next.cup.distanceTo(next.plate) - (pair ? 0.234 : 0) * next.size) < 1e-7)
+        mug.position.copy(next.cup)
+        food.position.copy(next.plate)
+        animate(eye, 1, f, mug, food, 0, 0)
+        if (f === 1) {
+          assert.equal(next.cup.y, seat.cup[2] + trayHeight)
+          const saved = next.cup.clone()
+          eye.rotation.y += 1.6
+          assert.ok(saved.distanceTo(place(eye, 1, 1, seat, true).cup) < 1e-7)
+        }
+        root.updateMatrixWorld(true)
+        root.traverse((child) => assert.ok(child.matrixWorld.elements.every(Number.isFinite)))
+      }
+    }
+    const returned = place(eye, 0, 0, null, true)
+    assert.equal(returned.cup.y, 0.974 + trayHeight)
+    assert.ok(Math.abs(returned.cup.x - 3.517) < 0.001)
   }
 })
