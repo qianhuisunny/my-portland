@@ -51,96 +51,6 @@
 #tour.at-door #guide {
   display: none;
 }
-#tour #coffee-menu {
-  position: fixed;
-  max-width: min(360px, 76vw);
-  width: 100%;
-  color: #34271e;
-  background: #fffbf2;
-  padding: 26px 29px;
-  border: none;
-  border-radius: 14px;
-  box-shadow: 0 10px 50px #26160b44;
-}
-#coffee-menu::backdrop {
-  background: #150f0959;
-  backdrop-filter: blur(3px);
-}
-#coffee-menu h2 {
-  font:
-    bold italic 37px Georgia,
-    serif;
-  margin: 7px 0 13px;
-}
-#coffee-menu small {
-  font: bold 10px Arial;
-  letter-spacing: 0.16em;
-  color: #9a4b29;
-}
-#coffee-menu form {
-  position: absolute;
-  right: 20px;
-  top: 15px;
-}
-#coffee-menu form button {
-  font: 26px Georgia;
-  padding: 6px 9px;
-}
-#coffee-menu [data-coffee] {
-  display: flex;
-  gap: 18px;
-  text-align: left;
-  align-items: center;
-  padding: 17px 4px;
-  width: 100%;
-  border-top: 1px solid #68513836;
-}
-#coffee-menu [data-coffee]:before {
-  content: '';
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  background: radial-gradient(ellipse, #fce5be 12%, #c68045 53%, #8c451e 72%);
-  border-radius: 100%;
-  border: 4px solid #fff;
-  box-shadow:
-    0 0 0 1px #bea692,
-    1px 3px 4px #38230f42,
-    10px 0 0 -5px #f3ebd9;
-}
-#coffee-menu [data-coffee='1']:before {
-  background: radial-gradient(#fff0d0 55%, #a15129 71%);
-}
-#coffee-menu [data-coffee='2']:before {
-  background: radial-gradient(#402312 55%, #b4784a 71%);
-}
-#coffee-menu [data-coffee]:after {
-  content: '↗';
-  margin-left: auto;
-  color: #ad552c;
-}
-#coffee-menu [data-coffee]:hover {
-  color: #a64524;
-  background: #f7f1e3;
-}
-#coffee-menu b {
-  font:
-    italic 18px Georgia,
-    serif;
-  margin-left: 9px;
-}
-#coffee-menu span span {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: #765842;
-  margin-top: 5px;
-}
-#coffee-menu p {
-  color: #815d44;
-  margin: 10px 0 0;
-  font-size: 12px;
-}
 @media (max-width: 760px), (pointer: coarse) {
   #tour.at-door #info {
     display: none;
@@ -164,5 +74,60 @@
   #coffee button {
     font-size: 12px;
     padding: 11px 7px;
+  }
+}
+
+#tour #coffee-sound {
+  display: none;
+  right: 16px;
+  top: 16px;
+  padding: 10px;
+  color: #f9f2df;
+  background: #1f3731e6;
+}
+#tour.indoors #coffee-sound:not([hidden]) {
+  display: grid;
+}
+#coffee-sound .muted,
+#coffee-sound[data-muted='true'] .waves {
+  display: none;
+}
+#coffee-sound[data-muted='true'] .muted {
+  display: block;
+}
+@media (min-width: 761px) and (pointer: fine) {
+  #tour #coffee:not([hidden]) {
+    max-width: calc(100vw - 42px);
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+  }
+}
+
+/* These two close views don't require a thumbstick. Leave room for the plate. */
+#tour.at-table #pad,
+#tour.at-case #pad {
+  display: none;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #tour:is(.at-table, .at-case) #coffee:not([hidden]) {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    bottom: max(36px, env(safe-area-inset-bottom));
+  }
+  #tour:is(.at-table, .at-case) #coffee button {
+    min-height: 42px;
+  }
+}
+@media (max-width: 355px) {
+  #coffee small {
+    font-size: 12px;
+    white-space: normal;
+  }
+  #coffee button {
+    padding: 10px 5px;
   }
 }

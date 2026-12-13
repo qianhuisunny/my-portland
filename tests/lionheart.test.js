@@ -1,3 +1,7 @@
+import { menu, drinks, pastries, ticket, placeOrder, dollars } from '../web/lionheart/menu.js'
+import { caseItems, caseStop, bite } from '../web/lionheart/food.js'
+import { customers } from '../web/lionheart/customers.js'
+import { Group, Texture, SphereGeometry, Float32BufferAttribute } from 'three'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -66,4 +70,136 @@ test('cafe GLBs retain lightmap UV1 on every baked part', () => {
   }
   const atlas = readFileSync('shops/lionheart/lightmaps/daylight.png')
   assert.equal(atlas.readUInt32BE(16), 1536)
+})
+
+test('Watson snapshot uses the correct location, base USD prices and item IDs', () => {
+  assert.equal(menu.location, '4590 SW Watson Ave, Beaverton, OR')
+  assert.equal(
+    menu.source,
+    'https://order.toasttab.com/online/lionheart-coffee-company-sw-watson-4590-sw-watson-ave',
+  )
+  assert.equal(menu.currency, 'USD')
+  const prices = {
+    Latte: 550,
+    'Iced Caramel Latte': 650,
+    Cortado: 525,
+    Mocha: 600,
+    Cappuccino: 550,
+    'Iced Latte': 600,
+    Americano: 400,
+    Espresso: 325,
+    'Chocolate Croissant': 600,
+    'Pumpkin Muffin': 600,
+    'Salted Chocolate Chunk Cookie': 450,
+  }
+  const items = [...drinks, ...pastries]
+  assert.deepEqual(Object.fromEntries(items.map((p) => [p.en, p.priceCents])), prices)
+  assert.equal(new Set(items.map((p) => p.id)).size, items.length)
+  for (const p of items) {
+    assert.ok(Number.isSafeInteger(p.priceCents))
+    const card = readFileSync('shops/lionheart/cards/' + p.id + '.webp')
+    assert.equal(card.toString('ascii', 8, 12), 'WEBP')
+  }
+  assert.equal(drinks.filter((d) => d.iced).length, 2)
+})
+
+test('one coffee plus zero or one treat, no client-supplied prices and one cancelable wallet hook', () => {
+  for (const coffee of drinks) {
+    assert.equal(ticket(coffee.id).totalCents, coffee.priceCents)
+    for (const extra of pastries) {
+      const receipt = ticket(coffee.id, extra.id)
+      assert.equal(receipt.currency, 'USD')
+      assert.equal(receipt.totalCents, coffee.priceCents + extra.priceCents)
+      assert.deepEqual(
+        receipt.items.map((p) => p.id),
+        [coffee.id, extra.id],
+      )
+    }
+  }
+  assert.throws(() => ticket('chocolate-croissant'), RangeError)
+  assert.throws(() => ticket('latte', 'espresso'), RangeError)
+  assert.throws(() => ticket({ id: 'americano', priceCents: 1 }), RangeError)
+  const wallet = new EventTarget()
+  const receipt = ticket('iced-caramel-latte', 'chocolate-croissant')
+  assert.equal(dollars(receipt.totalCents), '$12.50')
+  assert.equal(dollars(ticket('espresso').totalCents), '$3.25')
+  assert.equal(dollars(ticket('cortado', 'salted-chocolate-chunk-cookie').totalCents), '$9.75')
+  assert.throws(() => {
+    receipt.items[0].priceCents = 1
+  }, TypeError)
+  assert.ok(placeOrder(wallet, receipt))
+  let observed
+  wallet.addEventListener('my-portland:order', (e) => {
+    observed = e.detail
+    e.preventDefault()
+  })
+  assert.equal(placeOrder(wallet, receipt), false)
+  assert.equal(observed, receipt)
+})
+
+test('food is indexed coloured geometry, each plate fits beside its cup, guests keep seats clear', () => {
+  const buf = readFileSync('shops/lionheart/bakery.glb')
+  const gltf = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)))
+  assert.deepEqual(gltf.meshes.map((m) => m.name).sort(), pastries.map((p) => p.id).sort())
+  assert.ok(gltf.buffers.every((b) => !b.uri))
+  for (const m of gltf.meshes) {
+    const { attributes, indices } = m.primitives[0]
+    const pos = gltf.accessors[attributes.POSITION]
+    assert.equal(gltf.accessors[attributes.COLOR_0].count, pos.count)
+    assert.equal(gltf.accessors[attributes.NORMAL].count, pos.count)
+    assert.ok(gltf.accessors[indices].count > 12000)
+    assert.ok(pos.min[1] >= -0.001 && pos.max[1] > 0.02 && pos.max[1] < 0.1)
+    assert.ok(pos.max[0] - pos.min[0] < 0.211)
+  }
+  assert.equal(new Set(plan.guests.map((p) => p.x + '/' + p.d)).size, plan.guests.length)
+  for (const guest of plan.guests) {
+    assert.equal(free(guest.x, guest.d), false)
+    for (const seat of plan.seats) {
+      assert.ok(Math.hypot(guest.x - seat.eye[0], guest.d - seat.eye[1]) > 0.7)
+    }
+  }
+  for (const seat of plan.seats)
+    assert.ok(Math.hypot(seat.cup[0] - seat.plate[0], seat.cup[1] - seat.plate[1]) > 0.212)
+  const trays = caseItems.map((_, i) => caseStop(i))
+  for (const spot of trays) {
+    assert.ok(free(...spot))
+    for (const end of [...trays, plan.counter, foyer]) assert.ok(route(spot, end, free))
+  }
+})
+
+test('taking a bite changes only a served copy and keeps vertices and normals finite', () => {
+  const source = new SphereGeometry(0.06, 24, 16)
+  source.setAttribute(
+    'color',
+    new Float32BufferAttribute(new Float32Array(source.attributes.position.count * 3), 3),
+  )
+  const served = source.clone()
+  bite(served, 'chocolate-croissant')
+  served.computeBoundingBox()
+  source.computeBoundingBox()
+  assert.ok(served.boundingBox.max.x < 0.015)
+  assert.ok(source.boundingBox.max.x > 0.055)
+  for (const attr of Object.values(served.attributes)) assert.ok(attr.array.every(Number.isFinite))
+})
+
+test('all regulars build, lift their mugs and return to the same table', () => {
+  const { group, animate } = customers(new Group(), new Texture())
+  assert.equal(group.children.length, plan.guests.length)
+  for (const [i, guest] of plan.guests.entries()) {
+    const root = group.children[i]
+    // Each coffee surface is parented to the animated mug.
+    const cup = root.children.find((mesh) => mesh.children.some((child) => child.material?.map?.isTexture))
+    assert.ok(cup)
+    const period = 12.7 + i * 1.17
+    const heights = []
+    for (const frame of [0, 0.4, 1.6, 2.7, 4]) {
+      animate(period - guest.phase + frame)
+      root.updateMatrixWorld(true)
+      heights.push(cup.position.y + guest.seat)
+      root.traverse((obj) => assert.ok(obj.matrixWorld.elements.every(Number.isFinite)))
+    }
+    assert.ok(Math.abs(heights[0] - guest.table) < 0.01)
+    assert.ok(heights[2] > heights[0] + 0.19)
+    assert.ok(Math.abs(heights[0] - heights[4]) < 1e-6)
+  }
 })
