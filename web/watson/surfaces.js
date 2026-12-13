@@ -159,7 +159,7 @@ function styleTiles(original, role, textures) {
     ${role === 'walls' ? masonry : street}`,
       )
     // Replace the ambient component only. Directional sun and its shadows stay live.
-    if (role === 'ground')
+    if (role === 'ground' && textures.ambientMap.value)
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <envmap_fragment>',
         `
@@ -174,7 +174,7 @@ function styleTiles(original, role, textures) {
   return material
 }
 
-function wetAsphalt(tiles, tex) {
+function wetAsphalt(tiles, tex, elevation) {
   // Reflect only the original road triangles. Curbs, crossings and paint stay above the film.
   const xyz = []
   for (const [mesh] of tiles) {
@@ -199,7 +199,7 @@ function wetAsphalt(tiles, tex) {
   // Move the mirror plane with the eye, keeping the film vertices draped.
   const reflect = puddle.onBeforeRender
   puddle.onBeforeRender = function (renderer, scene, camera) {
-    const h = rise(camera.position.x, camera.position.z)
+    const h = elevation(camera.position.x, camera.position.z)
     this.position.y = h + 0.047
     this.updateMatrixWorld()
     mat.uniforms.groundY.value = h
@@ -273,7 +273,7 @@ function skyDome(tex) {
   return dome
 }
 
-export function surfaces(scene, group, random, light, skyMap) {
+export function surfaces(scene, group, random, light, skyMap, elevation = rise) {
   const tex = grain(random)
   const tiles = []
   const materials = {}
@@ -288,7 +288,7 @@ export function surfaces(scene, group, random, light, skyMap) {
     })
     tiles.push([mesh, mesh.material, materials[role]])
   }
-  group.add(skyDome(tex), wetAsphalt(tiles, tex))
+  group.add(skyDome(tex), wetAsphalt(tiles, tex, elevation))
   return (active) => {
     for (const [mesh, raw, dressed] of tiles) mesh.material = active ? dressed : raw
   }

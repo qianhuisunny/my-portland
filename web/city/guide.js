@@ -1,17 +1,22 @@
-import path from '../../world/city/walk.json' with { type: 'json' }
+import defaultPath from '../../world/city/walk.json' with { type: 'json' }
 
-const lengths = [0]
-for (let i = 1; i < path.length; i++) {
-  const [x, z] = path[i - 1],
-    [X, Z] = path[i]
-  lengths.push(lengths[i - 1] + Math.hypot(X - x, Z - z))
+export function measure(path) {
+  const lengths = [0]
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i - 1],
+      [X, Z] = path[i]
+    lengths.push(lengths[i - 1] + Math.hypot(X - x, Z - z))
+  }
+  return { path, lengths, metres: lengths.at(-1) }
 }
-export const metres = lengths.at(-1)
+const route = measure(defaultPath)
+export const metres = route.metres
 export const walkTitle = '选择步行起点 · 橙线全长 ' + (metres / 1000).toFixed(2) + ' 公里'
 
 // Test a connector before starting so tapping "walk" never teleports across
 // a building, table or car. Explicit steering always returns control.
-export function guidedWalk(pos, open, occupied = () => false) {
+export function guidedWalk(pos, open, occupied = () => false, track = route) {
+  const { path, lengths, metres } = track
   let next = 0,
     dir = 1,
     active = false
@@ -99,7 +104,7 @@ export function guidedWalk(pos, open, occupied = () => false) {
   }
 }
 
-export function paintTrail(ctx) {
+export function paintTrail(ctx, path = defaultPath) {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   ctx.beginPath()

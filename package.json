@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
+    "postbuild": "vite build web/pearl-chinatown --base=./ --outDir ../../dist/web/pearl-chinatown",
     "preview": "vite preview",
     "test": "node --test",
     "check": "npm run build && npm test"

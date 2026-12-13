@@ -1,29 +1,11 @@
 import * as T from 'three'
-import { rise } from './grade.js'
-import { clear } from './clearance.js'
-import { randomStream } from './blocks.js'
-import path from '../../world/city/walk.json' with { type: 'json' }
+import { randomStream } from './kit.js'
 
-// Pick short straight runs beside the walk. Keep both feet on paths and
-// forecourts, out of traffic, stationary stalls and platform tracks.
-export function footTraffic(root, terrain, obstacles) {
+// Pick short straight runs beside the walk. The caller supplies its terrain
+// and path constraints so no other district's map is loaded with the people.
+export function footTraffic(root, path, groundAt, clearWalk) {
   const routes = [],
     random = randomStream(346)
-  function groundAt(x, z) {
-    return terrain.height(x, z) + rise(x, z)
-  }
-  function clearWalk(x, z) {
-    const h = terrain.height(x, z)
-    return (
-      h !== 0.045 &&
-      h !== 0 &&
-      h !== 0.018 &&
-      h !== 0.35 &&
-      clear(x, z) &&
-      !terrain.blocked(x, z) &&
-      !obstacles.blocked(x, z)
-    )
-  }
   const coats = [0x883c2f, 0x54717a, 0xbb832e, 0x446048, 0x3b4d60, 0x703744]
   for (let i = 1; i < path.length - 1; i++) {
     const [x, z] = path[i],
