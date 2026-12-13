@@ -8,7 +8,8 @@ css = next(base.glob('*.css')).read_text()
 # Preserve the network build's distance-based loading on Pages. Only the
 # standalone edition carries the model bytes inside the document.
 for asset in base.iterdir():
-    mime = {'.glb': 'model/gltf-binary', '.png': 'image/png'}.get(asset.suffix)
+    mime = {'.glb': 'model/gltf-binary', '.png': 'image/png',
+            '.webp': 'image/webp', '.mp3': 'audio/mpeg'}.get(asset.suffix)
     if not mime:
         continue
     link = f'new URL("{asset.name}",import.meta.url).href'

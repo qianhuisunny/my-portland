@@ -2,6 +2,10 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { plan, angle } from './layout.js'
 import { blocks } from '../city/blocks.js'
+import { drinks, dollars } from './menu.js'
+import { displayBakery, caseItems, trayX } from './food.js'
+import pastries from '../../shops/lionheart/bakery.glb?url'
+import crema from '../../shops/lionheart/textures/crema.webp?url'
 import outside from '../../shops/lionheart/exterior.glb?url'
 import room from '../../shops/lionheart/interior.glb?url'
 import light from '../../shops/lionheart/lightmaps/daylight.png?url'
@@ -206,18 +210,23 @@ function lettering(root) {
     })
     sign(print, x, 1.827, -10.241, 0.458, 0.598)
   })
-  ;['Muffin', 'Cookie', 'Croissant'].forEach((text, i) => {
+  caseItems.forEach(({ en, priceCents }, i) => {
     sign(
-      canvas(256, 152, (g) => {
+      canvas(384, 240, (g) => {
         g.fillStyle = '#fff6e3'
-        g.fillRect(0, 0, 256, 152)
+        g.fillRect(0, 0, 384, 240)
+        g.fillStyle = '#35574d'
+        g.font = 'bold 20px Arial'
+        g.fillText('L I O N H E A R T', 192, 41)
         g.fillStyle = '#432718'
-        g.font = 'italic bold 37px Georgia'
-        g.fillText(text, 128, 92)
-        g.font = 'bold 15px Arial'
-        g.fillText('L I O N H E A R T', 128, 39)
+        g.font = 'bold italic 36px Georgia'
+        const words = en.split(' ')
+        g.fillText(words.slice(0, -1).join(' '), 192, 93, 360)
+        g.fillText(words.at(-1), 192, 133, 360)
+        g.font = 'bold 37px Georgia'
+        g.fillText(dollars(priceCents), 192, 193)
       }),
-      4.47 + 0.56 * i,
+      trayX(i),
       1.153,
       -3.558,
       0.139,
@@ -299,10 +308,17 @@ function lettering(root) {
       g.strokeRect(12, 12, 744, 488)
       g.fillStyle = '#efd4a8'
       g.font = 'bold 32px Arial'
-      g.fillText('E S P R E S S O', 384, 97)
-      g.font = 'italic 64px Georgia'
-      g.fillStyle = '#fff9e8'
-      plan.drinks.forEach(({ en }, i) => g.fillText(en, 384, 208 + i * 97))
+      g.fillText('E S P R E S S O', 384, 58)
+      drinks.forEach(({ en, priceCents }, i) => {
+        g.fillStyle = '#fff9e8'
+        g.font = 'italic 39px Georgia'
+        g.textAlign = 'left'
+        g.fillText(en, 72, 120 + i * 49)
+        g.textAlign = 'right'
+        g.font = '33px Georgia'
+        g.fillStyle = '#efd4a8'
+        g.fillText(dollars(priceCents), 696, 120 + i * 49)
+      })
     }),
     7.19,
     1.193,
@@ -315,6 +331,7 @@ export function release(group) {
   const list = new Set()
   group.traverse((o) => {
     if (!o.isMesh) return
+    if (o.isInstancedMesh) list.add(o)
     for (const r of [
       o.geometry,
       o.material,
@@ -331,10 +348,12 @@ export function release(group) {
 }
 export async function buildCafe() {
   const loader = new GLTFLoader()
-  const [a, b, bake] = await Promise.all([
+  const [a, b, bake, food, foam] = await Promise.all([
     loader.loadAsync(outside),
     loader.loadAsync(room),
     new T.TextureLoader().loadAsync(light),
+    loader.loadAsync(pastries),
+    new T.TextureLoader().loadAsync(crema),
   ])
   bake.colorSpace = T.SRGBColorSpace
   bake.flipY = false
@@ -347,6 +366,9 @@ export async function buildCafe() {
   group.traverse((m) => {
     if (m.isMesh) finish(m, bake)
   })
+  foam.colorSpace = T.SRGBColorSpace
+  foam.anisotropy = 4
+  const bakery = displayBakery(group, food.scene)
   lettering(group)
   const hinge = door(group)
   const white = new T.MeshLambertMaterial({ color: 0xf2f0e8, side: T.DoubleSide })
@@ -354,6 +376,8 @@ export async function buildCafe() {
   return {
     group,
     hinge,
+    bakery,
+    foam,
     look(on, force = false) {
       if (warm === on && !force) return
       warm = on

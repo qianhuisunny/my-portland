@@ -275,7 +275,7 @@ for x in [-2.35,-1.64,.57]:
     box('linen',x,10.265,1.827,.495,.023,.635)
     for j in range(5):
         box(('moss','wine','honey','fern','sea')[j],x,10.25,1.66+j*.081,.338-j*.039,.013,.077)
-# Pastry case, three trays, label stands, baked goods.
+# Pastry case, three trays, label stands.
 for z in [.997,1.327]:
     box('iron',5.03,3.82,z,1.78,.616,.037)
     box('white' if z<1 else 'glass',5.03,3.82,z+.021,1.68,.56,.009)
@@ -289,19 +289,7 @@ for i in range(3):
     box('porcelain',x,3.82,1.035,.528,.487,.029)
     box('linen',x,3.565,1.153,.14,.01,.089)
     cyl('brass',x,3.569,1.05,.004,.08)
-    for j in range(6):
-        u,v = x-.15+(j%3)*.151,3.76+(j//3)*.169
-        if i==0:
-            cyl('coffee',u,v,1.045,.043,.075,.062,9)
-            cyl('espresso',u,v,1.119,.071,.041,.047,10)
-            cyl('coffee',u,v,1.159,.047,.019,.02,9)
-        elif i==1:
-            cyl('honey',u,v,1.052,.068,.03,.057,11)
-            for k in range(6):
-                cyl('coffee',u+rand.uniform(-.035,.035),v+rand.uniform(-.032,.032),1.08,.006,.006,n=5)
-        else:
-            for k in range(-2,3):
-                cyl('honey' if k%2 else 'oak',u+.027*k,v-.012*k*k,1.05,.032,.081-.016*abs(k),.018,8)
+# Food meshes and their instances live in bakery.py and the web shop.
 # POS and bean bags.
 box('iron',6.354,3.86,.996,.466,.287,.047)
 box('iron',6.354,3.86,1.107,.127,.108,.246)

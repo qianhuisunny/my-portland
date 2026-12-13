@@ -1,4 +1,4 @@
-import { plan } from './lionheart/layout.js'
+import { CoffeeMenu } from './lionheart/CoffeeMenu.jsx'
 import { rise } from './city/grade.js'
 import { walkTitle } from './city/guide.js'
 import { places as tour } from './city/destinations.js'
@@ -331,23 +331,24 @@ function App() {
           <button hidden />
           <button hidden>出店</button>
         </div>
-        <dialog id="coffee-menu" aria-labelledby="coffee-title">
-          <form method="dialog">
-            <button aria-label="取消点单">×</button>
-          </form>
-          <small>4590 SW WATSON AVE</small>
-          <h2 id="coffee-title">Lionheart</h2>
-          {plan.drinks.map(({ name, en, note }, i) => (
-            <button data-coffee={i} key={en}>
-              <span>
-                {name}
-                <b>{en}</b>
-                <span>{note}</span>
-              </span>
-            </button>
-          ))}
-          <p>店内享用 · 游戏点单，无需付款</p>
-        </dialog>
+        <button id="coffee-sound" aria-label="静音" title="静音">
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path className="waves" d="M15 9a4.2 4.2 0 010 6 M18 6a8.4 8.4 0 010 12" />
+            <path className="muted" d="m16 9 6 6m-6 0 6-6" />
+          </svg>
+        </button>
+        <CoffeeMenu />
         <div id="guide">
           <button id="auto" title="沿橙线自动步行，移动即可接手">
             沿线漫步
