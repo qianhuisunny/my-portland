@@ -1,3 +1,5 @@
+import {setupSample} from './watson/sample.js'
+import {views} from './watson/area.js'
 import {stops, WALK} from './terrain.js'
 import * as T from 'three'
 import data from '../world/map.json'
@@ -29,18 +31,21 @@ function clear(x,z){
  }
  return true
 }
-export function walker(scene,renderer,ctl,keys,terrain,sunlight,reset){
+export function walker(scene,renderer,ctl,keys,terrain,sunlight,sun,hemi,reset){
  const el=renderer.domElement,main=el.parentElement,eye=new T.PerspectiveCamera(65,1,.14,400)
  const mini=document.querySelector('#mini').getContext('2d'),pos=eye.position
  let yaw,pitch,distance,drag,stick=[0,0],active=false,changed=false
+ let view=0
+ const sample=setupSample(scene,sun,hemi,terrain,()=>{changed=true})
  const sky=new T.Color(0xc6e0ee)
- const open=(x,z)=>clear(x,z)&&!terrain.blocked(x,z)
+ const open=(x,z)=>clear(x,z)&&!terrain.blocked(x,z)&&!sample.blocked(x,z)
  function place(x,z,dx,dz){
   if(!open(x,z))return false
   pos.set(x,terrain.height(x,z)+1.65,z)
   yaw=Math.atan2(-dx,-dz);pitch=-.09;distance=0
   drag=null;stick=[0,0];keys.clear()
   active=changed=true;ctl.enabled=false
+  sample.update(null)
   main.classList.add('walking')
   scene.background=sky;scene.fog=new T.Fog(sky,80,350)
   return true
@@ -48,6 +53,14 @@ export function walker(scene,renderer,ctl,keys,terrain,sunlight,reset){
  for(const button of document.querySelectorAll('#stops button')){
   button.onclick=()=>place(...stops[button.dataset.place])
  }
+ function showSample(i){
+  if(place(...views[i])){view=i;pitch=-.025}
+ }
+ document.querySelector('#see-watson').onclick=()=>{sample.select(true);showSample(0)}
+ document.querySelector('#viewpoint').onclick=()=>showSample((view+1)%views.length)
+ const fromHash=()=>{if(location.hash==='#watson'){sample.select(true);showSample(0)}}
+ window.addEventListener('hashchange',fromHash)
+ fromHash()
  const paths=data.filter(([k])=>k==='path').flatMap(([,w,p])=>edges(p))
 
  function start(x,z){
@@ -69,6 +82,7 @@ export function walker(scene,renderer,ctl,keys,terrain,sunlight,reset){
  function stop(){
   if(!active)return
   active=false;ctl.enabled=true;keys.clear();drag=null;stick=[0,0]
+  sample.update(null)
   scene.background=scene.fog=null;main.classList.remove('walking')
   reset(pos.x,pos.z)
  }
@@ -79,7 +93,7 @@ export function walker(scene,renderer,ctl,keys,terrain,sunlight,reset){
   else start(x,z)
  }
  document.querySelector('#back').onclick=stop
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()})
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')stop();if(active&&!e.repeat&&e.key.toLowerCase()==='b')sample.toggle()})
  el.ondblclick=e=>{
   if(active)return
   const ray=new T.Raycaster()
@@ -143,7 +157,8 @@ export function walker(scene,renderer,ctl,keys,terrain,sunlight,reset){
    changed=true
   }
   if(changed){
-   sunlight(pos.x,pos.z,105)
+   const styled=sample.update(pos)
+   sunlight(pos.x,pos.z,styled?54:105,styled)
    eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()
    eye.rotation.set(pitch,yaw,0,'YXZ')
    renderer.render(scene,eye);hud();changed=false
