@@ -324,9 +324,6 @@ aside {
   background: #9f4628;
   color: #fff;
 }
-#sample #viewpoint {
-  color: #285457;
-}
 @media (max-width: 700px), (pointer: coarse) {
   #tour #sample {
     top: 70px;
@@ -347,37 +344,15 @@ aside {
   display: none;
 }
 
-#tour #clean {
-  font-size: 17px;
-  padding: 5px 8px;
-  vertical-align: middle;
-  line-height: 18px;
-}
 #tour:has(#sample:not([hidden])) #mini {
   width: 96px;
 }
-.clean #tour > :not(#sample),
-.clean #sample button:not(#clean) {
+.walking.clean #tour {
   display: none;
-}
-.clean #tour #sample {
-  left: 12px;
-  top: 12px;
-  transform: none;
-  background: #fff9;
-  box-shadow: none;
-  opacity: 0.6;
-}
-.clean #tour #sample:hover {
-  opacity: 1;
 }
 @media (max-width: 700px), (pointer: coarse) {
   #tour:has(#sample:not([hidden])) #mini {
     width: 60px;
-  }
-
-  #tour #clean {
-    padding: 4px 6px;
   }
 }
 
@@ -503,12 +478,6 @@ aside {
   }
 }
 
-#photo svg {
-  display: block;
-}
-#photo {
-  vertical-align: middle;
-}
 #guide {
   display: flex;
   align-items: center;
@@ -539,11 +508,6 @@ aside {
 }
 .clean #tour #guide {
   display: none;
-}
-.clean #tour #sample {
-  left: 12px;
-  top: 12px;
-  transform: none;
 }
 @media (max-width: 700px), (pointer: coarse) {
   #tour:has(#sample:not([hidden])) #mini {
@@ -689,6 +653,7 @@ aside {
     serif;
 }
 #story p {
+  white-space: pre-line;
   line-height: 1.85;
   font-size: 15px;
 }
@@ -697,4 +662,26 @@ aside {
   background: #204748;
   color: #fffdf7;
   border-radius: 9px;
+}
+
+#tour #story #find-shop {
+  color: #933914;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#story form {
+  margin-top: 20px;
+}
+#info #where {
+  display: block;
+  max-width: min(240px, 30vw);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 700px) {
+  #info #where {
+    max-width: 38vw;
+  }
 }

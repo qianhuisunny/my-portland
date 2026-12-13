@@ -1,3 +1,4 @@
+import { windows, lintel } from './city/shops.js'
 import { rise, drape } from './city/grade.js'
 import { blocks, marketSpace } from './city/blocks.js'
 import district from '../world/city/district.json' with { type: 'json' }
@@ -70,9 +71,11 @@ export function city(scene, atlas) {
   const terrain = ground(),
     base = batch(scene),
     buildings = batch(scene, true),
+    closures = new T.Group(),
+    plugs = batch(closures, true),
     trees = []
   const { face } = base
-  function surface(rings, y, color, wall, walkable = true) {
+  function surface(rings, y, color, wall, walkable = true, block) {
     const contours = rings.map((loop) => loop.map(([x, z]) => new T.Vector2(x, z)))
     const tris = T.ShapeUtils.triangulateShape(contours[0], contours.slice(1))
     const vertices = contours.flat().map((p) => [p.x, y, p.y])
@@ -92,8 +95,16 @@ export function city(scene, atlas) {
           else {
             const band = (bottom, top, c) =>
               buildings.face(c, [x, bottom, z], [x, top, z], [a, top, b], [a, bottom, b])
-            band(0, 0.38, 0xbdbcb5)
-            band(0.38, y - 0.14, wall)
+            const opening = windows(block, i, (x + a) / 2, (z + b) / 2, Math.hypot(x - a, z - b))
+            if (opening) {
+              // Keep original shell and collisions intact for geographic mode.
+              const top = lintel(block)
+              plugs.face(wall, [x, 0, z], [x, top, z], [a, top, b], [a, 0, b])
+              band(top, y - 0.14, wall)
+            } else {
+              band(0, 0.38, 0xbdbcb5)
+              band(0.38, y - 0.14, wall)
+            }
             band(y - 0.14, y, 0xfdfbf4)
           }
         }
@@ -122,7 +133,8 @@ export function city(scene, atlas) {
     if (k === 'block') {
       const b = blocks[bi++]
       buildings.select(b)
-      surface([p], b.h, 0xfffdf7, 0xeeeae2, false)
+      plugs.select(b)
+      surface([p], b.h, 0xfffdf7, 0xeeeae2, false, b)
     }
     if (k === 'lot') surface([p], 0.018, 0x929a9e)
     if (k === 'green') surface([p], 0.024, 0xb0c9a0)
@@ -202,6 +214,11 @@ export function city(scene, atlas) {
   }
   base.finish()
   buildings.finish()
+  plugs.finish()
+  for (const mesh of [...closures.children]) {
+    mesh.userData = { whitebox: true }
+    scene.add(mesh)
+  }
   streetFurniture(scene, terrain, trees, details, atlas)
   return terrain
 }

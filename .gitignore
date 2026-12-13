@@ -16,3 +16,5 @@ references/
 .venv/
 /world/watson/watson.blend
 /world/watson/reference.png
+
+/world/city/display.blend

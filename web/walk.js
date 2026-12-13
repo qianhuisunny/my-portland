@@ -1,3 +1,4 @@
+import { lookingAt, shopStops } from './city/shops.js'
 import { guidedWalk, paintTrail, walkTitle } from './city/guide.js'
 import { places, destination, nearestPlace, notes } from './city/destinations.js'
 import { rise } from './city/grade.js'
@@ -9,6 +10,16 @@ import data from '../world/map.json'
 import roads from '../world/roads.json'
 
 import { clear, edges, lanes, nearest } from './city/clearance.js'
+const shopNotes = {
+  'Lionheart Coffee Company':
+    '从 Watson 转过街角，两面橱窗属于同一家咖啡店。看看吧台上的咖啡机，再转身找 1st Street 的户外长桌。',
+  'Clockwork Rose Tea Emporium': '条纹雨篷下是一间蒸汽朋克主题的下午茶室。找一找黄铜钟摆和三层点心架。',
+  'Happy Lamb Hot Pot': '从停车场走向这排廊柱，红灯笼后面能看到桌上的火锅。沿柱廊往北走就是亚洲超市。',
+  'Forager Vintage': '橱窗里的衣架和折叠毛衣是这间古着店的线索。沿着二层砖楼继续向东走，留意街边挑牌。',
+  Kulfi: '顺着 The Round 的弧形街道找到粉色招牌，橱窗里摆着五支不同颜色的冰棒。',
+  'LoRo Coffee': '这家咖啡店与 Ranch Pizza 共享空间。试试沿 Lombard 走几步，找到另一块招牌。',
+  'Nak Won': 'Watson 街角的韩餐馆。看过窗内的餐桌后，向东走几步就能找到 1st Street Pocha。',
+}
 export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi, reset) {
   const el = renderer.domElement,
     main = el.parentElement,
@@ -67,6 +78,13 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     }
     syncWalk()
   }
+  const link = document.querySelector('#find-shop')
+  const saved = new Set()
+  try {
+    const entries = JSON.parse(localStorage.getItem('beaverton.shops') || '[]')
+    for (const key of entries) if (typeof key === 'string') saved.add(key)
+  } catch {}
+  let selected
   const info = document.querySelector('#info')
   const story = document.querySelector('#story')
   const paused = () => postcard.open || story.open
@@ -75,17 +93,36 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     const { place } = nearestPlace(pos.x, pos.z)
     menuOpen(false)
     keys.clear()
-    story.querySelector('h2').textContent = place[1]
-    story.querySelector('p').textContent = notes[place[0]]
+    link.hidden = !selected
+    if (selected) {
+      const { name, address, x, z } = selected
+      const key = name + ' / ' + (address || [Math.round(x), Math.round(z)].join(','))
+      saved.add(key)
+      try {
+        localStorage.setItem('beaverton.shops', JSON.stringify([...saved]))
+      } catch {}
+      story.querySelector('small').textContent = 'MY PORTLAND　/　已发现 ' + saved.size + ' 家店'
+      story.querySelector('h2').textContent = name
+      const note = shopNotes[name]
+      story.querySelector('p').textContent = [note, [address, 'Beaverton, OR'].filter(Boolean).join(' · ')]
+        .filter(Boolean)
+        .join('\n')
+      link.href =
+        'https://www.google.com/maps/search/?api=1&query=' +
+        encodeURIComponent([name, address, 'Beaverton OR'].filter(Boolean).join(', '))
+    } else {
+      story.querySelector('small').textContent = 'MY PORTLAND　/　街区手记'
+      story.querySelector('h2').textContent = place[1]
+      story.querySelector('p').textContent = notes[place[0]]
+    }
     story.showModal()
   }
-  const photo = document.querySelector('#photo')
   const postcard = document.querySelector('#postcard')
   document.querySelector('#dismiss').onclick = () => postcard.close()
-  photo.onclick = () => {
+  const photo = () => {
     if (!active || paused()) return
     if (changed) {
-      requestAnimationFrame(() => photo.click())
+      requestAnimationFrame(photo)
       return
     }
     keys.clear()
@@ -96,7 +133,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     postcard.showModal()
   }
   window.addEventListener('keydown', (e) => {
-    if (active && !e.repeat && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'p') photo.click()
+    if (active && !e.repeat && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'p') photo()
   })
   function place(x, z, dx, dz) {
     if (!canStep(x, z)) return false
@@ -141,7 +178,16 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     view = 0
   }
   document.querySelector('#see-watson').onclick = () => land('watson')
-  document.querySelector('#viewpoint').onclick = () => {
+  window.addEventListener('keydown', (event) => {
+    if (
+      !active ||
+      paused() ||
+      event.repeat ||
+      event.key.toLowerCase() !== 'v' ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return
     auto.stop()
     syncWalk()
     if (Math.hypot(pos.x - 68, pos.z + 46) < 39) showSample((view + 1) % views.length)
@@ -150,10 +196,25 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
       pitch = -0.04
       changed = true
     }
-  }
+  })
   const fromHash = () => {
     const key = location.hash.slice(1)
     if (Object.hasOwn(destination, key)) land(key)
+    if (key.startsWith('shop-')) {
+      const shop = shopStops.find((s) => 'shop-' + s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === key)
+      if (!shop) return
+      const { a, x, z } = shop
+      const u = Math.cos(a),
+        v = Math.sin(a)
+      for (const offset of [0, -1, 1, -2, 2]) {
+        for (const r of [6.6, 5.6, 4.6, 3.6, 2.6, 7.6, 8.6]) {
+          if (place(x - r * v + offset * u, z + r * u, r * v - offset * u, -r * u - offset * v)) {
+            pitch = 0.07
+            return
+          }
+        }
+      }
+    }
   }
   window.addEventListener('hashchange', fromHash)
   fromHash()
@@ -245,7 +306,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   }
   pad.onlostpointercapture = () => (stick = [0, 0])
   const nearby = data.filter(([k]) => ['block', 'road', 'green', 'rail'].includes(k))
-  function hud() {
+  function hud(styled) {
     const { x, z } = pos
     const { place, dist } = nearestPlace(x, z)
     if (dist < 24 && !visited.has(place[0])) {
@@ -258,9 +319,11 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     const [name, r] = Object.entries(roads)
       .map(([n, s]) => [n, nearest(x, z, s).r])
       .sort((a, b) => a[1] - b[1])[0]
-    info.disabled = dist >= 34
-    document.querySelector('#where').textContent =
-      dist < 34
+    selected = styled && lookingAt(x, z, yaw)
+    info.disabled = !selected && dist >= 34
+    document.querySelector('#where').textContent = selected
+      ? selected.name
+      : dist < 34
         ? place[1]
         : r < 19
           ? name
@@ -377,7 +440,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
         sun.shadow.needsUpdate = false
       }
       renderer.render(scene, eye)
-      if (changed) hud()
+      if (changed) hud(styled)
       changed = false
     }
     return true

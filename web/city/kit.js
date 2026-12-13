@@ -1,3 +1,6 @@
+import { brandAtlas } from './marks.js'
+import { signs } from './shops.js'
+import { shopGlass } from './glass.js'
 import * as T from 'three'
 import { rise } from './grade.js'
 import { randomStream } from './blocks.js'
@@ -66,7 +69,10 @@ const meshTypes = {
   crown: () => new T.IcosahedronGeometry(0.5, 0),
   tent: () => new T.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4),
   tire: () => new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(half),
+  bounce: () => new T.PlaneGeometry(),
   pane: () => new T.PlaneGeometry(),
+  lit: () => new T.BoxGeometry(),
+  bulb: () => new T.IcosahedronGeometry(0.5, 1),
   disc: () => new T.CircleGeometry(0.5, 12).rotateX(-half),
 }
 function atlasTexture(canvas) {
@@ -92,50 +98,7 @@ function atlas() {
     ctx.beginPath()
     ctx.rect(0, 0, 256, 256)
     ctx.clip()
-    const bg = ctx.createLinearGradient(0, 0, 0, 256)
-    bg.addColorStop(0, '#213239')
-    bg.addColorStop(0.28, n % 3 === 0 ? '#c68b52' : '#51676d')
-    bg.addColorStop(0.49, n % 3 === 0 ? '#f5be7b' : '#73878d')
-    bg.addColorStop(0.68, '#344347')
-    bg.addColorStop(1, '#242822')
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, 256, 256)
-    for (let j = 0; j < 6; j++) {
-      ctx.fillStyle = '#17212685'
-      ctx.fillRect(random() * 256, random() * 55, 2 + random() * 6, 245)
-      ctx.fillRect(0, 164 + random() * 80, 256, random() * 5)
-    }
-    for (let j = 0; j < 17; j++) {
-      const x = random() * 256,
-        h = 8 + random() * 53
-      ctx.fillStyle = ['#13282bc0', '#5e402bc0', '#9f7353b3'][j % 3]
-      ctx.fillRect(x, 191 - h, 4 + random() * 18, h)
-    }
-    if (n % 3 !== 2)
-      for (let j = 0; j < 2; j++) {
-        const x = 50 + j * 145,
-          y = 48 + random() * 38
-        ctx.fillStyle = '#242629'
-        ctx.fillRect(x, 0, 2, y)
-        const light = ctx.createRadialGradient(x, y, 1, x, y, 44)
-        light.addColorStop(0, '#fffbd0')
-        light.addColorStop(0.15, '#ffd081ac')
-        light.addColorStop(1, '#ffaa3400')
-        ctx.fillStyle = light
-        ctx.fillRect(x - 44, y - 44, 88, 88)
-        ctx.beginPath()
-        ctx.arc(x, y, 6, 0, 7)
-        ctx.fillStyle = '#ffe8a1'
-        ctx.fill()
-      }
-    ctx.fillStyle = '#ffffff17'
-    ctx.beginPath()
-    ctx.moveTo(35, 0)
-    ctx.lineTo(87, 0)
-    ctx.lineTo(175, 256)
-    ctx.lineTo(120, 256)
-    ctx.fill()
-    if (n === 1 || n === 5 || n === 7) {
+    {
       // Upper floors, drawn blinds, cloud reflections and curtains
       const sky = ctx.createLinearGradient(0, 0, 0, 256)
       sky.addColorStop(0, n === 1 ? '#84979c' : '#607482')
@@ -257,9 +220,24 @@ function atlas() {
 }
 
 // Geometry-only pass used to validate the same rendered placements in Node.
-export function library() {
+export function library(display) {
   const sheet = typeof document === 'undefined' ? { label: () => [0, 0, 1, 1], map: null, flush() {} } : atlas()
   const shapes = Object.fromEntries(Object.entries(meshTypes).map(([key, make]) => [key, make()]))
+  const art = brandAtlas(signs)
+  const lettering = new T.MeshBasicMaterial({
+    map: art.canvas ? atlasTexture(art.canvas) : null,
+    vertexColors: true,
+    alphaTest: 0.32,
+  })
+  // One non-overlapping UV island on the receiver plane. The Cycles pass
+  // is just the extra warm contribution, never a second sky/sun.
+  const receiver = new T.MeshLambertMaterial({
+    emissive: 0xffffff,
+    emissiveIntensity: 0.37,
+    emissiveMap: display || null,
+  })
+  const glaze = shopGlass()
+  const glow = new T.MeshBasicMaterial()
   const solid = new T.MeshLambertMaterial({ flatShading: true })
   const panels = new T.MeshBasicMaterial({
     map: sheet.map,
@@ -272,6 +250,7 @@ export function library() {
     mat = new T.Matrix4(),
     color = new T.Color()
   function batch(parent) {
+    const names = { coords: [], uv: [], rgb: [] }
     const bins = {},
       coords = [],
       uv = [],
@@ -301,7 +280,9 @@ export function library() {
         shape(kind, c, ...point(t, y, s), w, h, d, a + b, tilt)
       const box = (...args) => part('box', ...args)
       const rod = (c, t, y, s, d, h) => part('rod', c, t, y, s, d, h, d)
-      function card(rect, t, y, s, w, h, b = 0, c = 0xffffff) {
+      function card(rect, t, y, s, w, h, b = 0, c = 0xffffff, brand = false) {
+        const size = brand ? 4096 : 2048
+        const target = brand ? names : { coords, uv, rgb }
         const [X, Y, Z] = point(t, y, s),
           [l, top, W, H] = rect
         const dx = Math.cos(a + b) * w,
@@ -315,9 +296,9 @@ export function library() {
           [1, 1],
           [0, 1],
         ]) {
-          coords.push(X + (i - 0.5) * dx, Y + (j - 0.5) * h, Z + (i - 0.5) * dz)
-          uv.push((l + 1 + i * (W - 2)) / 2048, 1 - (top + 1 + (1 - j) * (H - 2)) / 2048)
-          rgb.push(color.r, color.g, color.b)
+          target.coords.push(X + (i - 0.5) * dx, Y + (j - 0.5) * h, Z + (i - 0.5) * dz)
+          target.uv.push((l + 1 + i * (W - 2)) / size, 1 - (top + 1 + (1 - j) * (H - 2)) / size)
+          target.rgb.push(color.r, color.g, color.b)
         }
       }
       function sign(text, t, y, s, w, h, bg = '#183d3d', fg = '#fff3cb', angle = 0) {
@@ -329,26 +310,46 @@ export function library() {
       const pane = (n, ...args) => card([(n % 8) * 256, 0, 256, 256], ...args)
       const leaf = (n, ...args) => card([(n % 8) * 256, 256, 256, 256], ...args)
       const link = (c, r, p, q) => beam(point(...p), point(...q), r, c)
-      return { point, part, box, rod, card, sign, pane, leaf, link }
+      const brand = (name, t, y, s, w, h, b = 0) => {
+        const rect = art.rect(name)
+        const aspect = rect[2] / rect[3]
+        const width = Math.min(w, h * aspect * 1.22)
+        const height = Math.min(h, (width / aspect) * 1.22)
+        card(rect, t, y, s, width, height, b, 0xffffff, true)
+        return [width, height]
+      }
+      return { point, part, box, rod, card, sign, pane, leaf, link, brand }
     }
     function finish() {
       for (const [kind, items] of Object.entries(bins)) {
-        const mesh = new T.InstancedMesh(shapes[kind], solid, items.length)
+        const material =
+          kind === 'bounce'
+            ? receiver
+            : kind === 'pane'
+              ? glaze
+              : kind === 'lit' || kind === 'bulb'
+                ? glow
+                : solid
+        const mesh = new T.InstancedMesh(shapes[kind], material, items.length)
         items.forEach(([m, c], i) => {
           mesh.setMatrixAt(i, m)
           mesh.setColorAt(i, color.set(c))
         })
-        mesh.castShadow = kind !== 'disc'
+        mesh.castShadow = kind !== 'disc' && material === solid
         mesh.receiveShadow = true
         parent.add(mesh)
       }
-      if (coords.length) {
+      for (const [data, material] of [
+        [names, lettering],
+        [{ coords, uv, rgb }, panels],
+      ]) {
+        if (!data.coords.length) continue
         const g = new T.BufferGeometry()
-        g.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
-        g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-        g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
-        const mesh = new T.Mesh(g, panels)
-        mesh.castShadow = true
+        g.setAttribute('position', new T.Float32BufferAttribute(data.coords, 3))
+        g.setAttribute('uv', new T.Float32BufferAttribute(data.uv, 2))
+        g.setAttribute('color', new T.Float32BufferAttribute(data.rgb, 3))
+        const mesh = new T.Mesh(g, material)
+        mesh.castShadow = material === panels
         parent.add(mesh)
       }
       sheet.flush()

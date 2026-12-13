@@ -1,3 +1,4 @@
+import { fuel } from './shops.js'
 import { footTraffic } from './walkers.js'
 import layout from '../../world/watson/facades.json' with { type: 'json' }
 import * as T from 'three'
@@ -93,7 +94,7 @@ function tree(f, i, fir, near) {
   }
 }
 
-export function streetscape(root, terrain, obstacles) {
+export function streetscape(root, terrain, obstacles, display) {
   for (const [x, z, a] of berths) obstacles.rect(x, z, a, 12.26, 2.63)
   for (const [x, z] of layout.trees) obstacles.post(x, z, 0.18)
   for (const t of [-16, 0, 16]) {
@@ -102,7 +103,7 @@ export function streetscape(root, terrain, obstacles) {
     register(t, 4.24, 1.08)
     for (const s of [-4, 4]) register(t + s, 0.19, 0.19)
   }
-  const lib = library()
+  const lib = library(display)
   const visit = precincts(lib, root, terrain, obstacles)
   const run = railService(lib, root, obstacles),
     spray = fountain(root)
@@ -115,6 +116,15 @@ export function streetscape(root, terrain, obstacles) {
     const key = i * 1000 + j
     if (!tiles.has(key)) tiles.set(key, { x: (i + 0.5) * size, z: (j + 0.5) * size, list: [] })
     tiles.get(key).list.push(draw)
+  }
+  for (const [x, z, name] of fuel) {
+    index(x, z, (batch) => {
+      const f = batch.frame(x, z)
+      f.rod(iron, 0, 2.5, 0, 0.177, 5)
+      f.box(cream, 0, 4.72, 0, 2.49, 1.163, 0.292)
+      for (const side of [-1, 1]) f.brand(name, 0, 4.72, side * 0.155, 2.4, 1.12, side > 0 ? 0 : Math.PI)
+    })
+    obstacles.post(x, z, 0.112)
   }
   for (const b of blocks) {
     index(b.x, b.z, (batch, near) => building(batch, b, near))

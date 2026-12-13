@@ -39,7 +39,7 @@ export function edges(b, fn) {
     }
     const a = Math.atan2(Z - z, X - x),
       w = Math.hypot(X - x, Z - z)
-    if (w > 0.3) fn((x + X) / 2, (z + Z) / 2, a, w)
+    if (w > 0.3) fn((x + X) / 2, (z + Z) / 2, a, w, i - 1)
   }
 }
 export const blocks = data

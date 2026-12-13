@@ -2,9 +2,27 @@
 
 2026-12-12 · My Portland 网页版 · [从图书馆出发](https://qianhuisunny.github.io/my-portland/#library)
 
+## 街区店铺更新 · 2026-12-13
+
+本版步行默认雨后暖光，B 同机位切换白模。对准近处店面，点店名或按 E 阅读地址，发现记录只写入本机。带 ⓘ 的地点手记仍可用。V 换机位、P 拍照、H 收起或恢复界面。
+
+### 商户依据
+
+- 以 2026-12-12 的 [OpenStreetMap](https://www.openstreetmap.org/copyright) 快照为主体，地图派生数据采用 ODbL。用建筑轮廓、商户点及铺面面域匹配外墙，排除内部隔墙。索引包含范围内有名称的 shop 和餐饮等沿街设施，再去重、核对补充。共有 333 个商业开间、31 个 BG 餐车商户、7 个加油站标牌位置，共 364 个不同名称。并非当前营业清单。
+- [Watson 与 1st](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.486414,-122.80618&heading=80) 的街景用于区分 Lionheart 的转角窗、浅色挑牌、The Whole Bowl 和 Nak Won 的深底白字。[Lionheart](https://www.lionheartcoffee.com/) 核对门牌和户外座位。[Broadway](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.48750,-122.80515&heading=163) 核对连续店面与条纹雨篷。[Clockwork Rose](https://www.clockworkrosetea.com/) 核对主题与地址。12590 SW Broadway 使用 [Chen’s Dynasty](https://www.chensdynasty.com/location) 的门店记录替代旧称。
+- [The Round](https://www.google.com/maps/@45.4908,-122.80734,19z) 与 [Kulfi](https://www.kulfipdx.com/) 核对 Crescent 街店铺。[LoRo Coffee](https://www.lorocoffee.com/contact) 与 [Ranch Pizza](https://www.ranchpdx.com/beaverton) 共用 4815 SW Lombard，图中相邻开间为游戏近似。[Canyon Place 街景](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.49149,-122.79961&heading=270) 对照快乐小羊的立体字、柱廊与相邻商铺。街景仅作视觉参考，未发布原图。
+- 145 个名称在 `web/city/marks.js` 有单独配色、图案或排字规则，覆盖 151 个位置。其余按店名生成排字。均为游戏化表现，不能视为全量官方 logo 或逐店核验。朝向、相邻开间界线、展示物、营业灯牌和临时餐车位置均有估算。餐车分排后与输入点距离最大约 3.06 米，这是模型相对输入点的偏移，未实测现场误差。
+- 商业首层有独立开口、窗框、透明玻璃、立体展示层、柜台或陈列，近景使用独立几何，远景保留后墙和门楣。普通楼上窗与列车仍使用简化窗面。没有开放完整室内或点餐。试走 [咖啡店](https://qianhuisunny.github.io/my-portland/#shop-lionheart-coffee-company)、[茶室](https://qianhuisunny.github.io/my-portland/#shop-clockwork-rose-tea-emporium)、[商场](https://qianhuisunny.github.io/my-portland/#plaza)。
+
+### 再生成与验收
+
+- 仓库根目录用 Python 3.11 和 Shapely 2.x 执行 `python world/city/storefronts.py`，使用与原地图一致的 map.osm。若轮廓更改，必须同步重新核对边索引和共墙。新增大型街区另建商户表和图集。共享渲染要求见[交接单](neighborhood-brief.md)。
+- `python world/city/display.py` 用 bpy 4.3 生成本机 display.blend 和 128 × 128 的 display.png。3 米宽展示间只有一片接收面，UV0 独占整图。Cycles 计算两盏室内灯的直射及反弹，不包含太阳和天空。网页以 sRGB 读取，作为单独的额外发光项，重复利用同一小间的灯光。家具与玻璃由 Three.js 实时绘制，未做逐店完整光照烘焙。
+- 桌面内置浏览器开发版，DPR 2，992 × 558 及窄屏 515 × 577。抽查 Watson 双向、沿窗横移、Broadway、BG’s、Kulfi、Petco、快乐小羊。首帧提交约 0.54–1.26 秒，后台预览约 30–32 fps。该值是本次窗口实测，此前版本的帧率不适用于本次。生产 JS 约 4.36 MB，gzip 约 1.73 MB。未测试实体手机或弱网。
+
 ## 范围与读图
 
-沿用原始地图范围，步行边界 X −780 至 1014、Z −998 至 443 米，外接矩形约 2.59 平方公里。重点制作南部市民广场、老城商业街、北侧轻轨走廊、东侧 Canyon Place 之间的连续街景。其余住宅、停车区和普通沿街楼使用较低细节的模型。约 2,988 米的橙线是游戏内漫步路线，允许中途离开。范围内有 1,389 个建筑类轮廓，包含站牌等小构筑物。数量不代表独立商户数。
+沿用原始地图范围，步行边界 X −780 至 1014、Z −998 至 443 米，外接矩形约 2.59 平方公里。重点制作南部市民广场、老城商业街、北侧轻轨走廊、东侧 Canyon Place 之间的连续街景。其余住宅、停车区和普通沿街楼使用较低细节的模型。约 2,960 米的橙线是游戏内漫步路线，允许中途离开。范围内有 1,389 个建筑类轮廓，包含站牌等小构筑物。数量不代表独立商户数。
 
 坐标采用 WGS84 局部近似。X = (经度 + 122.807) × 78180，Z = (45.486 − 纬度) × 111140。1 单位为 1 米，Three.js 轴向为东、上、南。Blender 使用 (X, −Z, 高度)，导出 glTF 使用 Y 向上。玩家眼高 1.65 米。未经现场测绘，不用于导航。
 
@@ -29,7 +47,7 @@
 - 六段道路利用 OSM 路缘点对校准，其余按等级、单行标记、车道数和自行车道估宽。楼高优先采用地图记录，缺失处按楼层或面积估算，个别地标人工调整。路缘高差 15 厘米，车位、坡道、绿化岛为近似。缺少完整立交、复合面和入口测量。数据库里 1,210 处树木点位和 48 处公交站点来自地图，另有 3,648 株补植和 2,296 辆示意停放车辆。
 - Cycles 用简化建筑、树冠和贴地接收面烘焙天空直射及间接漫反射。独立无重叠地面 UV 覆盖 X −864 到 1056、Z −1056 到 480。归一化单通道 1200 × 960 天空可见度调节实时半球光。Watson 另有 512 × 512 局部烘焙，覆盖 X 20 到 116、Z −94 到 2。材质以米制坐标取样，在线性空间解码并过渡。实时太阳阴影、近似平面湿路反射、雾和程序化云层随视角或天色变化。
 - 立面、车辆、树和标识按 84 米分块。相机移动约 12 米才检查分块，近景切换阈值 127/146 米，远区创建与释放阈值 311/326 米。复用 InstancedMesh 和图集。基础路网和建筑轮廓常驻。网页内联地图和资产以兼容离线打包，仍有 Vite 大文件提示。全量 JS 约 4.43 MB，gzip 约 1.71 MB。
-- 开发版 `?profile#watson` 在桌面内置浏览器抽测，992 × 558、DPR 2，移动时约 59–60 fps。多次本机首次绘制提交约 0.4–2.45 秒，含开发服务开销。窄屏检查了菜单、摇杆和地点切换，尚未实测实体手机或弱网。帧率不代表其他设备性能。
+- 初版开发环境 `?profile#watson` 在桌面内置浏览器抽测，992 × 558、DPR 2，移动时约 59–60 fps。多次本机首次绘制提交约 0.4–2.45 秒，含开发服务开销。窄屏检查了菜单、摇杆和地点切换，尚未实测实体手机或弱网。帧率不代表其他设备性能。
 - 三维验证涵盖 11 个入口、站台沿线、两个方向的街景和天色切换。曾发现近景灯杆遮挡、市场帐篷与绿化岛相交、站牌误作楼房、路面标线被坡面遮挡、商场入口混同普通橱窗。已调整镜头、摊位朝向、信息牌、铺地和门框。自动化检查以真实碰撞几何按不同步长验证全线双向通行，另检验六组列车时序。未逐米人工走查所有街巷。
 - 本阶段以室外为主。门窗和店内轮廓是外观表现，尚无进店、点餐、可乘坐列车、实时交通、完整人群避让或季节日历。模型不表示商户营业状态。
 
@@ -52,6 +70,8 @@ done
 .venv/bin/python world/watson/bake.py
 .venv/bin/python world/city/bake.py
 .venv/bin/python world/city/bus.py
+.venv/bin/python world/city/storefronts.py
+.venv/bin/python world/city/display.py
 node world/city/route.mjs
 npm run check
 python3 pack.py
