@@ -22,10 +22,14 @@
       "name": "1st Street Pocha",
       "area": "Old Town · 1st Street",
       "address": "12590 SW 1st St, Suite B, Beaverton, OR 97005",
-      "status": "queued",
-      "priority": 1,
+      "status": "playable",
+      "entry": {
+        "title": "1st Street Pocha",
+        "label": "1st Street · 晚市取号拼桌",
+        "fallback": "watson"
+      },
       "frontage": { "building": 234665782, "edge": 14 },
-      "note": "从 Watson 沿 1st 往东走，在 Nak Won 旁找这家韩国小酒馆。",
+      "note": "Nak Won 旁的霓虹小酒馆。晚市满座，先取号，听老板娘叫号再进店。推荐拼一篮酱蒜和甜辣双味炸鸡。",
       "sources": ["https://downtownbeaverton.org/beaverton_business/1st-street-pocha/"]
     },
     {
@@ -35,6 +39,7 @@
       "address": "11525 SW Choban Ln, Portland, OR 97225",
       "status": "queued",
       "priority": 2,
+      "brief": "门口由高个子店员招呼。重点制作贝果、司康的实物陈列和取餐体验。",
       "frontage": null,
       "note": "Life Time 对面、Si Señor 停车场里的得来速咖啡亭。需补齐周边地图并核对取餐窗口。",
       "sources": [
@@ -50,6 +55,7 @@
       "address": "3861 SW 117th Ave, Suite A, Beaverton, OR 97005",
       "status": "queued",
       "priority": 3,
+      "brief": "轻量探店，保留广场柱廊、红灯笼和热锅，简单看看即可。",
       "frontage": { "building": 317887960, "edge": 4 },
       "note": "从停车场走向这排廊柱，红灯笼后面能看到桌上的火锅。沿柱廊往北走就是亚洲超市。",
       "sources": [
@@ -64,6 +70,7 @@
       "address": "4130 SW 117th Ave, Suite H, Beaverton, OR 97005",
       "status": "queued",
       "priority": 4,
+      "brief": "小店里坐满食客。开朗的女店主在门口招呼，公公在后厨忙碌。用两人共同经营的分工表现店里的气氛。",
       "frontage": { "building": 1082460734, "edge": 0 },
       "note": "沿 SW 117th 从快乐小羊向南走，在 Canyon Square 的 H 号铺找这家日本料理店。",
       "sources": [

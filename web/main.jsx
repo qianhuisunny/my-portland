@@ -18,7 +18,7 @@ const places = [
   ['BG’s Food Cartel', -93, -366, 3],
   ['The Reser', -11, -588, 14],
   ['Broadway', 155, -147, 9],
-  ['1st Street Pocha', 85, -10, 6],
+  ['1st Street Pocha', 87.1, -32.345, 6],
   ['Happy Lamb', 540, -615, 7],
   ['Petco', 673, -470, 10],
   ['Asian Family Market', 548, -650, 9],

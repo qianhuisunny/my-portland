@@ -1,4 +1,5 @@
 import { isCafeEdge } from './shops/beaverton/lionheart/layout.js'
+import { shopAt } from './shops/beaverton/registry.js'
 import { windows, lintel } from './city/shops.js'
 import { rise, drape } from './city/grade.js'
 import { blocks, marketSpace } from './city/blocks.js'
@@ -82,6 +83,16 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
     infill = new T.Group(),
     corner = batch(infill, true, rise),
     trees = []
+  const shopShells = new Map()
+  function shopWall(slug, block) {
+    if (!shopShells.has(slug)) {
+      const group = new T.Group()
+      shopShells.set(slug, { group, wall: batch(group, true, rise) })
+    }
+    const { wall } = shopShells.get(slug)
+    wall.select(block)
+    return wall
+  }
   const { face } = base
   function surface(rings, y, color, wall, walkable = true, block) {
     const contours = rings.map((loop) => loop.map(([x, z]) => new T.Vector2(x, z)))
@@ -104,11 +115,12 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
             const band = (bottom, top, c) =>
               paint(c, [x, bottom, z], [x, top, z], [a, top, b], [a, bottom, b])
             const special = isCafeEdge(block, i)
-            const opening = special || windows(block, i, (x + a) / 2, (z + b) / 2, Math.hypot(x - a, z - b))
+            const shop = shopAt(block, i)
+            const opening = special || shop || windows(block, i, (x + a) / 2, (z + b) / 2, Math.hypot(x - a, z - b))
             if (opening) {
               // Keep original shell and collisions intact for geographic mode.
               const top = block.opening ?? lintel(block)
-              const fill = special ? corner : plugs
+              const fill = shop ? shopWall(shop, block) : special ? corner : plugs
               fill.face(wall, [x, 0, z], [x, top, z], [a, top, b], [a, 0, b])
               band(top, y - 0.14, wall)
             } else {
@@ -237,6 +249,13 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
   buildings.finish()
   plugs.finish()
   corner.finish()
+  for (const [slug, { group, wall }] of shopShells) {
+    wall.finish()
+    for (const mesh of [...group.children]) {
+      mesh.userData.shop = slug
+      scene.add(mesh)
+    }
+  }
   for (const mesh of [...infill.children]) {
     mesh.userData.corner = true
     scene.add(mesh)

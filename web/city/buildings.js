@@ -1,4 +1,5 @@
 import { isCafeEdge } from '../shops/beaverton/lionheart/layout.js'
+import { shopAt } from '../shops/beaverton/registry.js'
 import { edges, randomStream } from './blocks.js'
 import { iron, cream, wood } from './kit.js'
 import { windows } from './shops.js'
@@ -55,7 +56,7 @@ export function building(batch, b, near, facade = { windows, storefront }) {
     axis
   const faces = []
   edges(b, (X, Z, a, w, index) => {
-    if (isCafeEdge(b, index)) return
+    if (isCafeEdge(b, index) || shopAt(b, index)) return
     if (w > long) {
       long = w
       axis = a
