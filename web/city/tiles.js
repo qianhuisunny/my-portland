@@ -1,8 +1,6 @@
 import { brandAtlas } from './marks.js'
 import { tree, car } from './props.js'
 import { fuel, signs } from './shops.js'
-import { clear } from './clearance.js'
-import path from '../../world/city/walk.json' with { type: 'json' }
 import { footTraffic } from './walkers.js'
 import layout from '../../world/watson/facades.json' with { type: 'json' }
 import * as T from 'three'
@@ -14,6 +12,8 @@ import { building } from './buildings.js'
 import { precincts } from './places.js'
 import { railService, fountain, berths } from './transit.js'
 import { library, freeBatch, iron, wood, glass, cream, half } from './kit.js'
+
+export { tree, car }
 
 export function streetscape(root, terrain, obstacles, display) {
   for (const [x, z, a] of berths) obstacles.rect(x, z, a, 12.26, 2.63)
@@ -103,22 +103,7 @@ export function streetscape(root, terrain, obstacles, display) {
         }
       })
     }
-  function groundAt(x, z) {
-    return terrain.height(x, z) + rise(x, z)
-  }
-  function clearWalk(x, z) {
-    const h = terrain.height(x, z)
-    return (
-      h !== 0.045 &&
-      h !== 0 &&
-      h !== 0.018 &&
-      h !== 0.35 &&
-      clear(x, z) &&
-      !terrain.blocked(x, z) &&
-      !obstacles.blocked(x, z)
-    )
-  }
-  const people = footTraffic(root, path, groundAt, clearWalk)
+  const people = footTraffic(root, terrain, obstacles)
   let lastX = Infinity,
     lastZ = Infinity
   function update(pos) {

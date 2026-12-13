@@ -5,7 +5,8 @@ import shelfUrl from '../../world/pearl-chinatown/shelf.glb?url'
 import bakeUrl from '../../world/pearl-chinatown/shelf.png'
 import { library, freeBatch, randomStream } from '../city/kit.js'
 import { surfaces } from '../watson/surfaces.js'
-import { footTraffic } from '../city/walkers.js'
+import { pedestrians } from '../city/pedestrians.js'
+import grade from '../../world/pearl-chinatown/grade.json' with { type: 'json' }
 import { WALK } from '../terrain.js'
 import { map, rise, blocks, collision, track } from './district.js'
 import { buildGround } from './ground.js'
@@ -130,12 +131,12 @@ export function environment(renderer, refresh) {
   const cover = buildGround(scene, terrain)
   const detail = new T.Group()
   scene.add(detail)
-  const configure = surfaces(scene, detail, randomStream(1482), null, null, rise)
+  const configure = surfaces(scene, detail, randomStream(1482), null, null, grade)
   const display = new T.TextureLoader().load(displayUrl, refresh)
   display.colorSpace = T.SRGBColorSpace
   const lib = library(display, lettering(), rise)
   const height = (x, z) => rise(x, z) + terrain.height(x, z)
-  const people = footTraffic(
+  const people = pedestrians(
     detail,
     track.path,
     height,

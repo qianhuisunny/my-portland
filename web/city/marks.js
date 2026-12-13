@@ -311,7 +311,7 @@ function motif(ctx, icon, ink) {
 
 // Up to 512 × 100 per name, with UV padding. Ink bounds keep short marks legible.
 // One atlas for all rendered blocks, including blades and cart headers.
-export function brandAtlas(names) {
+export function brandAtlas(names, design = lettering) {
   const size = 4096
   const unique = [...new Set(names)]
   const cell = 512
@@ -325,7 +325,7 @@ export function brandAtlas(names) {
     const ctx = canvas.getContext('2d')
     ctx.scale(scale, scale)
     unique.forEach((name, i) => {
-      const [title, bg, ink, font, icon, caption] = lettering(name)
+      const [title, bg, ink, font, icon, caption] = design(name)
       const x = (i % 8) * cell,
         y = Math.floor(i / 8) * height
       ctx.save()

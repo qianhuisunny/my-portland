@@ -9,7 +9,7 @@ import { ground, ROAD, WALK, PLATFORM } from './terrain.js'
 import { streetFurniture } from './furniture.js'
 
 // Shared flat-shaded geometry. Split into tiles for street-level frustum culling.
-function batch(scene, castShadow = false) {
+function batch(scene, castShadow, heightAt) {
   const tiles = new Map(),
     palette = new Map()
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
@@ -26,7 +26,7 @@ function batch(scene, castShadow = false) {
     const { pos, rgb, finish } = tiles.get(key)
     for (const i of pts.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]) {
       const [x, y, z] = pts[i]
-      const offset = rise(x, z)
+      const offset = heightAt(x, z)
       if (building) {
         const { base, type, color } = building
         if (!palette.has(color)) palette.set(color, new T.Color(color).toArray())
@@ -68,11 +68,16 @@ function batch(scene, castShadow = false) {
 }
 
 export function city(scene, atlas) {
+  return buildMap(scene, { data, blocks, windows, district, details, rise, marketSpace }, atlas)
+}
+
+// Frontage lookup is shared by the shell cutouts and the near-field renderer.
+export function buildMap(scene, { data, blocks, windows, district, details, rise, marketSpace }, atlas) {
   const terrain = ground(),
-    base = batch(scene),
-    buildings = batch(scene, true),
+    base = batch(scene, false, rise),
+    buildings = batch(scene, true, rise),
     closures = new T.Group(),
-    plugs = batch(closures, true),
+    plugs = batch(closures, true, rise),
     trees = []
   const { face } = base
   function surface(rings, y, color, wall, walkable = true, block) {
@@ -151,8 +156,8 @@ export function city(scene, atlas) {
   }
   for (const line of district.creek)
     along(line, (x, z, u, v, l) => strip(x - u, z - v, u, v, l + 2, 5.2, 0.031, 0x558894))
-  surface([district.cartel], 0.017, 0x878279)
-  surface([district.fountain], 0.039, 0xa0a7a5)
+  if (district.cartel) surface([district.cartel], 0.017, 0x878279)
+  if (district.fountain) surface([district.fountain], 0.039, 0xa0a7a5)
   for (const rings of details.pavement) surface(rings, ROAD, 0x737d84)
   for (const rings of district.plazas) surface(rings, WALK, 0xc8c4bb, 0x99948d)
   for (const [x, z] of district.bays) {
@@ -219,6 +224,6 @@ export function city(scene, atlas) {
     mesh.userData = { whitebox: true }
     scene.add(mesh)
   }
-  streetFurniture(scene, terrain, trees, details, atlas)
+  streetFurniture(scene, terrain, trees, details, atlas, rise)
   return terrain
 }
