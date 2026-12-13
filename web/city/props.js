@@ -1,4 +1,4 @@
-import { iron, half, randomStream } from './kit.js'
+import { half, iron, randomStream } from './kit.js'
 
 const colors = [0x8e3529, 0xa49782, 0xe3dfd6, 0x2a3949, 0x525b5a, 0xc8c6bb, 0x304c5f, 0x355451]
 export function car(f, i, near) {

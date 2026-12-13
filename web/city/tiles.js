@@ -1,9 +1,7 @@
-import { tree, car } from './street-props.js'
 import { brandAtlas } from './marks.js'
+import { tree, car } from './props.js'
 import { fuel, signs } from './shops.js'
 import { footTraffic } from './walkers.js'
-import { clear } from './clearance.js'
-import path from '../../world/city/walk.json' with { type: 'json' }
 import layout from '../../world/watson/facades.json' with { type: 'json' }
 import * as T from 'three'
 import district from '../../world/city/district.json' with { type: 'json' }
@@ -13,7 +11,7 @@ import { blocks, edges } from './blocks.js'
 import { building } from './buildings.js'
 import { precincts } from './places.js'
 import { railService, fountain, berths } from './transit.js'
-import { library, freeBatch, iron, cream } from './kit.js'
+import { library, freeBatch, iron, wood, glass, cream, half } from './kit.js'
 
 export { tree, car }
 
@@ -105,7 +103,7 @@ export function streetscape(root, terrain, obstacles, display) {
         }
       })
     }
-  const people = footTraffic(root, terrain, obstacles, { path, clear, rise })
+  const people = footTraffic(root, terrain, obstacles)
   let lastX = Infinity,
     lastZ = Infinity
   function update(pos) {

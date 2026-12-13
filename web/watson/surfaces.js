@@ -161,7 +161,7 @@ function styleTiles(original, role, textures) {
     ${role === 'walls' ? masonry : street}`,
       )
     // Replace the ambient component only. Directional sun and its shadows stay live.
-    if (role === 'ground')
+    if (role === 'ground' && textures.ambientMap.value)
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <envmap_fragment>',
         `

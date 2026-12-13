@@ -1,7 +1,8 @@
 import * as T from 'three'
-import { rise, district, stops, shops, blocks, navigation, lookingAt, follow, cameraFor } from './map.js'
+import { district, stops, shops, blocks, navigation, lookingAt, follow, cameraFor } from './map.js'
 import { surfaces } from './shell.js'
-import { footTraffic } from '../city/walkers.js'
+import { pedestrians } from '../city/pedestrians.js'
+import { WALK } from '../terrain.js'
 import { streetscape } from './district.js'
 
 function paint(map, pos, yaw) {
@@ -73,7 +74,12 @@ export function walk(canvas, mini, stick, report, callbacks) {
   const weather = surfaces(world, map)
   const people = new T.Group()
   world.add(people)
-  const animate = footTraffic(people, map, map, { path: district.route, clear: open, rise })
+  const animate = pedestrians(
+    people,
+    district.route,
+    height,
+    (x, z) => map.height(x, z) === WALK && open(x, z),
+  )
   let dirty = true,
     lighting = true,
     white = false,

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { library, freeBatch, half, iron, cream, wood } from '../city/kit.js'
-import { car, tree } from '../city/street-props.js'
+import { car, tree } from '../city/props.js'
 import { WALK, ROAD } from '../terrain.js'
 import { district, blocks, shops, local, rise } from './map.js'
 import { signs, steps, showroom } from './display.js'

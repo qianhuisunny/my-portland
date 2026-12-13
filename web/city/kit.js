@@ -314,8 +314,8 @@ export function library(display, art, elevation = rise) {
       const brand = (name, t, y, s, w, h, b = 0) => {
         const rect = art?.rect(name) ?? [0, 0, 400, 88]
         const aspect = rect[2] / rect[3]
-        const width = Math.min(w, h * aspect * 1.22)
-        const height = Math.min(h, (width / aspect) * 1.22)
+        const width = art?.stretch ? w : Math.min(w, h * aspect * 1.22)
+        const height = art?.stretch ? h : Math.min(h, (width / aspect) * 1.22)
         card(rect, t, y, s, width, height, b, 0xffffff, true)
         return [width, height]
       }
