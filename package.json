@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "shops": "node scripts/shops.mjs",
     "build": "vite build --base=./",
     "postbuild": "node web/build-districts.mjs",
     "preview": "vite preview",

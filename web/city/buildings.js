@@ -1,4 +1,4 @@
-import { isCafeEdge } from '../lionheart/layout.js'
+import { isCafeEdge } from '../shops/beaverton/lionheart/layout.js'
 import { edges, randomStream } from './blocks.js'
 import { iron, cream, wood } from './kit.js'
 import { windows } from './shops.js'
