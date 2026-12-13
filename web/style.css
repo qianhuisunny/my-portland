@@ -33,3 +33,11 @@ footer{left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap}aside{
 #tour #pad{display:none;bottom:32px;left:22px;touch-action:none;border-radius:50%;width:90px;height:90px;padding:0;background:radial-gradient(#183e40 24%,#fff9 26%)}
 @media(pointer:coarse),(max-width:700px){#tour #pad{display:block}#help{display:none}#tour #mini{width:100px}#info{top:72px;left:16px;transform:none}nav button{padding:10px 8px;font-size:12px}}
 @media(max-width:330px){#tour #mini{width:70px;top:8px;right:8px}#tour #info{top:90px;padding:7px 10px}nav button{padding:9px 5px;font-size:11px}}
+
+#tour #stops{display:flex;gap:2px;bottom:87px;left:50%;transform:translateX(-50%);padding:4px;white-space:nowrap}
+#stops button{border-radius:10px;font-size:12px;padding:10px 14px}
+#stops button:hover,#stops button:focus-visible{background:#183e40;color:white}
+@media(pointer:coarse),(max-width:700px){
+ #tour #stops{bottom:36px;left:auto;right:12px;transform:none;flex-direction:column}
+ #stops button{padding:9px;font-size:11px}
+}

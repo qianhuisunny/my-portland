@@ -1,3 +1,4 @@
+import {stops, WALK} from './terrain.js'
 import * as T from 'three'
 import data from '../world/map.json'
 import roads from '../world/roads.json'
@@ -28,20 +29,42 @@ function clear(x,z){
  }
  return true
 }
-export function walker(scene,renderer,ctl,keys,reset){
- const el=renderer.domElement,main=el.parentElement,eye=new T.PerspectiveCamera(65,1,.08,1400)
+export function walker(scene,renderer,ctl,keys,terrain,sunlight,reset){
+ const el=renderer.domElement,main=el.parentElement,eye=new T.PerspectiveCamera(65,1,.14,400)
  const mini=document.querySelector('#mini').getContext('2d'),pos=eye.position
  let yaw,pitch,distance,drag,stick=[0,0],active=false,changed=false
- const sky=new T.Color(0xd2e5ed)
- function start(x,z){
-  let p=nearest(x,z,lanes)
-  if(!clear(p.x,p.z))p=nearest(x,z,lanes.filter(([a,b])=>clear(...a)&&clear(...b)))
-  if(!p||!clear(p.x,p.z))return
-  pos.set(p.x,1.82,p.z)
-  yaw=Math.atan2(-p.u,-p.v);pitch=-.08;distance=0
-  active=changed=true;ctl.enabled=false;keys.clear()
+ const sky=new T.Color(0xc6e0ee)
+ const open=(x,z)=>clear(x,z)&&!terrain.blocked(x,z)
+ function place(x,z,dx,dz){
+  if(!open(x,z))return false
+  pos.set(x,terrain.height(x,z)+1.65,z)
+  yaw=Math.atan2(-dx,-dz);pitch=-.09;distance=0
+  drag=null;stick=[0,0];keys.clear()
+  active=changed=true;ctl.enabled=false
   main.classList.add('walking')
-  scene.background=sky;scene.fog=new T.Fog(sky,65,440)
+  scene.background=sky;scene.fog=new T.Fog(sky,80,350)
+  return true
+ }
+ for(const button of document.querySelectorAll('#stops button')){
+  button.onclick=()=>place(...stops[button.dataset.place])
+ }
+ const paths=data.filter(([k])=>k==='path').flatMap(([,w,p])=>edges(p))
+
+ function start(x,z){
+  const way=nearest(x,z,paths)
+  if(terrain.height(x,z)>=WALK && place(x,z,way.u,way.v))return
+  if(way.r<8&&place(way.x,way.z,way.u,way.v))return
+  const p=nearest(x,z,lanes)
+  const l=Math.hypot(p.u,p.v)||1
+  // Prefer an adjacent sidewalk to the traffic lane for unmapped footpaths.
+  for(const offset of [4,-4,5,-5,6,-6,7,-7,8,-8,9,-9]){
+   const X=p.x+offset*p.v/l,Z=p.z-offset*p.u/l
+   if(Math.abs(terrain.height(X,Z)-WALK)<.001&&place(X,Z,p.u,p.v))return
+  }
+  for(const offset of [0,1,-1,2,-2,4,-4]){
+   if(place(p.x+offset*p.v/l,p.z-offset*p.u/l,p.u,p.v))return
+  }
+  place(...stops.watson)
  }
  function stop(){
   if(!active)return
@@ -49,7 +72,12 @@ export function walker(scene,renderer,ctl,keys,reset){
   scene.background=scene.fog=null;main.classList.remove('walking')
   reset(pos.x,pos.z)
  }
- document.querySelector('#walk').onclick=()=>start(ctl.target.x,ctl.target.z)
+ document.querySelector('#walk').onclick=()=>{
+  const {x,z}=ctl.target
+  if(Math.hypot(x-66,z+33)<6)place(...stops.watson)
+  else if(Math.hypot(x-615,z+529)<6)place(...stops.plaza)
+  else start(x,z)
+ }
  document.querySelector('#back').onclick=stop
  window.addEventListener('keydown',e=>{if(e.key==='Escape')stop()})
  el.ondblclick=e=>{
@@ -75,24 +103,27 @@ export function walker(scene,renderer,ctl,keys,reset){
   if(!pad.hasPointerCapture(e.pointerId))return
   const b=pad.getBoundingClientRect()
   stick=[(e.clientX-b.left-45)/30,(e.clientY-b.top-45)/30]
+  if(Math.hypot(...stick)<.18)stick=[0,0]
  }
  pad.onlostpointercapture=()=>stick=[0,0]
+ const nearby=data.filter(([k])=>['block','road','green','rail'].includes(k))
  function hud(){
   const {x,z}=pos
   const [name,r]=Object.entries(roads).map(([n,s])=>[n,nearest(x,z,s).r]).sort((a,b)=>a[1]-b[1])[0]
-  document.querySelector('#where').textContent=r<19?name:x>475&&z< -370&&x<730&&z> -710?'Canyon Place':'Beaverton'
+  document.querySelector('#where').textContent=Math.hypot(x+8,z+496)<34?'Beaverton Central':r<19?name:x>475&&z< -370&&x<730&&z> -710?'Canyon Place':'Beaverton'
   document.querySelector('#meters').textContent='视高 1.65 m · 已走 '+distance.toFixed(1)+' m'
   mini.setTransform(2,0,0,2,150-x*2,150-z*2)
   mini.fillStyle='#e7e5dc';mini.fillRect(x-76,z-76,152,152)
-  for(const [k,w,p] of data){
-   if(!['block','road','green'].includes(k)||!p.some(([a,b])=>Math.abs(x-a)<160&&Math.abs(z-b)<160))continue
+  for(const [k,w,p] of nearby){
+   if(!p.some(([a,b])=>Math.abs(x-a)<160&&Math.abs(z-b)<160))continue
    mini.beginPath();for(const a of p)mini.lineTo(...a)
-   if(k==='road'){mini.strokeStyle='#a9b6b8';mini.lineWidth=w;mini.stroke()}
+   if(k==='rail'||k==='road'){mini.strokeStyle=k==='rail'?'#5e6465':'#a9b6b8';mini.lineWidth=w;mini.stroke()}
    else{mini.fillStyle=k==='block'?'white':'#a8c6a2';mini.fill()}
   }
   mini.setTransform(2,0,0,2,150,150);mini.rotate(-yaw)
   mini.fillStyle='#e45221';mini.beginPath();mini.moveTo(0,-11);mini.lineTo(8,8);mini.lineTo(0,5);mini.lineTo(-8,8);mini.fill()
  }
+ window.addEventListener('blur',()=>{drag=null;stick=[0,0]})
  window.addEventListener('resize',()=>changed=true)
  return dt=>{
   if(!active)return false
@@ -102,11 +133,17 @@ export function walker(scene,renderer,ctl,keys,reset){
   if(v.lengthSq()||keys.size){
    v.clampLength(0,1).applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar(dt*(k('shift')?4:1.45))
    const x=pos.x,z=pos.z
-   if(clear(x+v.x,z))pos.x+=v.x
-   if(clear(pos.x,z+v.z))pos.z+=v.z
+   if(open(x+v.x,z))pos.x+=v.x
+   if(open(pos.x,z+v.z))pos.z+=v.z
    distance+=Math.hypot(pos.x-x,pos.z-z);changed=true
   }
+  const targetY=terrain.height(pos.x,pos.z)+1.65
+  if(Math.abs(targetY-pos.y)>.001){
+   pos.y+=(targetY-pos.y)*(1-Math.exp(-dt*17))
+   changed=true
+  }
   if(changed){
+   sunlight(pos.x,pos.z,105)
    eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()
    eye.rotation.set(pitch,yaw,0,'YXZ')
    renderer.render(scene,eye);hud();changed=false
