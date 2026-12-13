@@ -76,7 +76,7 @@ def compact(obj):
     if isinstance(obj, float): return round(obj,3)
     return obj
 
-def build(root,nodes,tags,points,data,calibrated):
+def layout(root,nodes,tags,points,data,calibrated,bounds=BOUNDS):
     result = defaultdict(list)
     roadsides, asphalt, paths, crossings, aisles, streets = [],[],[],[],[],[]
     junctions = defaultdict(dict)
@@ -86,7 +86,7 @@ def build(root,nodes,tags,points,data,calibrated):
         t,p = tags(w),points(w)
         if len(p)<2: continue
         line=LineString(p)
-        if not BOUNDS.intersects(line) or not line.length: continue
+        if not bounds.intersects(line) or not line.length: continue
         if t.get('railway')=='platform' and line.is_ring:
             platform=Polygon(p)
             result['platform'].append([t.get('name','Station'),p])
@@ -101,7 +101,7 @@ def build(root,nodes,tags,points,data,calibrated):
                 plaza=road=='pedestrian' and t.get('name')=='Southwest 1st Street'
                 paths.append(line.buffer(6 if plaza else 1.05,quad_segs=2))
             continue
-        clipped=line.intersection(BOUNDS)
+        clipped=line.intersection(bounds)
         asphalt.append(clipped.buffer(width/2,quad_segs=3))
         if road=='service':
             if t.get('service')=='parking_aisle': aisles.append(line)
@@ -147,7 +147,7 @@ def build(root,nodes,tags,points,data,calibrated):
         if 'lanes' not in t and t['highway'] in ('residential','living_street','unclassified'):continue
         bike=1.6 if t.get('cycleway:right')=='lane' else 0
         split=int(t['lanes:backward']) if t.get('lanes:backward','').isdigit() else n//2
-        for seg in lines(line.intersection(BOUNDS).difference(blank)):
+        for seg in lines(line.intersection(bounds).difference(blank)):
             if seg.length<2: continue
             for i in range(1,n+int(bool(bike))):
                 offset=-width/2+(width-bike)*i/n
@@ -156,7 +156,7 @@ def build(root,nodes,tags,points,data,calibrated):
                     result['paint'].append([style,list(part.coords)])
     # Clip sidewalks at intersections, service drives and building walls.
     walkway=union_all(paths+roadsides).difference(surface).difference(buildings).difference(union_all(pads))
-    walkway=walkway.intersection(BOUNDS).simplify(.055)
+    walkway=walkway.intersection(bounds).simplify(.055)
     ramps=[]
     for cross in crossing_lines:
         for end in [False,True]:
@@ -171,8 +171,10 @@ def build(root,nodes,tags,points,data,calibrated):
     walkway=walkway.difference(union_all(ramps))
     result['walk']=list(rings(walkway))
     paved=surface.simplify(.05)
-    for x in range(-800,1020,160):
-        for z in range(-1020,450,160):
+    # Preserve the original Beaverton pavement seams when rebuilding that map.
+    west,north,east,south=(-800,-1020,1020,450) if bounds is BOUNDS else map(int,bounds.bounds)
+    for x in range(west,east,160):
+        for z in range(north,south,160):
             result['pavement'].extend(rings(paved.intersection(box(x,z,x+160,z+160))))
     # Infer perpendicular stalls only within mapped parking areas, clear of drive aisles.
     occupied=union_all([surface,buildings,walkway])
@@ -213,7 +215,7 @@ def build(root,nodes,tags,points,data,calibrated):
                     result['stall'].append([*pt(d,3.15),u,v,side])
     result['island']=list(rings(union_all(islands)))
     def post(kind,x,z,angle=0,label=''):
-        if BOUNDS.contains(Point(x,z)) and not buildings.contains(Point(x,z)):
+        if bounds.contains(Point(x,z)) and not buildings.contains(Point(x,z)):
             result['prop'].append([kind,x,z,angle,label])
     for n in root.findall('node'):
         t=tags(n)
@@ -244,6 +246,10 @@ def build(root,nodes,tags,points,data,calibrated):
             if walkway.contains(Point(X,Z)):
                 post('sign',X,Z,a,first+'|'+second)
                 break
+    return result,islands,post
+
+def build(root,nodes,tags,points,data,calibrated):
+    result,islands,post=layout(root,nodes,tags,points,data,calibrated)
     # First Street becomes pedestrian-only at Watson. Approximate sign locations from the crossing corners.
     post('sign',70.32,-39.55,.148,'1st St|Watson Ave')
     # Indicative corner fixtures and movable furniture, not surveyed locations.

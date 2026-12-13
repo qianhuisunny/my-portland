@@ -15,6 +15,8 @@ import { precincts } from './places.js'
 import { railService, fountain, berths } from './transit.js'
 import { library, freeBatch, iron, cream } from './kit.js'
 
+export { tree, car }
+
 export function streetscape(root, terrain, obstacles, display) {
   for (const [x, z, a] of berths) obstacles.rect(x, z, a, 12.26, 2.63)
   for (const [x, z] of layout.trees) obstacles.post(x, z, 0.18)
@@ -103,7 +105,7 @@ export function streetscape(root, terrain, obstacles, display) {
         }
       })
     }
-  const people = footTraffic(root, terrain, obstacles, path, rise, clear)
+  const people = footTraffic(root, terrain, obstacles, { path, clear, rise })
   let lastX = Infinity,
     lastZ = Infinity
   function update(pos) {

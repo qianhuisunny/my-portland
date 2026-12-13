@@ -232,7 +232,7 @@ export function surfaces(scene, terrain) {
     scene.add(mesh)
   }
   const weather = new T.Group()
-  weather.add(skyDome(texture), wetAsphalt(roads, texture, rise))
+  weather.add(skyDome(texture), wetAsphalt(roads, texture, district.grade))
   scene.add(weather)
   return weather
 }

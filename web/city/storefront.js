@@ -188,10 +188,10 @@ function canopy(f, b, shop, y, trim, near) {
   for (const k of [-1, 1]) f.brand(name, x + k * 0.058, h, 0.787, 1.217, 0.425, -k * half)
 }
 
-export function storefront(f, b, shop, near) {
+export function storefront(f, b, shop, near, signage, showcase) {
   const { box, part, rod } = f
   const { name, t, w, kind } = shop
-  const id = shop.id ?? b.id
+  const id = shop.id ?? Math.abs(b.id)
   const high = lintel(b)
   const trim = frameColors[id % 5]
   const frame = name === 'Petco' ? 0x375777 : name === 'Lionheart Coffee Company' ? 0x171e20 : trim
@@ -240,13 +240,13 @@ export function storefront(f, b, shop, near) {
           box(brass, x + side * 0.123, 1.262, 0.179, 0.036, 0.525, 0.082)
         }
         box(frame, x, 1.33, 0.041, 0.051, 2.35, 0.096)
-        if (high > 2.8) {
+        if (!signage && high > 2.8) {
           box(iron, x, 2.09, -0.11, 0.682, 0.25, 0.061)
           f.sign('OPEN', x, 2.09, -0.072, 0.633, 0.222, '#332825', '#ffb07e')
         }
       } else {
         box(frame, x, 1.4, 0.012, 0.045, high - 0.18, 0.061)
-        if (named && j === 0 && !shop.returnWindow && w < 18 && name !== 'Lionheart Coffee Company')
+        if (!signage && named && j === 0 && !shop.returnWindow && w < 18 && name !== 'Lionheart Coffee Company')
           f.brand(name, x, 1.63, 0.053, Math.min(span * 0.61, 1.71), 0.297)
       }
     }
@@ -257,6 +257,7 @@ export function storefront(f, b, shop, near) {
       const width = span - insetL - insetR
       if (width > 0.4)
         part('bounce', back, x + (insetL - insetR) / 2, high / 2, -d + 0.059, width + 0.001, high, 1)
+      if ((!entry || count === 1) && showcase?.(f, shop, x + (insetL - insetR) * 0.5, width, d, j)) continue
       display(
         f,
         x + (insetL - insetR) * 0.5,
@@ -285,6 +286,7 @@ export function storefront(f, b, shop, near) {
     for (const side of [-1, 1]) f.brand(name, t + side * 0.067, 2.94, 0.802, 1.423, 0.618, -side * half)
     return
   }
+  if (signage) return signage(f, b, shop, near, high, trim)
   const mall = b.mall
   const space = Math.max(0.4, b.h - high - 0.26)
   const y = high + Math.min(space * 0.5, mall ? 1.64 : 0.694)

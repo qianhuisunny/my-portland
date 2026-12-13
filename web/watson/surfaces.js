@@ -46,10 +46,12 @@ const common = `
 uniform sampler2D fleck;
 uniform sampler2D spill;
 uniform sampler2D ambientMap;
+uniform vec4 skyBounds;
+uniform bool watson;
 varying vec3 here;
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
-float footprint(vec2 p){return 1.-smoothstep(33.,48.,max(abs(p.x-68.),abs(p.y+46.)));}
-vec2 grid(vec2 p){return mat2(.989,-.147,.147,.989)*p;}
+float footprint(vec2 p){return !watson ? 0. : 1.-smoothstep(33.,48.,max(abs(p.x-68.),abs(p.y+46.)));}
+vec2 grid(vec2 p){return !watson ? p : mat2(.989,-.147,.147,.989)*p;}
 `
 const masonry = `
  vec3 n=normalize(hereN);
@@ -89,7 +91,7 @@ const street = `
    albedo*=.61+.25*g.r-.36*smoothstep(.58,.92,g.g);
  }else if(localY>.058 && localY<.22 && L>.37){
    vec2 tile=p/vec2(1.56,1.47);
-   if(here.x>22.&&here.x<272.&&here.z>200.&&here.z<280.){
+   if(watson && here.x>22.&&here.x<272.&&here.z>200.&&here.z<280.){
      tile=p/vec2(.32,.17);
      tile.x+=.5*mod(floor(tile.y),2.);
    }
@@ -105,7 +107,7 @@ const street = `
      float moss=smoothstep(.29,.72,damp+g.g*.4-.16);
      float urban=step(-185.,here.x)*step(here.x,318.)*step(-312.,here.z)*step(here.z,48.);
      float retail=step(476.,here.x)*step(here.x,737.)*step(-695.,here.z)*step(here.z,-406.);
-     float paved=max(urban,retail);
+     float paved=watson ? max(urban,retail) : 0.;
      vec3 verge=mix(vec3(.155,.14,.089),vec3(.111,.168,.056),moss);
      albedo=mix(verge,vec3(.285,.257,.224),paved)*(.59+.41*g.g+.34*g.r);
      if(paved>.5){
@@ -166,7 +168,7 @@ function styleTiles(original, role, textures) {
     vec2 uvBake=(vec2(here.x,-here.z)-vec2(20.,-2.))/96.;
     vec3 ir=texture2D(spill,uvBake).rgb;
     vec3 ambient=diffuseColor.rgb*ir*ir*3.0;
-    float ao=texture2D(ambientMap,(vec2(here.x,-here.z)+vec2(864.,480.))/vec2(1920.,1536.)).r;
+    float ao=texture2D(ambientMap,(vec2(here.x,-here.z)-skyBounds.xy)/skyBounds.zw).r;
     outgoingLight=reflectedLight.directDiffuse+mix(reflectedLight.indirectDiffuse*mix(.36,1.,ao),ambient,footprint(here.xz));
     #include <envmap_fragment>`,
       )
@@ -174,7 +176,7 @@ function styleTiles(original, role, textures) {
   return material
 }
 
-export function wetAsphalt(tiles, tex, elevation = rise) {
+export function wetAsphalt(tiles, tex, field) {
   // Reflect only the original road triangles. Curbs, crossings and paint stay above the film.
   const xyz = []
   for (const [mesh] of tiles) {
@@ -199,7 +201,7 @@ export function wetAsphalt(tiles, tex, elevation = rise) {
   // Move the mirror plane with the eye, keeping the film vertices draped.
   const reflect = puddle.onBeforeRender
   puddle.onBeforeRender = function (renderer, scene, camera) {
-    const h = elevation(camera.position.x, camera.position.z)
+    const h = rise(camera.position.x, camera.position.z, field)
     this.position.y = h + 0.047
     this.updateMatrixWorld()
     mat.uniforms.groundY.value = h
@@ -207,6 +209,7 @@ export function wetAsphalt(tiles, tex, elevation = rise) {
   }
   const mat = puddle.material
   mat.uniforms.fleck = { value: tex }
+  mat.uniforms.watson = { value: !field }
   mat.uniforms.groundY = { value: 0 }
   mat.transparent = true
   mat.depthWrite = false
@@ -273,7 +276,13 @@ export function skyDome(tex) {
   return dome
 }
 
-export function surfaces(scene, group, random, light, skyMap) {
+export function surfaces(scene, group, random, light, skyMap, field) {
+  const bounds = new T.Vector4(-864, -480, 1920, 1536)
+  if (field) {
+    const { x, z, step, grid } = field
+    const depth = step * (grid.length - 1)
+    bounds.set(x, -z - depth, step * (grid[0].length - 1), depth)
+  }
   const tex = grain(random)
   const tiles = []
   const materials = {}
@@ -285,10 +294,12 @@ export function surfaces(scene, group, random, light, skyMap) {
       fleck: { value: tex },
       spill: { value: light },
       ambientMap: { value: skyMap },
+      skyBounds: { value: bounds },
+      watson: { value: !field },
     })
     tiles.push([mesh, mesh.material, materials[role]])
   }
-  group.add(skyDome(tex), wetAsphalt(tiles, tex))
+  group.add(skyDome(tex), wetAsphalt(tiles, tex, field))
   return (active) => {
     for (const [mesh, raw, dressed] of tiles) mesh.material = active ? dressed : raw
   }

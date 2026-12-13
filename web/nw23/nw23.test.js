@@ -125,14 +125,14 @@ test('NW 23rd storefront cameras address the correct shop, including both floors
 })
 
 test('NW 23rd ships as a separate Pages entry with local assets and a UV-mapped cabinet', () => {
-  const read = (file) => readFileSync('dist/nw23/' + file, 'utf8')
-  const base = new URL('https://qianhuisunny.github.io/my-portland/nw23/')
+  const read = (file) => readFileSync('dist/web/nw23/' + file, 'utf8')
+  const base = new URL('https://qianhuisunny.github.io/my-portland/web/nw23/')
   const refs = Array.from(read('index.html').matchAll(/(?:src|href)="([^"]+\.(?:css|js))"/g), (m) => m[1])
   assert.ok(refs.some((u) => u.endsWith('.css')))
   assert.ok(refs.some((u) => u.endsWith('.js')))
   for (const url of refs) {
     assert.ok(new URL(url, base).href.startsWith(base.href))
-    assert.ok(statSync('dist/nw23/' + url).size)
+    assert.ok(statSync('dist/web/nw23/' + url).size)
   }
   const entry = refs.find((u) => u.endsWith('.js'))
   const js = read(entry)
@@ -143,8 +143,8 @@ test('NW 23rd ships as a separate Pages entry with local assets and a UV-mapped 
     return url.href.slice(base.href.length)
   })
   assert.equal(assets.length, 3)
-  for (const url of assets) assert.ok(statSync('dist/nw23/' + url).size > 1000)
-  const data = readFileSync('dist/nw23/' + assets.find((u) => u.endsWith('.glb')))
+  for (const url of assets) assert.ok(statSync('dist/web/nw23/' + url).size > 1000)
+  const data = readFileSync('dist/web/nw23/' + assets.find((u) => u.endsWith('.glb')))
   const gltf = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString())
   assert.ok(gltf.meshes[0].primitives.every((p) => 'TEXCOORD_0' in p.attributes))
 })

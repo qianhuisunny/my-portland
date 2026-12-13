@@ -73,7 +73,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
   const weather = surfaces(world, map)
   const people = new T.Group()
   world.add(people)
-  const animate = footTraffic(people, map, map, district.route, rise, open)
+  const animate = footTraffic(people, map, map, { path: district.route, clear: open, rise })
   let dirty = true,
     lighting = true,
     white = false,

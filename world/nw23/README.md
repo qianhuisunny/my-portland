@@ -1,12 +1,12 @@
 # NW 23rd Avenue · Nob Hill
 
-[打开街区](https://qianhuisunny.github.io/my-portland/nw23/) · [从 Burnside 往北走](https://qianhuisunny.github.io/my-portland/nw23/#burnside) · [从 Lovejoy 往南走](https://qianhuisunny.github.io/my-portland/nw23/#lovejoy)
+[打开街区](https://qianhuisunny.github.io/my-portland/web/nw23/) · [从 Burnside 往北走](https://qianhuisunny.github.io/my-portland/web/nw23/#burnside) · [从 Lovejoy 往南走](https://qianhuisunny.github.io/my-portland/web/nw23/#lovejoy)
 
 默认站在 Kearney 路口，面向 Salt & Straw。点左上角街名或小地图，可以选十个起点。橙线串起 W Burnside、Westover、Everett、Flanders、Glisan、Hoyt、Irving、Johnson、Kearney、Lovejoy，步行轨迹约 713 米。点「沿线漫步」开始，手动移动会接管。支路可以自由探索，离路线过远可重新选起点。
 
 - 拖动转头，WASD 或触控摇杆移动，Shift 快走，V 转身，H 隐藏操作区，B 在雨后暖光和白模间切换。
 - 对准店面按 E 或点店名，打开手记。72 个点位的发现记录存在本浏览器的 `my-portland.nw23.discoveries.v1`。禁用存储时只保留本次浏览记录。
-- 可直接看 [上下两层的户外店](https://qianhuisunny.github.io/my-portland/nw23/#shop-816)、[门廊](https://qianhuisunny.github.io/my-portland/nw23/#shop-828)、[楼上茶店](https://qianhuisunny.github.io/my-portland/nw23/#shop-734) 和 [Kearney 支路](https://qianhuisunny.github.io/my-portland/nw23/#shop-2305)。台阶可走至门前，玻璃后为近景展示空间。未制作可进入的完整室内或点餐。
+- 可直接看 [上下两层的户外店](https://qianhuisunny.github.io/my-portland/web/nw23/#shop-816)、[门廊](https://qianhuisunny.github.io/my-portland/web/nw23/#shop-828)、[楼上茶店](https://qianhuisunny.github.io/my-portland/web/nw23/#shop-734) 和 [Kearney 支路](https://qianhuisunny.github.io/my-portland/web/nw23/#shop-2305)。台阶可走至门前，玻璃后为近景展示空间。未制作可进入的完整室内或点餐。
 
 ## 数据和尺度
 
@@ -37,7 +37,7 @@
 
 ## 构建与复核
 
-在工作树根目录使用 Node 24。运行 `npm ci` 后执行 `npm run dev -- --port 5191 --strictPort`，打开 [本地入口](http://localhost:5191/web/nw23/)。运行 `npm run check` 会先生成 Beaverton 主站，再分别编译 `web/<区域>/index.html` 至 `dist/<区域>/`，随后执行地图、碰撞和资源路径测试。网页只需要仓库内的导出文件。
+在工作树根目录使用 Node 24。运行 `npm ci` 后执行 `npm run dev -- --port 5191 --strictPort`，打开 [本地入口](http://localhost:5191/web/nw23/)。运行 `npm run check` 会先生成 Beaverton 主站，再分别编译 `web/<区域>/index.html` 至 `dist/web/<区域>/`，随后执行地图、碰撞和资源路径测试。网页只需要仓库内的导出文件。
 
 若要重新生成数据，在 `world/nw23/references/` 放入上面范围的 `map.osm`，以及 [Terrarium 瓦片](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/2607/5859.png) 四张。URL 末尾两段是 X 和 Y，X 取 2607、2608，Y 取 5859、5860，本地命名为 `{X}-{Y}.png`。地图接口返回最新数据，重新下载后要先核对 way、顶点序号和路口坐标，尤其是 Burnside 南端锚点。原始资料和预览图都放在被忽略的目录中。
 
@@ -56,14 +56,14 @@ npm run check
 
 ## 网页验收记录
 
-2026-12-13，macOS、Apple M2、Chrome 159.0.8154.58 无头浏览器，WebGL 2 使用 ANGLE Metal。通过本地 HTTP 以 Pages 的 `/my-portland/nw23/` 路径加载生产包。使用独立浏览上下文，服务器未压缩传输。首屏计时到第一次实例化绘制后两次动画帧回调，漫步启动 0.75 秒后采样约 5.9 秒，记录 requestAnimationFrame 平均频率，不能代表全程最低帧率。
+2026-12-13，macOS、Apple M2、Chrome 159.0.8154.58 无头浏览器，WebGL 2 使用 ANGLE Metal。通过本地 HTTP 以 Pages 的 `/my-portland/web/nw23/` 路径加载生产包。使用独立浏览上下文，服务器未压缩传输。记录浏览器报告的首次内容绘制（FCP）和首次 WebGL 实例化绘制后两次动画帧回调的时间。后者是脚本计时，可能早于实际呈现。漫步启动 0.75 秒后采样约 5.9 秒，记录 requestAnimationFrame 平均频率，不能代表全程最低帧率。
 
-| 视口 | WebGL 绘制尺寸 | 本地传输量 | 首屏 | 短程漫步 | 最长帧间隔 |
-| --- | --- | --- | --- | --- | --- |
-| 桌面 1280 × 800，DPR 1 | 1280 × 800 | 1,812,836 字节 | 1.65 秒 | 55.6 帧/秒 | 166.7 毫秒 |
-| 触控模拟 390 × 844，DPR 2 | 526 × 1139 | 1,812,836 字节 | 2.53 秒 | 60.0 帧/秒 | 16.8 毫秒 |
+| 视口 | WebGL 绘制尺寸 | 本地传输量 | FCP | WebGL 计时 | 短程漫步 | 最长帧间隔 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 桌面 1280 × 800，DPR 1 | 1280 × 800 | 1,812,729 字节 | 1.15 秒 | 2.98 秒 | 60.0 帧/秒 | 16.8 毫秒 |
+| 触控模拟 390 × 844，DPR 2 | 526 × 1139 | 1,812,729 字节 | 2.44 秒 | 1.34 秒 | 59.0 帧/秒 | 50.0 毫秒 |
 
-以上为 72 家店版本在本机多任务运行中的一次测量。触控渲染倍率上限为 1.35。桌面采样中出现过短暂停顿，实机性能受工作负载、浏览器与显卡影响。未测实体手机、Safari、长时间漫步和弱网。
+以上为接入共享构建后在本机多任务运行中的一次测量。触控渲染倍率上限为 1.35。接入前的 72 家店版本在相同桌面视口下平均 55.6 帧/秒，最长帧间隔 166.7 毫秒。工作负载、浏览器与显卡均会影响表现。未测实体手机、Safari、长时间漫步和弱网。
 
 - 浏览器查看了南北出发、Johnson 支路转弯、Kearney 转角、Westover、Hoyt、Irving、门廊和多处近景。检查了贴近橱窗的碰撞、横移视差、切换白模、手动接管、触摸转头、打开手记、重载和禁用存储。回归检查原入口的 Watson 步行。
 - 初测后调整了南端起点、Sloan 栏杆旁的路线、站牌、门廊碰撞、转角橱窗交叠和白模残留颜色。没有逐栋排除所有接缝和漏光。

@@ -1,3 +1,4 @@
+import { rise as sampleGrade } from '../city/grade.js'
 import district from '../../world/nw23/district.json' with { type: 'json' }
 import { catalog } from '../../world/nw23/shops.js'
 import { ground, WALK, ROAD } from '../terrain.js'
@@ -7,19 +8,7 @@ const { grade, route } = district
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const range = (xs) => [Math.min(...xs), Math.max(...xs)]
 
-export function rise(x, z) {
-  const u = clamp((x - grade.x) / grade.step, 0, grade.grid[0].length - 1.00001)
-  const v = clamp((z - grade.z) / grade.step, 0, grade.grid.length - 1.00001)
-  const i = Math.floor(u),
-    j = Math.floor(v),
-    a = u - i,
-    b = v - j
-  return (
-    grade.grid[j][i] * (1 - Math.max(a, b)) +
-    grade.grid[j + 1][i + 1] * Math.min(a, b) +
-    (a > b ? (a - b) * grade.grid[j][i + 1] : (b - a) * grade.grid[j + 1][i])
-  )
-}
+export const rise = (x, z) => sampleGrade(x, z, grade)
 
 export const shops = []
 export const blocks = district.blocks.map(([id, floors, style, color, ring, exposures]) => {
