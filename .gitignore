@@ -1,0 +1,15 @@
+node_modules/
+dist/
+map.osm
+/Beaverton.html
+.codex/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.local
+*.log
+__pycache__/
+*.blend[0-9]*
+Photos/
+references/
