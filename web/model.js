@@ -1,4 +1,4 @@
-import { isCafeEdge } from './lionheart/layout.js'
+import { isCafeEdge } from './shops/beaverton/lionheart/layout.js'
 import { windows, lintel } from './city/shops.js'
 import { rise, drape } from './city/grade.js'
 import { blocks, marketSpace } from './city/blocks.js'

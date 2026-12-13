@@ -1,11 +1,11 @@
-import { menu, drinks, pastries, ticket, placeOrder, dollars } from '../web/lionheart/menu.js'
-import { caseItems, caseStop, bite } from '../web/lionheart/food.js'
-import { customers } from '../web/lionheart/customers.js'
+import { menu, drinks, pastries, ticket, placeOrder, dollars } from '../web/shops/beaverton/lionheart/menu.js'
+import { caseItems, caseStop, bite } from '../web/shops/beaverton/lionheart/food.js'
+import { customers } from '../web/shops/beaverton/lionheart/customers.js'
 import { Group, Texture, SphereGeometry, Float32BufferAttribute } from 'three'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { plan, local, world, walkable, route, isCafeEdge, doorstep, foyer } from '../web/lionheart/layout.js'
+import { plan, local, world, walkable, route, isCafeEdge, doorstep, foyer } from '../web/shops/beaverton/lionheart/layout.js'
 import { blocks } from '../web/city/blocks.js'
 import { clear } from '../web/city/clearance.js'
 
@@ -58,7 +58,7 @@ test('street, register, pickup and all three seats have a continuous return path
 test('cafe GLBs retain lightmap UV1 on every baked part', () => {
   const names = ['exterior', 'interior']
   for (const name of names) {
-    const file = readFileSync('shops/lionheart/' + name + '.glb')
+    const file = readFileSync('assets/shops/beaverton/lionheart/' + name + '.glb')
     const gltf = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)))
     assert.ok(gltf.meshes.some((m) => m.name.endsWith('_glass')))
     assert.ok(gltf.buffers.every((b) => !b.uri))
@@ -68,7 +68,7 @@ test('cafe GLBs retain lightmap UV1 on every baked part', () => {
       for (const m of receivers) assert.ok(m.primitives.every((p) => 'TEXCOORD_1' in p.attributes))
     }
   }
-  const atlas = readFileSync('shops/lionheart/lightmaps/daylight.png')
+  const atlas = readFileSync('assets/shops/beaverton/lionheart/lightmaps/daylight.png')
   assert.equal(atlas.readUInt32BE(16), 1536)
 })
 
@@ -97,7 +97,7 @@ test('Watson snapshot uses the correct location, base USD prices and item IDs', 
   assert.equal(new Set(items.map((p) => p.id)).size, items.length)
   for (const p of items) {
     assert.ok(Number.isSafeInteger(p.priceCents))
-    const card = readFileSync('shops/lionheart/cards/' + p.id + '.webp')
+    const card = readFileSync('assets/shops/beaverton/lionheart/cards/' + p.id + '.webp')
     assert.equal(card.toString('ascii', 8, 12), 'WEBP')
   }
   assert.equal(drinks.filter((d) => d.iced).length, 2)
@@ -138,7 +138,7 @@ test('one coffee plus zero or one treat, no client-supplied prices and one cance
 })
 
 test('food is indexed coloured geometry, each plate fits beside its cup, guests keep seats clear', () => {
-  const buf = readFileSync('shops/lionheart/bakery.glb')
+  const buf = readFileSync('assets/shops/beaverton/lionheart/bakery.glb')
   const gltf = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)))
   assert.deepEqual(gltf.meshes.map((m) => m.name).sort(), pastries.map((p) => p.id).sort())
   assert.ok(gltf.buffers.every((b) => !b.uri))
