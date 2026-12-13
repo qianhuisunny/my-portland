@@ -44,3 +44,30 @@ test('rail stations, signs and parking geometry survive regeneration', () => {
     assert.ok(mesh.geometry.boundingBox.min.toArray().every(Number.isFinite))
   }
 })
+
+import { views, inSample } from '../web/watson/area.js'
+import layout from '../world/watson/facades.json' with { type: 'json' }
+import { readFileSync } from 'node:fs'
+
+test('Watson sample cameras are clear of props and restricted to the intended block', () => {
+  for (const [x, z] of views) {
+    assert.ok(inSample({ x, z }))
+    assert.ok(!terrain.blocked(x, z))
+    assert.ok(!layout.trees.some(([a, b]) => Math.hypot(x - a, z - b) < 0.48))
+  }
+  for (const [x, z] of [stops.max, stops.plaza]) assert.ok(!inSample({ x, z }))
+  assert.equal(inSample(null), false)
+})
+
+test('Watson bake and generated shop geometry have valid dimensions', () => {
+  const png = readFileSync('world/watson/light.png')
+  assert.equal(png.toString('ascii', 1, 4), 'PNG')
+  assert.equal(png.readUInt32BE(16), 512)
+  assert.equal(png.readUInt32BE(20), 512)
+  assert.ok(layout.windows.length && layout.boxes.length && layout.lamps.length)
+  for (const part of layout.boxes) {
+    assert.ok(part.slice(0, 7).every(Number.isFinite))
+    assert.ok(part.slice(3, 6).every((n) => n > 0))
+    assert.match(part[7], /^#[0-9a-f]{6}$/i)
+  }
+})

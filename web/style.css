@@ -41,3 +41,27 @@ footer{left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap}aside{
  #tour #stops{bottom:36px;left:auto;right:12px;transform:none;flex-direction:column}
  #stops button{padding:9px;font-size:11px}
 }
+#see-watson{pointer-events:auto;display:block;margin:10px 0 0;background:#f5e9db;color:#853f29;padding:8px 10px;border-radius:9px;font-size:12px}
+#see-watson:hover{background:#8d4026;color:#fff}
+#tour #sample{position:absolute;top:17px;left:50%;transform:translateX(-50%);padding:4px;white-space:nowrap}
+#sample button{font-size:12px;padding:10px;border-radius:10px}
+#sample button[aria-pressed=true]{background:#9f4628;color:#fff}
+#sample #viewpoint{color:#285457}
+@media(max-width:700px),(pointer:coarse){
+ #tour #sample{top:70px;left:16px;transform:none}
+ #sample button{padding:8px;font-size:11px}
+ #see-watson{font-size:10px;padding:6px;margin-top:5px}
+}
+#tour:has(#sample:not([hidden])) #help{display:none}
+#tour:has(#sample:not([hidden])) #stops{bottom:26px}
+#tour:has(#sample:not([hidden])) #info{display:none}
+#tour #clean{font-size:17px;padding:5px 8px;vertical-align:middle;line-height:18px}
+#tour:has(#sample:not([hidden])) #mini{width:96px}
+.clean #tour>:not(#sample),.clean #sample button:not(#clean){display:none}
+.clean #tour #sample{left:12px;top:12px;transform:none;background:#fff9;box-shadow:none;opacity:.6}
+.clean #tour #sample:hover{opacity:1}
+@media(max-width:700px),(pointer:coarse){
+ #tour:has(#sample:not([hidden])) #mini{width:60px}
+ #tour:has(#sample:not([hidden])) #stops{bottom:28px}
+ #tour #clean{padding:4px 6px}
+}

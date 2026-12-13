@@ -27,6 +27,7 @@ function batch(scene, castShadow = false) {
       geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
       geo.computeVertexNormals()
       const mesh = new T.Mesh(geo, material)
+      mesh.userData.layer = castShadow ? 'walls' : 'ground'
       mesh.castShadow = castShadow
       mesh.receiveShadow = true
       scene.add(mesh)

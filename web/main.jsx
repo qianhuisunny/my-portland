@@ -21,13 +21,14 @@ function init(){
  document.querySelector('main').prepend(ren.domElement)
  ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setClearColor(0xe5e2d9)
  ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap
- scene.add(new T.HemisphereLight(0xf5faff,0xfff4e9,1.94))
+ const hemi=new T.HemisphereLight(0xf5faff,0xfff4e9,1.94)
+ scene.add(hemi)
  const sun=new T.DirectionalLight(0xfff7e8,1.67)
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
  scene.add(sun,sun.target)
  const terrain=city(scene)
  ren.shadowMap.autoUpdate=false
- function sunlight(x,z,extent){
+ function sunlight(x,z,extent,styled=false){
   const camera=sun.shadow.camera
   if(camera.right===extent&&Math.hypot(sun.target.position.x-x,sun.target.position.z-z)<extent*.24)return
   Object.assign(camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:2,far:extent*5})
@@ -35,7 +36,8 @@ function init(){
   sun.shadow.normalBias=extent*.00055
   sun.shadow.bias=-.00023
   sun.target.position.set(x,0,z)
-  sun.position.set(-1.12,1.76,.84).multiplyScalar(extent).add(sun.target.position)
+  if(styled)sun.position.set(-.65,.52,1).multiplyScalar(extent*1.8).add(sun.target.position)
+  else sun.position.set(-1.12,1.76,.84).multiplyScalar(extent).add(sun.target.position)
   ren.shadowMap.needsUpdate=true
  }
  if(import.meta.env.DEV && location.search.includes('profile')){
@@ -46,6 +48,7 @@ function init(){
   let first=0,last=0,start=0,count=0
   ren.render=(...args)=>{
    render(...args)
+   if(ren.getRenderTarget())return
    const now=performance.now()
    if(!first)first=now
    if(now-last>240){start=now;count=0}
@@ -82,7 +85,7 @@ function init(){
  window.onkeydown=e=>keys.add(e.key.toLowerCase())
  window.onkeyup=e=>keys.delete(e.key.toLowerCase())
  window.onblur=()=>keys.clear()
- const walking=walker(scene,ren,ctl,keys,terrain,sunlight,(x,z)=>{
+ const walking=walker(scene,ren,ctl,keys,terrain,sunlight,sun,hemi,(x,z)=>{
   jump([x,z,225],true);dirty=true
  })
  let last=performance.now()
@@ -107,11 +110,12 @@ function init(){
   dirty=false
   sunlight(ctl.target.x,ctl.target.z,Math.ceil(860/cam.zoom))
   ren.render(scene,cam)
+  const legend=document.querySelector('header').getBoundingClientRect()
   const used=[]
   labels.forEach((el,i)=>{
    const [,x,z,h]=places[i],p=new T.Vector3(x,h,z).project(cam)
    const a=(p.x+1)*innerWidth/2,b=(1-p.y)*innerHeight/2,r=el.offsetWidth/2
-   const hide=a<r||a>innerWidth-r||b<65||b>innerHeight-70||used.some(([u,v,w])=>Math.abs(a-u)<r+w+6&&Math.abs(b-v)<52)
+   const hide=(a-r<legend.right+4&&b-49<legend.bottom)||a<r||a>innerWidth-r||b<65||b>innerHeight-70||used.some(([u,v,w])=>Math.abs(a-u)<r+w+6&&Math.abs(b-v)<52)
    el.style.visibility=hide?'hidden':'visible'
    if(!hide){used.push([a,b,r]);el.style.left=a+'px';el.style.top=b+'px'}
   })
@@ -144,10 +148,17 @@ function App(){
  return <main>
  {Object.keys(roads).map(n=><span className="street" key={n}>{n}</span>)}
  {places.map(([name,x,z],i)=><button className="pin" key={name} onClick={()=>{set(x>400?1:0);jump([x,z,160])}}>{name}</button>)}
- <header><small>PORTLAND RETRO</small><h1>Beaverton</h1></header>
+ <header><small>PORTLAND RETRO</small><h1>Beaverton</h1>
+ <button id="see-watson">Watson × 1st · 光照样板 ↗</button></header>
  <section><button title="正北俯视" onClick={()=>north()}><span id="needle">▲</span>N</button>
  <button aria-label="放大" onClick={()=>zoom(1.4)}>+</button><button aria-label="缩小" onClick={()=>zoom(1/1.4)}>−</button></section>
  <div id="tour"><button id="back">← 返回地图</button><div id="info"><strong id="where"/><div id="meters"/></div><canvas id="mini" width="300" height="300"/><div id="pad"/>
+ <div id="sample" hidden>
+ <button data-look="gold">雨后暖光</button>
+ <button data-look="white">白模</button>
+ <button id="viewpoint" title="切换样板机位">换视角 ↻</button>
+ <button id="clean" aria-label="收起界面" title="收起界面 (H)">⛶</button>
+ </div>
  <div id="stops" aria-label="步行起点">
   <button data-place="watson">Watson × 1st</button>
   <button data-place="plaza">Canyon Place</button>

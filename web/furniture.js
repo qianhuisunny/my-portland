@@ -87,8 +87,9 @@ export function streetFurniture(scene, terrain, trees, detail, signs = signAtlas
   const material = new T.MeshLambertMaterial({ flatShading: true })
   const bins = new Map()
   function shape(type, color, x, y, z, w, h, d, angle = 0) {
-    const key = type + ':' + Math.floor(x / 250) + ':' + Math.floor(z / 250)
-    if (!bins.has(key)) bins.set(key, { type, items: [] })
+    const sampleTree = type==='leaf' && y===3.35 && Math.hypot(x-68,z+46)<55
+    const key = (sampleTree?'sample:':'') + type + ':' + Math.floor(x / 250) + ':' + Math.floor(z / 250)
+    if (!bins.has(key)) bins.set(key, { type, sampleTree, items: [] })
     const matrix = new T.Matrix4().makeRotationY(-angle)
     matrix.scale(new T.Vector3(w, h, d)).setPosition(x, y, z)
     bins.get(key).items.push([matrix, color])
@@ -187,12 +188,13 @@ export function streetFurniture(scene, terrain, trees, detail, signs = signAtlas
     signs.add(name, x, 3.16, z, a, 5.6, 0.65, 'station')
   }
   signs.finish()
-  for (const { type, items } of bins.values()) {
+  for (const { type, sampleTree, items } of bins.values()) {
     const mesh = new T.InstancedMesh(geometry[type], material, items.length)
     items.forEach(([matrix, c], i) => {
       mesh.setMatrixAt(i, matrix)
       mesh.setColorAt(i, new T.Color(c))
     })
+    mesh.userData.planterTree=sampleTree
     mesh.castShadow = mesh.receiveShadow = true
     scene.add(mesh)
   }
