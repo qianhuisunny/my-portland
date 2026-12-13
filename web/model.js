@@ -1,3 +1,6 @@
+import { rise, drape } from './city/grade.js'
+import { blocks, marketSpace } from './city/blocks.js'
+import district from '../world/city/district.json' with { type: 'json' }
 import * as T from 'three'
 import data from '../world/map.json' with { type: 'json' }
 import details from '../world/detail.json' with { type: 'json' }
@@ -9,22 +12,42 @@ function batch(scene, castShadow = false) {
   const tiles = new Map(),
     palette = new Map()
   const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  let building
   function face(c, ...pts) {
+    if (!castShadow) return drape(pts, (...tri) => push(c, tri))
+    push(c, pts)
+  }
+  function push(c, pts) {
     if (!palette.has(c)) palette.set(c, new T.Color(c).toArray())
     const color = palette.get(c)
     const key = Math.floor(pts[0][0] / 150) * 1000 + Math.floor(pts[0][2] / 150)
-    if (!tiles.has(key)) tiles.set(key, { pos: [], rgb: [] })
-    const { pos, rgb } = tiles.get(key)
+    if (!tiles.has(key)) tiles.set(key, { pos: [], rgb: [], finish: [] })
+    const { pos, rgb, finish } = tiles.get(key)
     for (const i of pts.length === 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]) {
-      pos.push(...pts[i])
+      const [x, y, z] = pts[i]
+      const offset = rise(x, z)
+      if (building) {
+        const { base, type, color } = building
+        if (!palette.has(color)) palette.set(color, new T.Color(color).toArray())
+        // Only the plinth follows the grade. The roofline remains level.
+        pos.push(x, y < 0.4 ? offset + y - 0.025 : y + base, z)
+        finish.push(
+          ...palette.get(color),
+          type === 'brick' ? 1 : type === 'wood' ? 2 : type === 'urban' ? 3 : 4,
+        )
+      } else {
+        pos.push(x, y + offset, z)
+        finish.push(y)
+      }
       rgb.push(...color)
     }
   }
   function finish() {
-    for (const { pos, rgb } of tiles.values()) {
+    for (const { pos, rgb, finish } of tiles.values()) {
       const geo = new T.BufferGeometry()
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
       geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+      geo.setAttribute('finish', new T.Float32BufferAttribute(finish, castShadow ? 4 : 1))
       geo.computeVertexNormals()
       const mesh = new T.Mesh(geo, material)
       mesh.userData.layer = castShadow ? 'walls' : 'ground'
@@ -34,7 +57,13 @@ function batch(scene, castShadow = false) {
     }
     tiles.clear()
   }
-  return { face, finish }
+  return {
+    face,
+    finish,
+    select(b) {
+      building = b
+    },
+  }
 }
 
 export function city(scene, atlas) {
@@ -83,13 +112,18 @@ export function city(scene, atlas) {
       if (l > 0.001) fn(x, z, a / l, b / l, l)
     }
   }
-  face(0xdcdcd0, [-4000, 0, -4000], [-4000, 0, 4000], [4000, 0, 4000], [4000, 0, -4000])
+  face(0xdcdcd0, [-1250, 0, -1450], [-1250, 0, 900], [1450, 0, 900], [1450, 0, -1450])
+  let bi = 0
   for (const [k, h, p] of data) {
     if (k === 'tree') {
       trees.push(p[0])
       terrain.post(...p[0], 0.23)
     }
-    if (k === 'block') surface([p], h, 0xfffdf7, 0xeeeae2, false)
+    if (k === 'block') {
+      const b = blocks[bi++]
+      buildings.select(b)
+      surface([p], b.h, 0xfffdf7, 0xeeeae2, false)
+    }
     if (k === 'lot') surface([p], 0.018, 0x929a9e)
     if (k === 'green') surface([p], 0.024, 0xb0c9a0)
     if (k === 'water') surface([p], 0.026, 0x8ebed1)
@@ -103,7 +137,15 @@ export function city(scene, atlas) {
         }
       })
   }
+  for (const line of district.creek)
+    along(line, (x, z, u, v, l) => strip(x - u, z - v, u, v, l + 2, 5.2, 0.031, 0x558894))
+  surface([district.cartel], 0.017, 0x878279)
+  surface([district.fountain], 0.039, 0xa0a7a5)
   for (const rings of details.pavement) surface(rings, ROAD, 0x737d84)
+  for (const rings of district.plazas) surface(rings, WALK, 0xc8c4bb, 0x99948d)
+  for (const [x, z] of district.bays) {
+    for (const side of [-1, 1]) strip(x - 2.5, z + side * 1.37, 1, 0, 5, 0.089, 0.032, 0xf8f6e9)
+  }
   for (const rings of details.walk) surface(rings, WALK, 0xdddcd3, 0x9a9b96)
   for (const rings of details.island) surface(rings, WALK, 0x88ac79, 0xc3c2b8)
   for (const [x, z, u, v] of details.ramp) {
@@ -148,6 +190,7 @@ export function city(scene, atlas) {
       } else strip(x, z, u, v, l, 0.14, ROAD + 0.006, 0xfafaf4)
     })
   for (const [x, z, u, v, s] of details.stall) {
+    if (marketSpace(x, z)) continue
     for (const d of [0, 2.7]) strip(x + u * d, z + v * d, -s * v, s * u, 5.2, 0.095, 0.032, 0xf8f6e9)
     strip(x - 5.2 * s * v, z + 5.2 * s * u, u, v, 2.7, 0.08, 0.032, 0xf8f6e9)
   }

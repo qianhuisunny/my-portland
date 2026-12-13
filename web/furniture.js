@@ -1,3 +1,4 @@
+import { rise } from './city/grade.js'
 import * as T from 'three'
 
 // One atlas for both sides of every real street name, stop sign and station board.
@@ -62,7 +63,11 @@ function signAtlas(scene) {
         [1, 1],
         [0, 1],
       ]) {
-        positions.push(x + u * (s - 0.5) * w - v * 0.04, y + (t - 0.5) * h, z + v * (s - 0.5) * w + u * 0.04)
+        positions.push(
+          x + u * (s - 0.5) * w - v * 0.04,
+          rise(x, z) + y + (t - 0.5) * h,
+          z + v * (s - 0.5) * w + u * 0.04,
+        )
         uv.push(((i % 4) + 0.005 + s * 0.99) / 4, 1 - (Math.floor(i / 4) + 0.015 + (1 - t) * 0.97) / 32)
       }
     }
@@ -87,11 +92,11 @@ export function streetFurniture(scene, terrain, trees, detail, signs = signAtlas
   const material = new T.MeshLambertMaterial({ flatShading: true })
   const bins = new Map()
   function shape(type, color, x, y, z, w, h, d, angle = 0) {
-    const sampleTree = type==='leaf' && y===3.35 && Math.hypot(x-68,z+46)<55
-    const key = (sampleTree?'sample:':'') + type + ':' + Math.floor(x / 250) + ':' + Math.floor(z / 250)
+    const sampleTree = (type === 'leaf' && y >= 3) || (type === 'rod' && color === 0x7f6851)
+    const key = (sampleTree ? 'sample:' : '') + type + ':' + Math.floor(x / 250) + ':' + Math.floor(z / 250)
     if (!bins.has(key)) bins.set(key, { type, sampleTree, items: [] })
     const matrix = new T.Matrix4().makeRotationY(-angle)
-    matrix.scale(new T.Vector3(w, h, d)).setPosition(x, y, z)
+    matrix.scale(new T.Vector3(w, h, d)).setPosition(x, y + rise(x, z), z)
     bins.get(key).items.push([matrix, color])
   }
   const iron = 0x344549,
@@ -194,7 +199,7 @@ export function streetFurniture(scene, terrain, trees, detail, signs = signAtlas
       mesh.setMatrixAt(i, matrix)
       mesh.setColorAt(i, new T.Color(c))
     })
-    mesh.userData.planterTree=sampleTree
+    mesh.userData.planterTree = sampleTree
     mesh.castShadow = mesh.receiveShadow = true
     scene.add(mesh)
   }

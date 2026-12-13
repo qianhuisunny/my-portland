@@ -1,3 +1,4 @@
+import { rise } from '../city/grade.js'
 import * as T from 'three'
 import layout from '../../world/watson/facades.json'
 
@@ -57,8 +58,8 @@ export function autumn(group, random, terrain) {
   const hues = [0.092, 0.047, 0.112, 0.075, 0.028, 0.105]
   layout.trees.forEach(([x, z, h], i) => {
     const hue = hues[i % hues.length]
-    const base = new T.Vector3(x, 0.12, z)
-    const fork = new T.Vector3(x + 0.14, h * 0.47, z - 0.07)
+    const base = new T.Vector3(x, rise(x, z) + 0.12, z)
+    const fork = new T.Vector3(x + 0.14, rise(x, z) + h * 0.47, z - 0.07)
     beam(branches, base, fork, h * 0.023, 0x50392d)
     for (let j = 0; j < 13; j++) {
       const a = j * 2.4 + i,
@@ -67,7 +68,7 @@ export function autumn(group, random, terrain) {
       const reach = (1 - b * 0.62) * h * (0.16 + 0.14 * random())
       const end = new T.Vector3(
         fork.x + Math.cos(a) * reach,
-        h * (0.54 + b * 0.39),
+        rise(x, z) + h * (0.54 + b * 0.39),
         fork.z + Math.sin(a) * reach,
       )
       const knee = origin.clone().lerp(end, 0.49)
@@ -94,13 +95,8 @@ export function autumn(group, random, terrain) {
         X = x + r * Math.cos(a),
         Z = z + r * Math.sin(a)
       const size = 0.065 + random() * 0.111
-      const y = terrain.height(X, Z) + 0.012
-      const color = new T.Color().setHSL(
-        hue + random() * 0.04,
-        0.77,
-        0.28 + 0.27 * random(),
-        T.SRGBColorSpace,
-      )
+      const y = rise(X, Z) + terrain.height(X, Z) + 0.012
+      const color = new T.Color().setHSL(hue + random() * 0.04, 0.77, 0.28 + 0.27 * random(), T.SRGBColorSpace)
       fall.push([
         new T.Matrix4()
           .makeRotationFromEuler(new T.Euler(-Math.PI / 2, 0, a))
@@ -110,12 +106,7 @@ export function autumn(group, random, terrain) {
       ])
     }
   })
-  batch(
-    group,
-    new T.CylinderGeometry(0.52, 1, 1, 7),
-    new T.MeshStandardMaterial({ roughness: 0.93 }),
-    branches,
-  )
+  batch(group, new T.CylinderGeometry(0.52, 1, 1, 7), new T.MeshStandardMaterial({ roughness: 0.93 }), branches)
   batch(
     group,
     new T.PlaneGeometry(),
@@ -157,7 +148,7 @@ export function lighting(group) {
     sprite.scale.setScalar(radius * 8)
     group.add(sprite)
   }
-  for (const [x, z] of layout.lamps) bulb(new T.Vector3(x, 5.58, z), 0.234)
+  for (const [x, z] of layout.lamps) bulb(new T.Vector3(x, rise(x, z) + 5.58, z), 0.234)
   // Low catenaries along the pedestrian block, clear of the traffic lanes.
   for (let j = 0; j < 4; j++) {
     let prev
@@ -165,9 +156,9 @@ export function lighting(group) {
       const t = i / 18,
         x = 75 + j * 10 + t * 5,
         z = -46 + (x - 64) * 0.149 + 14 * (j % 2 ? 0.5 - t : t - 0.5)
-      const pt = new T.Vector3(x, 4.17 - 3.95 * t * (1 - t), z)
+      const pt = new T.Vector3(x, rise(x, z) + 5.04 - 2.95 * t * (1 - t), z)
       if (prev) beam(wires, prev, pt, 0.018, 0x29251f)
-      if (i === 0 || i === 18) beam(wires, new T.Vector3(x, 0, z), pt, 0.05, 0x34453d)
+      if (i === 0 || i === 18) beam(wires, new T.Vector3(x, rise(x, z), z), pt, 0.05, 0x34453d)
       if (i % 2 === 1) bulb(pt.clone().add(new T.Vector3(0, -0.064, 0)), 0.081)
       prev = pt
     }

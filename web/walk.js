@@ -1,168 +1,385 @@
-import {setupSample} from './watson/sample.js'
-import {views} from './watson/area.js'
-import {stops, WALK} from './terrain.js'
+import { guidedWalk, paintTrail, walkTitle } from './city/guide.js'
+import { places, destination, nearestPlace, notes } from './city/destinations.js'
+import { rise } from './city/grade.js'
+import { setupSample } from './watson/sample.js'
+import { views } from './watson/area.js'
+import { stops, WALK } from './terrain.js'
 import * as T from 'three'
 import data from '../world/map.json'
 import roads from '../world/roads.json'
 
-function nearest(x,z,segments){
- let best=Infinity,result
- for(const [[a,b],[c,d]] of segments){
-  const u=c-a,v=d-b,t=T.MathUtils.clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1)
-  const X=a+t*u,Z=b+t*v,r=Math.hypot(X-x,Z-z)
-  if(r<best){best=r;result={x:X,z:Z,r,u,v}}
- }
- return result
-}
-const edges=p=>p.slice(1).map((b,i)=>[p[i],b])
-const lanes=data.filter(([k])=>k==='road'||k==='path').flatMap(([,w,p])=>edges(p))
-const blocks=data.filter(([k])=>k==='block').map(([,h,p])=>{
- const x=p.map(a=>a[0]),z=p.map(a=>a[1])
- return [Math.min(...x),Math.max(...x),Math.min(...z),Math.max(...z),edges(p)]
-})
-function clear(x,z){
- if(x< -780||x>1014||z< -998||z>443)return false
- for(const [l,r,t,b,e] of blocks){
-  if(x<l-.35||x>r+.35||z<t-.35||z>b+.35)continue
-  let inside=false
-  for(const [[a,c],[d,f]] of e)
-   if((c>z)!=(f>z)&&x<a+(z-c)*(d-a)/(f-c))inside=!inside
-  if(inside||nearest(x,z,e).r<.35)return false
- }
- return true
-}
-export function walker(scene,renderer,ctl,keys,terrain,sunlight,sun,hemi,reset){
- const el=renderer.domElement,main=el.parentElement,eye=new T.PerspectiveCamera(65,1,.14,400)
- const mini=document.querySelector('#mini').getContext('2d'),pos=eye.position
- let yaw,pitch,distance,drag,stick=[0,0],active=false,changed=false
- let view=0
- const sample=setupSample(scene,sun,hemi,terrain,()=>{changed=true})
- const sky=new T.Color(0xc6e0ee)
- const open=(x,z)=>clear(x,z)&&!terrain.blocked(x,z)&&!sample.blocked(x,z)
- function place(x,z,dx,dz){
-  if(!open(x,z))return false
-  pos.set(x,terrain.height(x,z)+1.65,z)
-  yaw=Math.atan2(-dx,-dz);pitch=-.09;distance=0
-  drag=null;stick=[0,0];keys.clear()
-  active=changed=true;ctl.enabled=false
-  sample.update(null)
-  main.classList.add('walking')
-  scene.background=sky;scene.fog=new T.Fog(sky,80,350)
-  return true
- }
- for(const button of document.querySelectorAll('#stops button')){
-  button.onclick=()=>place(...stops[button.dataset.place])
- }
- function showSample(i){
-  if(place(...views[i])){view=i;pitch=-.025}
- }
- document.querySelector('#see-watson').onclick=()=>{sample.select(true);showSample(0)}
- document.querySelector('#viewpoint').onclick=()=>showSample((view+1)%views.length)
- const fromHash=()=>{if(location.hash==='#watson'){sample.select(true);showSample(0)}}
- window.addEventListener('hashchange',fromHash)
- fromHash()
- const paths=data.filter(([k])=>k==='path').flatMap(([,w,p])=>edges(p))
+import { clear, edges, lanes, nearest } from './city/clearance.js'
+export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi, reset) {
+  const el = renderer.domElement,
+    main = el.parentElement,
+    eye = new T.PerspectiveCamera(65, 1, 0.14, 400)
+  const mini = document.querySelector('#mini').getContext('2d'),
+    pos = eye.position
+  let yaw,
+    pitch,
+    distance,
+    drag,
+    stick = [0, 0],
+    active = false,
+    changed = false
+  let view = 0
+  const menu = document.querySelector('#stops'),
+    chooser = document.querySelector('#choose')
+  const visited = new Set()
+  try {
+    for (const key of JSON.parse(localStorage.getItem('beaverton.visited') || '[]'))
+      if (destination[key]) visited.add(key)
+  } catch {}
+  function menuOpen(on) {
+    menu.hidden = !on
+    if (on) menu.querySelector('p').textContent = walkTitle
+    chooser.setAttribute('aria-expanded', String(on))
+  }
+  chooser.onclick = () => menuOpen(menu.hidden)
+  function progress() {
+    document.querySelector('#progress').textContent = visited.size + ' / ' + places.length
+    for (const b of menu.children) b.classList.toggle('visited', visited.has(b.dataset.place))
+  }
+  progress()
+  const sample = setupSample(scene, sun, hemi, terrain, () => {
+    changed = true
+  })
+  const sky = new T.Color(0xc6e0ee)
+  const open = (x, z) => clear(x, z) && !terrain.blocked(x, z) && !sample.blocked(x, z)
+  const canStep = (x, z) => open(x, z) && !sample.trainAt(x, z)
+  const auto = guidedWalk(pos, open, (x, z) => sample.trainAt(x, z))
+  const autoButton = document.querySelector('#auto')
+  let remain = 0
+  function syncWalk() {
+    autoButton.textContent = auto.active ? '暂停漫步' : '沿线漫步'
+    autoButton.setAttribute('aria-pressed', String(auto.active))
+    changed = true
+  }
+  autoButton.onclick = () => {
+    if (auto.active) auto.stop()
+    else if (!auto.start()) {
+      menuOpen(true)
+      menu.querySelector('p').textContent = '距离路线较远，请先选择一个起点'
+      return
+    } else {
+      menuOpen(false)
+      pitch = -0.037
+    }
+    syncWalk()
+  }
+  const info = document.querySelector('#info')
+  const story = document.querySelector('#story')
+  const paused = () => postcard.open || story.open
+  info.onclick = () => {
+    if (!active || paused() || info.disabled) return
+    const { place } = nearestPlace(pos.x, pos.z)
+    menuOpen(false)
+    keys.clear()
+    story.querySelector('h2').textContent = place[1]
+    story.querySelector('p').textContent = notes[place[0]]
+    story.showModal()
+  }
+  const photo = document.querySelector('#photo')
+  const postcard = document.querySelector('#postcard')
+  document.querySelector('#dismiss').onclick = () => postcard.close()
+  photo.onclick = () => {
+    if (!active || paused()) return
+    if (changed) {
+      requestAnimationFrame(() => photo.click())
+      return
+    }
+    keys.clear()
+    renderer.render(scene, eye)
+    const a = document.querySelector('#save')
+    a.download = 'Beaverton-' + nearestPlace(pos.x, pos.z).place[0] + '.jpg'
+    postcard.querySelector('img').src = a.href = el.toDataURL('image/jpeg', 0.95)
+    postcard.showModal()
+  }
+  window.addEventListener('keydown', (e) => {
+    if (active && !e.repeat && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'p') photo.click()
+  })
+  function place(x, z, dx, dz) {
+    if (!canStep(x, z)) return false
+    if (story.open) story.close()
+    if (postcard.open) postcard.close()
+    menuOpen(false)
+    auto.stop()
+    syncWalk()
+    pos.set(x, rise(x, z) + terrain.height(x, z) + 1.65, z)
+    yaw = Math.atan2(-dx, -dz)
+    pitch = -0.09
+    distance = 0
+    drag = null
+    stick = [0, 0]
+    keys.clear()
+    active = changed = true
+    ctl.enabled = false
+    sample.update(null)
+    main.classList.add('walking')
+    scene.background = sky
+    scene.fog = new T.Fog(sky, 80, 350)
+    return true
+  }
+  for (const button of document.querySelectorAll('#stops button')) {
+    button.onclick = () => land(button.dataset.place)
+  }
+  function showSample(i) {
+    if (place(...views[i])) {
+      view = i
+      pitch = -0.025
+    }
+  }
+  function land(key) {
+    const [x, z, u, v] = destination[key]
+    if (!place(x, z, u, v)) {
+      for (let r = 0.5; r <= 8; r += 0.5)
+        for (let i = 0; i < 12; i++)
+          if (place(x + r * Math.cos(i * 0.524), z + r * Math.sin(i * 0.524), u, v)) return
+      return
+    }
+    pitch = -0.035
+    view = 0
+  }
+  document.querySelector('#see-watson').onclick = () => land('watson')
+  document.querySelector('#viewpoint').onclick = () => {
+    auto.stop()
+    syncWalk()
+    if (Math.hypot(pos.x - 68, pos.z + 46) < 39) showSample((view + 1) % views.length)
+    else {
+      yaw -= Math.PI / 2
+      pitch = -0.04
+      changed = true
+    }
+  }
+  const fromHash = () => {
+    const key = location.hash.slice(1)
+    if (Object.hasOwn(destination, key)) land(key)
+  }
+  window.addEventListener('hashchange', fromHash)
+  fromHash()
+  const paths = data.filter(([k]) => k === 'path').flatMap(([, w, p]) => edges(p))
 
- function start(x,z){
-  const way=nearest(x,z,paths)
-  if(terrain.height(x,z)>=WALK && place(x,z,way.u,way.v))return
-  if(way.r<8&&place(way.x,way.z,way.u,way.v))return
-  const p=nearest(x,z,lanes)
-  const l=Math.hypot(p.u,p.v)||1
-  // Prefer an adjacent sidewalk to the traffic lane for unmapped footpaths.
-  for(const offset of [4,-4,5,-5,6,-6,7,-7,8,-8,9,-9]){
-   const X=p.x+offset*p.v/l,Z=p.z-offset*p.u/l
-   if(Math.abs(terrain.height(X,Z)-WALK)<.001&&place(X,Z,p.u,p.v))return
+  function start(x, z) {
+    const way = nearest(x, z, paths)
+    if (terrain.height(x, z) >= WALK && place(x, z, way.u, way.v)) return
+    if (way.r < 8 && place(way.x, way.z, way.u, way.v)) return
+    const p = nearest(x, z, lanes)
+    const l = Math.hypot(p.u, p.v) || 1
+    // Prefer an adjacent sidewalk to the traffic lane for unmapped footpaths.
+    for (const offset of [4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9]) {
+      const X = p.x + (offset * p.v) / l,
+        Z = p.z - (offset * p.u) / l
+      if (Math.abs(terrain.height(X, Z) - WALK) < 0.001 && place(X, Z, p.u, p.v)) return
+    }
+    for (const offset of [0, 1, -1, 2, -2, 4, -4]) {
+      if (place(p.x + (offset * p.v) / l, p.z - (offset * p.u) / l, p.u, p.v)) return
+    }
+    place(...stops.watson)
   }
-  for(const offset of [0,1,-1,2,-2,4,-4]){
-   if(place(p.x+offset*p.v/l,p.z-offset*p.u/l,p.u,p.v))return
+  function stop() {
+    if (!active) return
+    active = false
+    ctl.enabled = true
+    keys.clear()
+    drag = null
+    stick = [0, 0]
+    sample.update(null)
+    scene.background = scene.fog = null
+    main.classList.remove('walking')
+    reset(pos.x, pos.z)
   }
-  place(...stops.watson)
- }
- function stop(){
-  if(!active)return
-  active=false;ctl.enabled=true;keys.clear();drag=null;stick=[0,0]
-  sample.update(null)
-  scene.background=scene.fog=null;main.classList.remove('walking')
-  reset(pos.x,pos.z)
- }
- document.querySelector('#walk').onclick=()=>{
-  const {x,z}=ctl.target
-  if(Math.hypot(x-66,z+33)<6)place(...stops.watson)
-  else if(Math.hypot(x-615,z+529)<6)place(...stops.plaza)
-  else start(x,z)
- }
- document.querySelector('#back').onclick=stop
- window.addEventListener('keydown',e=>{if(e.key==='Escape')stop();if(active&&!e.repeat&&e.key.toLowerCase()==='b')sample.toggle()})
- el.ondblclick=e=>{
-  if(active)return
-  const ray=new T.Raycaster()
-  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},ctl.object)
-  const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
-  if(p)start(p.x,p.z)
- }
- el.onpointerdown=e=>{
-  if(active){drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)}
- }
- el.onpointermove=e=>{
-  if(!drag)return
-  yaw-=(e.clientX-drag[0])*.005
-  pitch=T.MathUtils.clamp(pitch-(e.clientY-drag[1])*.004,-1.4,1.4)
-  drag=[e.clientX,e.clientY];changed=true
- }
- el.onlostpointercapture=()=>drag=null
- const pad=document.querySelector('#pad')
- pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove(e)}
- pad.onpointermove=e=>{
-  if(!pad.hasPointerCapture(e.pointerId))return
-  const b=pad.getBoundingClientRect()
-  stick=[(e.clientX-b.left-45)/30,(e.clientY-b.top-45)/30]
-  if(Math.hypot(...stick)<.18)stick=[0,0]
- }
- pad.onlostpointercapture=()=>stick=[0,0]
- const nearby=data.filter(([k])=>['block','road','green','rail'].includes(k))
- function hud(){
-  const {x,z}=pos
-  const [name,r]=Object.entries(roads).map(([n,s])=>[n,nearest(x,z,s).r]).sort((a,b)=>a[1]-b[1])[0]
-  document.querySelector('#where').textContent=Math.hypot(x+8,z+496)<34?'Beaverton Central':r<19?name:x>475&&z< -370&&x<730&&z> -710?'Canyon Place':'Beaverton'
-  document.querySelector('#meters').textContent='视高 1.65 m · 已走 '+distance.toFixed(1)+' m'
-  mini.setTransform(2,0,0,2,150-x*2,150-z*2)
-  mini.fillStyle='#e7e5dc';mini.fillRect(x-76,z-76,152,152)
-  for(const [k,w,p] of nearby){
-   if(!p.some(([a,b])=>Math.abs(x-a)<160&&Math.abs(z-b)<160))continue
-   mini.beginPath();for(const a of p)mini.lineTo(...a)
-   if(k==='rail'||k==='road'){mini.strokeStyle=k==='rail'?'#5e6465':'#a9b6b8';mini.lineWidth=w;mini.stroke()}
-   else{mini.fillStyle=k==='block'?'white':'#a8c6a2';mini.fill()}
+  document.querySelector('#walk').onclick = () => {
+    const { x, z } = ctl.target
+    if (Math.hypot(x - 66, z + 33) < 6) place(...stops.watson)
+    else if (Math.hypot(x - 615, z + 529) < 6) place(...stops.plaza)
+    else start(x, z)
   }
-  mini.setTransform(2,0,0,2,150,150);mini.rotate(-yaw)
-  mini.fillStyle='#e45221';mini.beginPath();mini.moveTo(0,-11);mini.lineTo(8,8);mini.lineTo(0,5);mini.lineTo(-8,8);mini.fill()
- }
- window.addEventListener('blur',()=>{drag=null;stick=[0,0]})
- window.addEventListener('resize',()=>changed=true)
- return dt=>{
-  if(!active)return false
-  const k=n=>Number(keys.has(n))
-  yaw+=dt*1.7*(k('arrowleft')-k('arrowright'))
-  const v=new T.Vector3(k('d')-k('a')+stick[0],0,k('s')-k('w')+k('arrowdown')-k('arrowup')+stick[1])
-  if(v.lengthSq()||keys.size){
-   v.clampLength(0,1).applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar(dt*(k('shift')?4:1.45))
-   const x=pos.x,z=pos.z
-   if(open(x+v.x,z))pos.x+=v.x
-   if(open(pos.x,z+v.z))pos.z+=v.z
-   distance+=Math.hypot(pos.x-x,pos.z-z);changed=true
+  document.querySelector('#back').onclick = stop
+  window.addEventListener('keydown', (e) => {
+    if (paused() || e.metaKey || e.ctrlKey || e.altKey) return
+    if (active && !e.repeat && e.key.toLowerCase() === 'e') info.click()
+    if (e.key === 'Escape') menu.hidden ? stop() : menuOpen(false)
+    if (active && !e.repeat && e.key.toLowerCase() === 'b') sample.toggle()
+  })
+  el.ondblclick = (e) => {
+    if (active) return
+    const ray = new T.Raycaster()
+    ray.setFromCamera({ x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 }, ctl.object)
+    const p = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3())
+    // Iterate the ray against the sloping terrain rather than placing the
+    // walker on the projection of a horizontal map at the origin.
+    if (!p) return
+    for (let i = 0; i < 4; i++) {
+      const y = rise(p.x, p.z) + terrain.height(p.x, p.z)
+      ray.ray.at((y - ray.ray.origin.y) / ray.ray.direction.y, p)
+    }
+    start(p.x, p.z)
   }
-  const targetY=terrain.height(pos.x,pos.z)+1.65
-  if(Math.abs(targetY-pos.y)>.001){
-   pos.y+=(targetY-pos.y)*(1-Math.exp(-dt*17))
-   changed=true
+  el.onpointerdown = (e) => {
+    if (active) {
+      menuOpen(false)
+      auto.stop()
+      syncWalk()
+      drag = [e.clientX, e.clientY]
+      el.setPointerCapture(e.pointerId)
+    }
   }
-  if(changed){
-   const styled=sample.update(pos)
-   sunlight(pos.x,pos.z,styled?54:105,styled)
-   eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix()
-   eye.rotation.set(pitch,yaw,0,'YXZ')
-   renderer.render(scene,eye);hud();changed=false
+  el.onpointermove = (e) => {
+    if (!drag) return
+    yaw -= (e.clientX - drag[0]) * 0.005
+    pitch = T.MathUtils.clamp(pitch - (e.clientY - drag[1]) * 0.004, -1.4, 1.4)
+    drag = [e.clientX, e.clientY]
+    changed = true
   }
-  return true
- }
+  el.onlostpointercapture = () => (drag = null)
+  const pad = document.querySelector('#pad')
+  pad.onpointerdown = (e) => {
+    pad.setPointerCapture(e.pointerId)
+    pad.onpointermove(e)
+  }
+  pad.onpointermove = (e) => {
+    if (!pad.hasPointerCapture(e.pointerId)) return
+    const b = pad.getBoundingClientRect()
+    stick = [(e.clientX - b.left - 45) / 30, (e.clientY - b.top - 45) / 30]
+    if (Math.hypot(...stick) < 0.18) stick = [0, 0]
+  }
+  pad.onlostpointercapture = () => (stick = [0, 0])
+  const nearby = data.filter(([k]) => ['block', 'road', 'green', 'rail'].includes(k))
+  function hud() {
+    const { x, z } = pos
+    const { place, dist } = nearestPlace(x, z)
+    if (dist < 24 && !visited.has(place[0])) {
+      visited.add(place[0])
+      try {
+        localStorage.setItem('beaverton.visited', JSON.stringify([...visited]))
+      } catch {}
+      progress()
+    }
+    const [name, r] = Object.entries(roads)
+      .map(([n, s]) => [n, nearest(x, z, s).r])
+      .sort((a, b) => a[1] - b[1])[0]
+    info.disabled = dist >= 34
+    document.querySelector('#where').textContent =
+      dist < 34
+        ? place[1]
+        : r < 19
+          ? name
+          : x > 475 && z < -370 && x < 730 && z > -710
+            ? 'Canyon Place'
+            : 'Beaverton'
+    document.querySelector('#meters').textContent =
+      '已走 ' + distance.toFixed(1) + ' m' + (auto.active ? ' · 余 ' + Math.round(remain) + ' m' : '')
+    mini.setTransform(2, 0, 0, 2, 150 - x * 2, 150 - z * 2)
+    mini.fillStyle = '#e7e5dc'
+    mini.fillRect(x - 76, z - 76, 152, 152)
+    for (const [k, w, p] of nearby) {
+      if (!p.some(([a, b]) => Math.abs(x - a) < 160 && Math.abs(z - b) < 160)) continue
+      mini.beginPath()
+      for (const a of p) mini.lineTo(...a)
+      if (k === 'rail' || k === 'road') {
+        mini.strokeStyle = k === 'rail' ? '#5e6465' : '#a9b6b8'
+        mini.lineWidth = w
+        mini.stroke()
+      } else {
+        mini.fillStyle = k === 'block' ? 'white' : '#a8c6a2'
+        mini.fill()
+      }
+    }
+    paintTrail(mini)
+    for (const [key, , [a, b]] of places) {
+      mini.fillStyle = visited.has(key) ? '#2b6862' : '#da8238'
+      mini.beginPath()
+      mini.arc(a, b, 3.7, 0, Math.PI * 2)
+      mini.fill()
+    }
+    mini.setTransform(2, 0, 0, 2, 150, 150)
+    mini.rotate(-yaw)
+    mini.fillStyle = '#e45221'
+    mini.beginPath()
+    mini.moveTo(0, -11)
+    mini.lineTo(8, 8)
+    mini.lineTo(0, 5)
+    mini.lineTo(-8, 8)
+    mini.fill()
+  }
+  window.addEventListener('blur', () => {
+    drag = null
+    stick = [0, 0]
+  })
+  window.addEventListener('resize', () => (changed = true))
+  return (dt) => {
+    if (!active) return false
+    if (paused()) {
+      keys.clear()
+      return true
+    }
+    const k = (n) => Number(keys.has(n))
+    yaw += dt * 1.7 * (k('arrowleft') - k('arrowright'))
+    const v = new T.Vector3(
+      k('d') - k('a') + stick[0],
+      0,
+      k('s') - k('w') + k('arrowdown') - k('arrowup') + stick[1],
+    )
+    if (auto.active && (v.lengthSq() || k('arrowleft') || k('arrowright'))) {
+      auto.stop()
+      syncWalk()
+    }
+    if (auto.active) {
+      const step = auto.move(dt * (k('shift') ? 4 : 2.25))
+      distance += step.traveled
+      if (auto.active) {
+        remain = step.remain
+        const delta = step.yaw - yaw
+        yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 5))
+      } else syncWalk()
+      changed = true
+    } else if (v.lengthSq() || keys.size) {
+      v.clampLength(0, 1)
+        .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
+        .multiplyScalar(dt * (k('shift') ? 4 : 1.45))
+      const x = pos.x,
+        z = pos.z
+      if (canStep(x + v.x, z)) pos.x += v.x
+      if (canStep(pos.x, z + v.z)) pos.z += v.z
+      distance += Math.hypot(pos.x - x, pos.z - z)
+      changed = true
+    }
+    const targetY = rise(pos.x, pos.z) + terrain.height(pos.x, pos.z) + 1.65
+    if (Math.abs(targetY - pos.y) > 0.001) {
+      pos.y += (targetY - pos.y) * (1 - Math.exp(-dt * 17))
+      changed = true
+    }
+    const animated = sample.animate(pos, dt)
+    if (changed || animated) {
+      const styled = sample.update(pos)
+      if (styled && (sample.blocked(pos.x, pos.z) || sample.trainAt(pos.x, pos.z))) {
+        // A map drop can predate texture loading or a change from whitebox.
+        for (let r = 0.35; r <= 9; r += 0.35) {
+          let found = false
+          for (let j = 0; j < 18; j++) {
+            const x = pos.x + r * Math.cos(j * 0.349),
+              z = pos.z + r * Math.sin(j * 0.349)
+            if (canStep(x, z)) {
+              pos.set(x, rise(x, z) + terrain.height(x, z) + 1.65, z)
+              found = true
+              break
+            }
+          }
+          if (found) break
+        }
+      }
+      sunlight(pos.x, pos.z, styled ? 54 : 105, styled)
+      eye.aspect = innerWidth / innerHeight
+      eye.updateProjectionMatrix()
+      eye.rotation.set(pitch, yaw, 0, 'YXZ')
+      if (sun.shadow.needsUpdate) {
+        renderer.shadowMap.needsUpdate = true
+        sun.shadow.needsUpdate = false
+      }
+      renderer.render(scene, eye)
+      if (changed) hud()
+      changed = false
+    }
+    return true
+  }
 }
