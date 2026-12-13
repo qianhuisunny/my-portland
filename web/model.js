@@ -87,10 +87,10 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
     const contours = rings.map((loop) => loop.map(([x, z]) => new T.Vector2(x, z)))
     const tris = T.ShapeUtils.triangulateShape(contours[0], contours.slice(1))
     const vertices = contours.flat().map((p) => [p.x, y, p.y])
+    const paint = walkable ? face : block.custom ? plugs.face : buildings.face
     for (const [a, b, c] of tris) {
       const pts = [vertices[a], vertices[c], vertices[b]]
       if (walkable) terrain.triangle(...pts)
-      const paint = walkable ? face : buildings.face
       paint(color, ...pts)
     }
     if (wall)
@@ -102,12 +102,12 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
           if (walkable) face(wall, [x, 0, z], [x, y, z], [a, y, b], [a, 0, b])
           else {
             const band = (bottom, top, c) =>
-              buildings.face(c, [x, bottom, z], [x, top, z], [a, top, b], [a, bottom, b])
+              paint(c, [x, bottom, z], [x, top, z], [a, top, b], [a, bottom, b])
             const special = isCafeEdge(block, i)
             const opening = special || windows(block, i, (x + a) / 2, (z + b) / 2, Math.hypot(x - a, z - b))
             if (opening) {
               // Keep original shell and collisions intact for geographic mode.
-              const top = lintel(block)
+              const top = block.opening ?? lintel(block)
               const fill = special ? corner : plugs
               fill.face(wall, [x, 0, z], [x, top, z], [a, top, b], [a, 0, b])
               band(top, y - 0.14, wall)
@@ -133,7 +133,16 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
       if (l > 0.001) fn(x, z, a / l, b / l, l)
     }
   }
-  face(0xdcdcd0, [-1250, 0, -1450], [-1250, 0, 900], [1450, 0, 900], [1450, 0, -1450])
+  const [west, north, east, south] = district.extent ?? [-1250, -1450, 1450, 900]
+  face(0xdcdcd0, [west, 0, north], [west, 0, south], [east, 0, south], [east, 0, north])
+  // Flush tram and light rail tracks share the road grade, without raised sleepers.
+  for (const line of district.tracks ?? [])
+    along(line, (x, z, u, v, l) => {
+      for (const side of [-0.718, 0.718]) {
+        strip(x, z, u, v, l, 0.18, ROAD + 0.013, 0x363d3e, side)
+        strip(x, z, u, v, l, 0.067, ROAD + 0.016, 0xbfc3bc, side)
+      }
+    })
   let bi = 0
   for (const [k, h, p] of data) {
     if (k === 'tree') {
@@ -148,6 +157,7 @@ export function buildMap(scene, { data, blocks, windows, district, details, rise
       surface([p], b.h, 0xfffdf7, 0xeeeae2, false, b)
     }
     if (k === 'lot') surface([p], 0.018, 0x929a9e)
+    if (k === 'apron') surface([p], WALK - 0.018, 0xd6cfc4, 0x99948d)
     if (k === 'green') surface([p], 0.024, 0xb0c9a0)
     if (k === 'water') surface([p], 0.026, 0x8ebed1)
     if (k === 'rail')

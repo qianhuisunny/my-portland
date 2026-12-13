@@ -168,7 +168,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     scene.fog = new T.Fog(sky, 80, 350)
     return true
   }
-  for (const button of document.querySelectorAll('#stops button')) {
+  for (const button of document.querySelectorAll('#stops button[data-place]')) {
     button.onclick = () => land(button.dataset.place)
   }
   function showSample(i) {

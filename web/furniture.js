@@ -2,7 +2,12 @@ import { rise } from './city/grade.js'
 import * as T from 'three'
 
 // One atlas for both sides of every real street name, stop sign and station board.
-function signAtlas(scene, rise) {
+function signAtlas(scene, rise, detail) {
+  // Fit the whole district into the same texture, including station labels.
+  const names = new Set(['STOP', ...detail.platform.map(([name]) => name)])
+  for (const [kind, , , , label] of detail.prop)
+    if (kind === 'sign') for (const name of label.split('|')) names.add(name)
+  const rows = Math.max(32, Math.ceil(names.size / 4))
   const atlas = document.createElement('canvas')
   atlas.width = 2048
   atlas.height = 4096
@@ -10,6 +15,7 @@ function signAtlas(scene, rise) {
     labels = new Map(),
     positions = [],
     uv = []
+  ctx.scale(1, 32 / rows)
   function add(text, x, y, z, a, w, h, style = 'street') {
     if (!text) return
     if (!labels.has(text)) {
@@ -68,7 +74,7 @@ function signAtlas(scene, rise) {
           rise(x, z) + y + (t - 0.5) * h,
           z + v * (s - 0.5) * w + u * 0.04,
         )
-        uv.push(((i % 4) + 0.005 + s * 0.99) / 4, 1 - (Math.floor(i / 4) + 0.015 + (1 - t) * 0.97) / 32)
+        uv.push(((i % 4) + 0.005 + s * 0.99) / 4, 1 - (Math.floor(i / 4) + 0.015 + (1 - t) * 0.97) / rows)
       }
     }
   }
@@ -84,7 +90,7 @@ function signAtlas(scene, rise) {
 }
 
 export function streetFurniture(scene, terrain, trees, detail, signs, heightAt = rise) {
-  signs ??= signAtlas(scene, heightAt)
+  signs ??= signAtlas(scene, heightAt, detail)
   const geometry = {
     box: new T.BoxGeometry(),
     rod: new T.CylinderGeometry(0.5, 0.5, 1, 8),
