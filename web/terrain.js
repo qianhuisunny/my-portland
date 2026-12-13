@@ -61,8 +61,18 @@ export function ground() {
       const r = radius + 0.29
       obstacles.add([x, z, r], x - r, z - r, x + r, z + r)
     },
+    rect(x, z, a, w, d) {
+      const r = Math.hypot(w, d) / 2 + 0.29
+      obstacles.add([x, z, r, Math.cos(a), Math.sin(a), w / 2 + 0.29, d / 2 + 0.29], x - r, z - r, x + r, z + r)
+    },
     blocked(x, z) {
-      return obstacles.at(x, z).some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)
+      return obstacles.at(x, z).some(([a, b, r, u, v, w, d]) => {
+        const X = x - a,
+          Z = z - b
+        return u === undefined
+          ? X * X + Z * Z < r * r
+          : Math.abs(X * u + Z * v) < w && Math.abs(Z * u - X * v) < d
+      })
     },
   }
 }

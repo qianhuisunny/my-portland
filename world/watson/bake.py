@@ -1,5 +1,6 @@
 """Cycles preview bake for one isolated receiver. Run from repo root with .venv/bin/python."""
 import bpy
+import math
 from mathutils import Vector
 from layout import HERE, blocks, layout, parts, windows, lamps, trees
 

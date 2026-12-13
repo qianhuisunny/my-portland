@@ -1,3 +1,4 @@
+import { rise } from '../city/grade.js'
 import * as T from 'three'
 import layout from '../../world/watson/facades.json'
 
@@ -106,7 +107,11 @@ function displays(group, random) {
       [1, 1],
       [0, 1],
     ]) {
-      coords.push(x + (i - 0.5) * w * Math.cos(a), y + (j - 0.5) * h, z + (i - 0.5) * w * Math.sin(a))
+      coords.push(
+        x + (i - 0.5) * w * Math.cos(a),
+        y + rise(x, z) + (j - 0.5) * h,
+        z + (i - 0.5) * w * Math.sin(a),
+      )
       uv.push((px + 2 + i * (W - 4)) / 2048, 1 - (py + 2 + (1 - j) * (H - 4)) / 2048)
     }
   }
@@ -126,11 +131,11 @@ function displays(group, random) {
     ctx.strokeStyle = fg
     ctx.lineWidth = 2
     ctx.strokeRect(px + 15, py + 10, 994, 108)
-    ctx.font = 'bold 74px Georgia, serif'
+    ctx.font = 'bold 76px Georgia, serif'
     ctx.fillStyle = fg
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(text.split('').join('  '), px + 512, py + 67, 930)
+    ctx.fillText(text.length > 10 ? text : text.split('').join(' '), px + 512, py + 67, 930)
     plane(x, z, y, w, h, a, px, py, 1024, 128)
   }
   const texture = new T.CanvasTexture(atlas)
@@ -155,7 +160,7 @@ export function shops(group, random) {
       new T.Matrix4()
         .makeRotationY(-a)
         .scale(new T.Vector3(w, h, d))
-        .setPosition(x, y, z),
+        .setPosition(x, y + rise(x, z), z),
     )
     trim.setColorAt(i, new T.Color(c))
   })
@@ -184,9 +189,9 @@ function cornerSign(group) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.font = 'bold 73px Georgia'
-  ctx.fillText('BAKERY', 0, 32, 387)
+  ctx.fillText('COFFEE', 0, 32, 387)
   ctx.font = 'bold 27px Georgia'
-  ctx.fillText('•   1 S T    S T   •', 0, 117)
+  ctx.fillText('L I O N H E A R T', 0, 117)
   for (let i = -1; i <= 1; i++) {
     ctx.save()
     ctx.translate(0, -34)
@@ -207,7 +212,7 @@ function cornerSign(group) {
   const tex = new T.CanvasTexture(canvas)
   tex.colorSpace = T.SRGBColorSpace
   const sign = new T.Mesh(new T.CircleGeometry(0.87, 48), new T.MeshBasicMaterial({ map: tex }))
-  sign.position.set(74.6, 2.44, -55.12)
+  sign.position.set(74.6, 2.44 + rise(74.6, -55.12), -55.12)
   sign.rotation.y = -0.93
   const rim = new T.Mesh(
     new T.CylinderGeometry(0.91, 0.91, 0.11, 48),

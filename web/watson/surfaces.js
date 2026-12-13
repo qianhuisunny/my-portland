@@ -1,3 +1,4 @@
+import { rise } from '../city/grade.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
@@ -14,8 +15,7 @@ function grain(random) {
         a = s * n - x,
         b = t * n - z
       return (
-        (at(x, z) * (1 - a) + at(x + 1, z) * a) * (1 - b) +
-        (at(x, z + 1) * (1 - a) + at(x + 1, z + 1) * a) * b
+        (at(x, z) * (1 - a) + at(x + 1, z) * a) * (1 - b) + (at(x, z + 1) * (1 - a) + at(x + 1, z + 1) * a) * b
       )
     }
   })
@@ -45,6 +45,7 @@ function grain(random) {
 const common = `
 uniform sampler2D fleck;
 uniform sampler2D spill;
+uniform sampler2D ambientMap;
 varying vec3 here;
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
 float footprint(vec2 p){return 1.-smoothstep(33.,48.,max(abs(p.x-68.),abs(p.y+46.)));}
@@ -62,12 +63,19 @@ const masonry = `
  float noise=texture2D(fleck,p*.64).r;
  float brick=hash(floor(unit));
  vec3 clay=mix(vec3(.135,.045,.026),vec3(.37,.113,.048),brick*.84+noise*.16);
- float plaster=step(-42.,here.z)*step(66.,here.x);
- clay=mix(clay,vec3(.53,.42,.29)*(.86+noise*.2),plaster);
+ vec3 siding=wallData.rgb;
+ float clarity=1.-smoothstep(20.,60.,length(cameraPosition-here));
+ clay=clay*(.22+.78*siding/vec3(.29,.09,.051));
+ float plaster=step(1.5,wallData.w);
+ float course=fract(p.y*5.5);
+ float plank=1.-.24*(1.-smoothstep(.015,.125,course))*clarity;
+ float shade=wallData.w<2.5?plank:.94+.06*noise;
+
+ clay=mix(clay,siding*shade,plaster);
  vec3 albedo=mix(clay,vec3(.39,.30,.23),seams*.54*(1.-plaster));
- if(here.y<.38)albedo=vec3(.095,.086,.078);
+ if(diffuseColor.r<.61)albedo=vec3(.095,.086,.078);
  if(abs(n.y)>.6)albedo=vec3(.13,.136,.142);
- diffuseColor.rgb=mix(diffuseColor.rgb,albedo*(.68+.32*smoothstep(.0,1.2,here.y)),amount);
+ diffuseColor.rgb=mix(diffuseColor.rgb,albedo*(.85+.15*noise),amount);
 `
 const street = `
  vec2 p=grid(here.xz);
@@ -75,20 +83,47 @@ const street = `
  float damp=texture2D(fleck,p*.071).b;
  float L=dot(diffuseColor.rgb,vec3(.33));
  vec3 albedo=diffuseColor.rgb;
- if(abs(here.y-.045)<.001){
-   albedo=vec3(.062,.073,.088)*(.52+g.r*.59+g.g*.36)*mix(1.,.48,smoothstep(.34,.62,damp));
- }else if(here.y>.049 && here.y<.059){
+ if(abs(localY-.045)<.001){
+   albedo=vec3(.069,.078,.085)*(.52+g.r*.59+g.g*.36)*mix(1.,.48,smoothstep(.34,.62,damp));
+ }else if(localY>.049 && localY<.059){
    albedo*=.61+.25*g.r-.36*smoothstep(.58,.92,g.g);
- }else if(here.y>.058 && here.y<.22 && L>.37){
+ }else if(localY>.058 && localY<.22 && L>.37){
    vec2 tile=p/vec2(1.56,1.47);
+   if(here.x>22.&&here.x<272.&&here.z>200.&&here.z<280.){
+     tile=p/vec2(.32,.17);
+     tile.x+=.5*mod(floor(tile.y),2.);
+   }
    vec2 edge=abs(fract(tile)-.5);
    vec2 aa=min(fwidth(tile)*.45,vec2(.09));
    vec2 line=smoothstep(.492-aa,.499+aa,edge);
    float joint=max(line.x,line.y);
    float adjacent=hash(floor(tile));
    albedo=vec3(.34,.31,.27)*(.32+.21*adjacent+.31*g.r+.5*g.g+.17*damp)*(1.-joint*.58);
- }else if(here.y<.05){
-   albedo=vec3(.23,.215,.19)*(.42+.58*g.g+.3*g.r);
+   albedo=mix(albedo,vec3(.089,.115,.032),smoothstep(.51,.67,damp)*joint*.62);
+ }else if(localY<.05 || abs(localY-.195)<.001){
+   if(localY<.002){
+     float moss=smoothstep(.29,.72,damp+g.g*.4-.16);
+     float urban=step(-185.,here.x)*step(here.x,318.)*step(-312.,here.z)*step(here.z,48.);
+     float retail=step(476.,here.x)*step(here.x,737.)*step(-695.,here.z)*step(here.z,-406.);
+     float paved=max(urban,retail);
+     vec3 verge=mix(vec3(.155,.14,.089),vec3(.111,.168,.056),moss);
+     albedo=mix(verge,vec3(.285,.257,.224),paved)*(.59+.41*g.g+.34*g.r);
+     if(paved>.5){
+        vec2 cell=abs(fract(p/1.62)-.5);
+        albedo*=1.-.36*smoothstep(.488,.499,max(cell.x,cell.y))*(1.-smoothstep(8.,23.,distance(here,cameraPosition)));
+     }
+   }else if(abs(localY-.024)<.001||abs(localY-.195)<.001){
+     albedo=vec3(.13,.213,.068)*(.23+.6*g.g+.37*g.r+.52*damp);
+   }else if(abs(localY-.039)<.0004){
+     vec2 line=abs(fract(p/.92)-.5);
+     float edge=smoothstep(.478,.499,max(line.x,line.y));
+     albedo=vec3(.145,.177,.19)*(.63+g.g*.51+damp*.29)*mix(1.,.5,edge);
+   }else if(abs(localY-.031)<.0005||abs(localY-.026)<.0005){
+     albedo=vec3(.061,.137,.152)*(.4+g.g+g.r*.37);
+   }else if(localY<.02){
+     albedo=vec3(.098,.102,.109)*(.42+.58*g.g+.3*g.r+.35*damp);
+   }else albedo*=.64+.36*g.r;
+
  }else albedo*=.66+.24*g.r+.23*g.g;
  diffuseColor.rgb=mix(diffuseColor.rgb,albedo,amount);
 `
@@ -97,22 +132,30 @@ function styleTiles(original, role, textures) {
   material.customProgramCacheKey = () => role
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, textures)
+    const attribute = role === 'walls' ? 'vec4' : 'float'
+    const name = role === 'walls' ? 'wallData' : 'localY'
+    const varying = 'varying ' + attribute + ' ' + name + ';\n'
     shader.vertexShader =
+      'attribute ' +
+      attribute +
+      ' finish;\n' +
+      varying +
       'varying vec3 here; varying vec3 hereN;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
     #include <begin_vertex>
-    here=position;hereN=normal;`,
+    here=position;hereN=normal; ${name}=finish;`,
       )
     shader.fragmentShader =
+      varying +
       common +
       'varying vec3 hereN;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
     #include <color_fragment>
-    float amount=footprint(here.xz);
+    float amount=1.;
     ${role === 'walls' ? masonry : street}`,
       )
     // Replace the ambient component only. Directional sun and its shadows stay live.
@@ -123,7 +166,8 @@ function styleTiles(original, role, textures) {
     vec2 uvBake=(vec2(here.x,-here.z)-vec2(20.,-2.))/96.;
     vec3 ir=texture2D(spill,uvBake).rgb;
     vec3 ambient=diffuseColor.rgb*ir*ir*3.0;
-    outgoingLight=mix(outgoingLight,reflectedLight.directDiffuse+ambient,amount);
+    float ao=texture2D(ambientMap,(vec2(here.x,-here.z)+vec2(864.,480.))/vec2(1920.,1536.)).r;
+    outgoingLight=reflectedLight.directDiffuse+mix(reflectedLight.indirectDiffuse*mix(.36,1.,ao),ambient,footprint(here.xz));
     #include <envmap_fragment>`,
       )
   }
@@ -135,10 +179,11 @@ function wetAsphalt(tiles, tex) {
   const xyz = []
   for (const [mesh] of tiles) {
     if (mesh.userData.layer !== 'ground') continue
-    const a = mesh.geometry.attributes.position.array
+    const a = mesh.geometry.attributes.position.array,
+      base = mesh.geometry.attributes.finish.array
     for (let i = 0; i < a.length; i += 9) {
-      if ([i + 1, i + 4, i + 7].some((j) => Math.abs(a[j] - 0.045) > 0.0001)) continue
-      for (let j = i; j < i + 9; j += 3) xyz.push(a[j] - 68, -46 - a[j + 2], 0)
+      if ([i + 1, i + 4, i + 7].some((j) => Math.abs(base[(j - 1) / 3] - 0.045) > 0.0001)) continue
+      for (let j = i; j < i + 9; j += 3) xyz.push(a[j], -a[j + 2], a[j + 1] - 0.045)
     }
   }
   const geo = new T.BufferGeometry()
@@ -150,20 +195,31 @@ function wetAsphalt(tiles, tex) {
     clipBias: 0.001,
   })
   puddle.rotation.x = -Math.PI / 2
-  puddle.position.set(68, 0.047, -46)
+  puddle.frustumCulled = false
+  // Move the mirror plane with the eye, keeping the film vertices draped.
+  const reflect = puddle.onBeforeRender
+  puddle.onBeforeRender = function (renderer, scene, camera) {
+    const h = rise(camera.position.x, camera.position.z)
+    this.position.y = h + 0.047
+    this.updateMatrixWorld()
+    mat.uniforms.groundY.value = h
+    reflect.call(this, renderer, scene, camera)
+  }
   const mat = puddle.material
   mat.uniforms.fleck = { value: tex }
+  mat.uniforms.groundY = { value: 0 }
   mat.transparent = true
   mat.depthWrite = false
   mat.side = T.DoubleSide
   mat.vertexShader = `
-    uniform mat4 textureMatrix;
+    uniform mat4 textureMatrix; uniform float groundY;
     varying vec4 proj;
     varying vec3 here;
     void main(){
-      here=(modelMatrix*vec4(position,1.)).xyz;
-      proj=textureMatrix*vec4(position,1.);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      vec3 pt=position-vec3(0.,0.,groundY);
+      here=(modelMatrix*vec4(pt,1.)).xyz;
+      proj=textureMatrix*vec4(pt,1.);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(pt,1.);
     }`
   mat.fragmentShader =
     common +
@@ -172,7 +228,7 @@ function wetAsphalt(tiles, tex) {
     uniform sampler2D tDiffuse;
     void main(){
       vec2 p=here.xz;
-      float level=footprint(p);
+      float level=1.-smoothstep(13.,40.,distance(p,cameraPosition.xz));
       if(level<.001)discard;
       vec3 n=texture2D(fleck,grid(p)*.34).rgb;
       float wet=texture2D(fleck,grid(p)*.071).b;
@@ -181,24 +237,24 @@ function wetAsphalt(tiles, tex) {
       vec2 warp=(n.rg-.5)*vec2(.013,.055)*(1.-.72*puddle);
       vec3 reflection=texture2D(tDiffuse,uv+warp).rgb;
       float angle=1.-normalize(cameraPosition-here).y;
-      float opacity=(.038+.145*angle+.24*puddle)*level*(.88+.23*n.r);
+      float opacity=(.029+.104*angle+.186*puddle)*level*(.88+.23*n.r);
       gl_FragColor=vec4(reflection,opacity);
       #include <colorspace_fragment>
     }`
   return puddle
 }
 
-function skyDome(tex) {
+function skyDome(tex, cloud) {
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { fleck: { value: tex } },
+    uniforms: { fleck: { value: tex }, cloud },
     vertexShader: `varying vec3 d;
    void main(){
      d=position;
      gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);
    }`,
-    fragmentShader: `varying vec3 d; uniform sampler2D fleck;
+    fragmentShader: `varying vec3 d; uniform sampler2D fleck; uniform float cloud;
    void main(){
     vec3 v=normalize(d);
     float y=max(.0,v.y);
@@ -208,7 +264,9 @@ function skyDome(tex) {
     vec3 col=mix(vec3(1.,.64,.38),vec3(.135,.35,.65),smoothstep(-.05,.47,y));
     col=mix(col,mix(vec3(1.,.86,.7),vec3(.65,.69,.74),y),smoothstep(.37,.72,n)*.85);
     col+=vec3(1.,.76,.4)*sun*.86;
-    gl_FragColor=vec4(col,1.);
+    vec3 gray=mix(vec3(.76,.79,.804),vec3(.19,.295,.38),smoothstep(.0,.74,y));
+    gray=mix(gray,vec3(.93,.94,.98),smoothstep(.32,.77,n)*.72);
+    gl_FragColor=vec4(mix(col,gray,cloud),1.);
     #include <colorspace_fragment>
    }`,
   })
@@ -217,20 +275,22 @@ function skyDome(tex) {
   return dome
 }
 
-export function surfaces(scene, group, random, light) {
+export function surfaces(scene, group, random, light, skyMap, cloud) {
   const tex = grain(random)
   const tiles = []
   const materials = {}
   for (const mesh of scene.children) {
     const role = mesh.userData.layer
     if (!role) continue
-    mesh.geometry.computeBoundingBox()
-    const { min, max } = mesh.geometry.boundingBox
-    if (min.x > 116 || min.z > 2 || max.x < 20 || max.z < -94) continue
-    materials[role] ??= styleTiles(mesh.material, role, { fleck: { value: tex }, spill: { value: light } })
+
+    materials[role] ??= styleTiles(mesh.material, role, {
+      fleck: { value: tex },
+      spill: { value: light },
+      ambientMap: { value: skyMap },
+    })
     tiles.push([mesh, mesh.material, materials[role]])
   }
-  group.add(skyDome(tex), wetAsphalt(tiles, tex))
+  group.add(skyDome(tex, cloud), wetAsphalt(tiles, tex))
   return (active) => {
     for (const [mesh, raw, dressed] of tiles) mesh.material = active ? dressed : raw
   }

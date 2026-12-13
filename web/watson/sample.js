@@ -1,31 +1,41 @@
+import { busDepot } from '../city/buses.js'
 import * as T from 'three'
 import { autumn, lighting } from './autumn.js'
 import { shops } from './shops.js'
 import { surfaces } from './surfaces.js'
+import { streetscape } from '../city/tiles.js'
+import { ground } from '../terrain.js'
 import baked from '../../world/watson/light.png?inline'
-import layout from '../../world/watson/facades.json'
+import visibility from '../../world/city/sky.png?inline'
 
-import { inSample } from './area.js'
 export function setupSample(scene, sun, hemi, terrain, refresh) {
   let seed = 4412
   const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-  const group = new T.Group()
-  group.name = 'Watson × 1st'
+  const group = new T.Group(),
+    block = new T.Group(),
+    obstacles = ground()
+  group.name = 'Beaverton'
+  group.add(block)
   scene.add(group)
-  const light = new T.TextureLoader().load(baked, () => {
-    ready = true
-    refresh()
-  })
-  let ready = false,
+  let depot,
+    loaded = 0,
     active = false,
-    enabled = true,
+    mode = 'cloud',
+    lastLook,
     apply,
+    city,
     originalFog,
     originalSky
+  const cloud = { value: 1 }
+  const ready = () => {
+    loaded++
+    refresh()
+  }
+  const light = new T.TextureLoader().load(baked, ready)
+  const skyMap = new T.TextureLoader().load(visibility, ready)
   group.visible = false
-  const collisions = layout.trees
-  const hud = document.getElementById('sample')
-  const clean = document.getElementById('clean')
+  const hud = document.querySelector('#sample'),
+    clean = document.querySelector('#clean')
   function focus(hide) {
     hud.closest('main').classList.toggle('clean', hide)
     const label = hide ? '恢复界面' : '收起界面'
@@ -37,52 +47,77 @@ export function setupSample(scene, sun, hemi, terrain, refresh) {
     if (!hud.hidden && !e.repeat && e.key.toLowerCase() === 'h') clean.click()
   })
   const modes = hud.querySelectorAll('[data-look]')
-  const skyFog = new T.Fog(0xf4d0aa, 17, 84)
-  function select(on) {
-    enabled = on
-    modes.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.look === 'gold') === on)))
+  const fog = new T.Fog(0xd4d9dc, 34, 236)
+  let favorite = 'cloud'
+  function select(look) {
+    mode = look
+    if (mode !== 'white') favorite = mode
+    modes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.look === mode)))
     refresh()
   }
-  modes.forEach((b) => (b.onclick = () => select(b.dataset.look === 'gold')))
-  select(true)
+  modes.forEach((b) => (b.onclick = () => select(b.dataset.look)))
+  select(mode)
   function activate(on) {
-    if (on === active) return
+    if (on === active && (!on || lastLook === mode)) return
     if (on && !apply) {
-      apply = surfaces(scene, group, random, light)
-      shops(group, random)
-      autumn(group, random, terrain)
-      lighting(group)
+      apply = surfaces(scene, group, random, light, skyMap, cloud)
+      shops(block, random)
+      autumn(block, random, terrain)
+      lighting(block)
+      city = streetscape(group, terrain, obstacles)
+      depot = busDepot(city.lib, group, () => {
+        sun.shadow.needsUpdate = true
+        refresh()
+      })
     }
-    if (on) {
+    if (on && !active) {
       originalFog = scene.fog
       originalSky = scene.background
     }
-    scene.fog = on ? skyFog : originalFog
-    scene.background = on ? new T.Color(0xe4c5ab) : originalSky
-    hemi.color.setHex(on ? 0xd2e1ff : 0xf5faff)
-    hemi.groundColor.setHex(on ? 0xffbc86 : 0xfff4e9)
-    hemi.intensity = on ? 1.78 : 1.94
-    sun.color.setHex(on ? 0xffca86 : 0xfff7e8)
-    sun.intensity = on ? 3.35 : 1.67
-    sun.shadow.radius = on ? 3 : 1
+    lastLook = mode
+    const grey = mode === 'cloud'
+    cloud.value = Number(grey)
+    fog.color.setHex(grey ? 0xd5dbdf : 0xf0d1ad)
+    scene.fog = on ? fog : originalFog
+    scene.background = on ? fog.color : originalSky
+    hemi.color.setHex(on ? (grey ? 0xd7e7ff : 0xd2e1ff) : 0xf5faff)
+    hemi.groundColor.setHex(on ? (grey ? 0xd1bfa1 : 0xffbc86) : 0xfff4e9)
+    hemi.intensity = on ? (grey ? 2.41 : 1.9) : 1.94
+    sun.color.setHex(on ? (grey ? 0xfff4dd : 0xffca86) : 0xfff7e8)
+    sun.intensity = on ? (grey ? 1.29 : 3.21) : 1.67
+    sun.shadow.radius = on ? (grey ? 5 : 3) : 1
     group.visible = active = on
     apply(on)
     for (const node of scene.children) if (node.userData.planterTree) node.visible = !on
   }
   return {
     update(pos) {
-      const near = inSample(pos)
-      if (!near && !hud.hidden) focus(false)
-      hud.hidden = !near
-      activate(!!near && ready && enabled)
+      if (!pos && !hud.hidden) focus(false)
+      hud.hidden = !pos
+      const entering = !active
+      activate(!!pos && loaded === 2 && mode !== 'white')
+      if (active) {
+        if (entering) city.animate(pos, 0)
+        block.visible = Math.hypot(pos.x - 68, pos.z + 46) < 295
+        if (city.update(pos)) {
+          sun.shadow.needsUpdate = true
+          depot(pos)
+        }
+      }
       return active
+    },
+    animate(pos, dt) {
+      return active && city.animate(pos, dt)
     },
     select,
     toggle() {
-      if (!hud.hidden) select(!enabled)
+      if (!hud.hidden) select(mode === 'white' ? favorite : 'white')
+    },
+    trainAt(x, z) {
+      return active && city.trainAt(x, z)
     },
     blocked(x, z) {
-      return active && collisions.some(([X, Z]) => (x - X) ** 2 + (z - Z) ** 2 < 0.22)
+      return mode !== 'white' && obstacles.blocked(x, z)
     },
   }
 }
