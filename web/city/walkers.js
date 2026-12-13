@@ -1,12 +1,9 @@
 import * as T from 'three'
-import { rise } from './grade.js'
-import { clear } from './clearance.js'
-import { randomStream } from './blocks.js'
-import path from '../../world/city/walk.json' with { type: 'json' }
+import { randomStream } from './kit.js'
 
 // Pick short straight runs beside the walk. Keep both feet on paths and
 // forecourts, out of traffic, stationary stalls and platform tracks.
-export function footTraffic(root, terrain, obstacles) {
+export function footTraffic(root, terrain, obstacles, path, rise, clear) {
   const routes = [],
     random = randomStream(346)
   function groundAt(x, z) {
