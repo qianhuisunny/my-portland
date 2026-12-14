@@ -76,7 +76,7 @@ export function miniMap(canvas, sheet, pos, yaw) {
   ctx.fill()
   ctx.stroke()
 }
-export function fullMap(canvas, sheet, pos, seen) {
+export function fullMap(canvas, sheet, pos, seen, places) {
   const ctx = canvas.getContext('2d')
   ctx.setTransform(2, 0, 0, 2, -frame[0] * 2, -frame[1] * 2)
   ctx.drawImage(sheet, -192, -576, 1056, 1056)
@@ -98,6 +98,19 @@ export function fullMap(canvas, sheet, pos, seen) {
     label('N ' + name + ' St', 310, [-397, -259, -117, 23, 163, 304][i])
   label('N Mississippi Ave', 0.5, -232, -Math.PI / 2)
   label('N Williams Ave', 604, -230, -Math.PI / 2)
+  if (places) {
+    const { rows, found, first, wishes } = places
+    for (const s of rows) {
+      const saved = wishes.has(s.slug)
+      dot(ctx, s.x, s.z, saved ? 7 : 4.9, saved ? '#c4921b' : found.has(s.slug) ? '#236252' : '#bd512e')
+    }
+    dot(ctx, pos.x, pos.z, 7, '#1b91a5')
+    if (first) {
+      dot(ctx, first.x, first.z, 12, '#153d35')
+      dot(ctx, first.x, first.z, 5.5, '#fff7de')
+    }
+    return
+  }
   ctx.font = 'bold 18px Arial'
   for (const [i, s] of stops.entries()) {
     dot(ctx, s.x, s.z, 15, seen.has(s.id) ? '#235b50' : '#bb5b28')

@@ -228,7 +228,8 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       go,
       toggle,
       look,
-      overview: (canvas, seen) => fullMap(canvas, sheet, pos, seen),
+      position: () => ({ x: pos.x, z: pos.z }),
+      overview: (canvas, seen, options) => fullMap(canvas, sheet, pos, seen, options),
       pause(on) {
         paused = on
         release()
@@ -244,7 +245,8 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
         halt()
         display.dispose()
         sky.dispose()
-        model.renderer.dispose()
+        if (model.dispose) model.dispose()
+        else model.renderer.dispose()
       },
     }
   }

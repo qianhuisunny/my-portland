@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>同机位核对 · Mississippi / Williams</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #171c1a;
+      color: #f2eee4;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding: 18px;
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font:
+        500 24px/1.2 Georgia,
+        serif;
+      margin: 0;
+    }
+    small {
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font: 11px monospace;
+      color: #c5b180;
+    }
+    p {
+      margin: 5px 0;
+      color: #abaea5;
+      font-size: 13px;
+    }
+    select,
+    button,
+    a {
+      background: #2b3430;
+      color: inherit;
+      border: 1px solid #48534d;
+      font: inherit;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: contain;
+      background: #0e100e;
+      margin-bottom: 14px;
+    }
+    a[href] {
+      color: #f5c45e;
+    }
+    output {
+      font:
+        13px/1.5 ui-monospace,
+        monospace;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Mississippi / Williams</h1>
+      <small>My Portland　·　Camera review</small>
+    </header>
+    <nav>
+      <button id="prev" aria-label="上一处">←</button
+      ><select aria-label="街景机位"></select
+      ><button id="next" aria-label="下一处">→</button
+      ><a target="_blank" rel="noopener noreferrer">在 Google 地图打开实景 ↗</a>
+    </nav>
+    <canvas width="1280" height="720"></canvas>
+    <footer><output>正在载入街区…</output><button id="save" disabled>保存网页画面</button></footer>
+    <p>
+      视点按全景分享链接换算，镜头距地面约 2.5 米，步行视点为 1.65
+      米。当前浏览器中的实景可能受采集时间、拍摄高度和投影影响。快捷键 ← → 切换。
+    </p>
+  </main>
+  <script type="module">
+    import * as T from 'three'
+    import { frames } from '../../world/mississippi/cameras.js'
+    import { trail, shopView } from './navigation.js'
+    import { shops } from './district.js'
+    import { renderStreet } from './scene.js'
+    import displayUrl from '../../world/city/display.png'
+    import skyUrl from '../../world/mississippi/sky.png'
+    const get = (selector) => document.querySelector(selector)
+    const list = get('select'),
+      canvas = get('canvas'),
+      output = get('output'),
+      save = get('#save')
+    for (const [i, frame] of frames.entries())
+      list.add(new Option(String(i + 1).padStart(2, '0') + '　' + frame.title, frame.id))
+    const loader = new T.TextureLoader()
+    const [display, sky] = await Promise.all([loader.loadAsync(displayUrl), loader.loadAsync(skyUrl)])
+    display.colorSpace = T.SRGBColorSpace
+    const app = renderStreet(canvas, trail.path, display, sky, false)
+    await app.insert.prepare()
+    const walk = new URLSearchParams(location.search).has('walk')
+    function onFoot(v) {
+      const shop = shops.find((s) => s.evidence?.key === v.id)
+      const t = v.id === 'prost' ? { x: -54.2, z: -375, dx: -1, dz: 0.1, pitch: 0.02 } : shopView(shop, app)
+      if (!app.open(t.x, t.z)) throw Error('Blocked pedestrian view for ' + v.id)
+      return { x: t.x, z: t.z, yaw: Math.atan2(-t.dx, -t.dz), pitch: t.pitch, eye: 1.65, fov: 65 }
+    }
+    function show() {
+      const v = frames.find((r) => r.id === location.hash.slice(1)) ?? frames[0]
+      list.value = v.id
+      const { x, z, fov, eye, yaw, pitch } = walk ? onFoot(v) : v
+      app.pos.set(x, app.height(x, z) + eye, z)
+      app.resize(1280, 720, 1, fov)
+      app.renderer.shadowMap.needsUpdate = true
+      app.draw(yaw, pitch, 0)
+      const link = get('a')
+      link.href = v.source
+      link.textContent = '街景 ' + v.month + ' ↗'
+      output.value =
+        (walk ? '步行视点' : '参考视点') +
+        '　·　1280 × 720　·　垂直视野 ' +
+        fov +
+        '°　·　' +
+        Math.round((-yaw * 180) / Math.PI) +
+        '° 方位　·　' +
+        Math.round((pitch * 180) / Math.PI) +
+        '° 仰角'
+    }
+    function step(dir) {
+      location.hash = frames[(list.selectedIndex + frames.length + dir) % frames.length].id
+    }
+    get('#prev').onclick = () => step(-1)
+    get('#next').onclick = () => step(1)
+    list.onchange = () => (location.hash = list.value)
+    window.addEventListener('hashchange', show)
+    window.addEventListener('keydown', (e) => {
+      if (e.target === list) return
+      if (e.key === 'ArrowRight') step(1)
+      if (e.key === 'ArrowLeft') step(-1)
+    })
+    save.onclick = () => {
+      show()
+      const link = document.createElement('a')
+      link.download = list.value + '.jpg'
+      link.href = canvas.toDataURL('image/jpeg', 0.95)
+      link.click()
+    }
+    show()
+    save.disabled = false
+  </script>
+</html>

@@ -43,9 +43,14 @@ export function mountExplorer({
   frame,
   scale = 2,
   markers = stops,
+  history,
+  Merchant,
+  Browse,
+  credit,
 }) {
   const prefix = 'my-portland.' + id + '.'
   function progress(key, list) {
+    if (history) return history.progress(key, list)
     let known
     try {
       known = JSON.parse(localStorage.getItem(prefix + key))
@@ -53,6 +58,7 @@ export function mountExplorer({
     return new Set(list.filter((k) => Array.isArray(known) && known.includes(k)))
   }
   function record(set, key, value) {
+    if (history) return history.record(set, key, value)
     if (set.has(value)) return
     set.add(value)
     try {
@@ -70,9 +76,13 @@ export function mountExplorer({
 
   function Directory({ tour, land, offRoute }) {
     const chart = useRef()
-    const [stores, switchList] = useState(false)
+    const [stores, switchList] = useState(Boolean(Browse) && !offRoute)
     const [query, filter] = useState('')
-    useEffect(() => tour.overview(chart.current, seen), [])
+    useEffect(() => {
+      if (chart.current) tour.overview(chart.current, seen)
+    }, [stores, tour])
+    if (stores && Browse)
+      return <Browse tour={tour} found={found} land={land} stations={() => switchList(false)} />
     function choose(e) {
       const b = e.currentTarget.getBoundingClientRect()
       const x = frame[0] + ((e.clientX - b.left) / b.width) * frame[2]
@@ -83,7 +93,7 @@ export function mountExplorer({
       land(nearest.id)
     }
     const matched = shops.filter((s) =>
-      (s.name + ' ' + s.address).toLowerCase().includes(query.trim().toLowerCase()),
+      [s.name, s.address, s.evidence?.former].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
     )
     return (
       <>
@@ -269,9 +279,9 @@ export function mountExplorer({
             </button>
             <button onClick={() => show('map')}>
               <Icon name="map" />
-              探索街区{' '}
+              {Browse ? '找店' : '探索街区'}{' '}
               <span>
-                {seen.size}/{stops.length}
+                {Browse ? found.size : seen.size}/{Browse ? shops.length : stops.length}
               </span>
             </button>
             <button aria-label="拍照" title="拍照 (P)" onClick={() => show('photo')}>
@@ -291,6 +301,7 @@ export function mountExplorer({
             >
               USGS / Mapzen
             </a>
+            {credit && <> · {credit}</>}
           </footer>
         </div>
         {profile && <output>{profile}</output>}
@@ -317,13 +328,14 @@ export function mountExplorer({
               <>
                 <small>
                   {hud.shop
-                    ? '已发现 ' + found.size + ' / ' + shops.length + ' 家店'
+                    ? '已发现 ' + found.size + ' / ' + shops.length + (Merchant ? ' 处' : ' 家店')
                     : 'MY PORTLAND　/　街区手记'}
                 </small>
                 <h2>{target.name}</h2>
                 {hud.shop && <address>{hud.shop.address} · Portland, OR</address>}
                 <p>{hud.shop ? shopNote(hud.shop) : target.note}</p>
-                {hud.shop && (
+                {hud.shop && Merchant && <Merchant shop={hud.shop} found={found} land={land} />}
+                {hud.shop && !Merchant && (
                   <div className="evidence">
                     {hud.shop.kind === 'cart'
                       ? '摊位位置按资料估算'
@@ -333,7 +345,7 @@ export function mountExplorer({
                     · 营业情况请向店方确认
                   </div>
                 )}
-                {hud.shop && (
+                {hud.shop && !Merchant && (
                   <div className="links">
                     {hud.shop.site && (
                       <a target="_blank" rel="noreferrer" href={hud.shop.site}>
