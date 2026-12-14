@@ -2,6 +2,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100vw - 42px);
   left: 50%;
   transform: translateX(-50%);
   bottom: max(28px, env(safe-area-inset-bottom));
@@ -40,34 +44,26 @@
 #coffee button:disabled {
   cursor: default;
 }
-@media (pointer: fine) {
-  #coffee button:not(:disabled):before {
-    content: attr(data-key);
-    display: inline-block;
-    margin-right: 9px;
-    font: 650 12px system-ui;
-    border: 1px solid currentColor;
-    opacity: 0.84;
-    padding: 1px 4px;
-    border-radius: 4px;
-  }
+#coffee button:not(:disabled):before {
+  content: attr(data-key);
+  display: inline-block;
+  margin-right: 9px;
+  font: 650 12px system-ui;
+  border: 1px solid currentColor;
+  opacity: 0.84;
+  padding: 1px 4px;
+  border-radius: 4px;
 }
 #tour.indoors :is(#guide, #mini, #info),
 #tour.at-door #guide {
   display: none;
 }
-@media (max-width: 760px), (pointer: coarse) {
+@media (max-width: 760px) {
   #tour.at-door #info {
     display: none;
   }
   #tour #coffee:not([hidden]) {
-    left: auto;
-    right: 12px;
-    transform: none;
-    bottom: 47px;
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: calc(100vw - 145px);
+    max-width: calc(100vw - 32px);
     gap: 2px;
   }
   #coffee small {
@@ -100,33 +96,6 @@
 #coffee-sound[data-muted='true'] .muted {
   display: block;
 }
-@media (min-width: 761px) and (pointer: fine) {
-  #tour #coffee:not([hidden]) {
-    max-width: calc(100vw - 42px);
-    flex-wrap: wrap;
-    justify-content: center;
-    width: max-content;
-  }
-}
-
-/* These two close views don't require a thumbstick. Leave room for the plate. */
-#tour.at-table #pad,
-#tour.at-case #pad {
-  display: none;
-}
-@media (max-width: 760px), (pointer: coarse) {
-  #tour:is(.at-table, .at-case) #coffee:not([hidden]) {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: calc(100vw - 32px);
-    bottom: max(36px, env(safe-area-inset-bottom));
-  }
-  #tour:is(.at-table, .at-case) #coffee button {
-    min-height: 42px;
-  }
-}
 @media (max-width: 355px) {
   #coffee small {
     font-size: 12px;
@@ -146,12 +115,39 @@
 #coffee button:not(:disabled):active {
   transform: translateY(1px);
 }
-@media (max-width: 760px), (pointer: coarse) {
+@media (max-width: 760px) {
   #tour #coffee button {
     min-height: 42px;
     min-width: 46px;
   }
   #tour #coffee small {
     white-space: normal;
+  }
+}
+
+/* Where the cup passes the camera keep the small status above the food. */
+#tour.tasting #coffee:not([hidden]) {
+  top: max(75px, calc(env(safe-area-inset-top) + 56px));
+  bottom: auto;
+  padding: 3px 6px;
+}
+#tour.tasting #coffee small {
+  display: none;
+}
+#tour.tasting #coffee button {
+  padding: 8px 14px;
+  min-height: 0;
+}
+@media (max-height: 500px) {
+  #tour.tasting #coffee:not([hidden]) {
+    top: 14px;
+    left: 18%;
+    transform: none;
+  }
+}
+@media (max-width: 700px) {
+  #tour.indoors #coffee-sound {
+    right: 12px;
+    top: max(15px, env(safe-area-inset-top));
   }
 }

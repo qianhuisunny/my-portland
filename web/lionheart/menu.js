@@ -2,6 +2,12 @@ import menu from '../../shops/lionheart/menu.json' with { type: 'json' }
 
 export { menu }
 export const { drinks, pastries } = menu
+// Older saves stored the translated name. Keep that visit and remember IDs from now on.
+export const lastDrinkIndex = (value) =>
+  Math.max(
+    0,
+    drinks.findIndex((d) => d.id === value || d.name === value || d.en === value),
+  )
 export const dollars = (cents) => '$' + (cents / 100).toFixed(2)
 
 // The catalogue is the sole authority for both the visual receipt and the

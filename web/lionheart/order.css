@@ -166,7 +166,7 @@
   background: #fff1d9;
 }
 #coffee-menu .check {
-  padding: 29px 31px 21px;
+  padding: 17px 31px 26px;
   min-width: 0;
 }
 #coffee-menu .station {
@@ -186,12 +186,19 @@
 #coffee-menu .station a:hover {
   text-decoration: underline;
 }
-#coffee-menu .station span {
-  font-size: 11px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  max-width: 110px;
+#coffee-menu .station .language-switch {
+  margin-left: auto;
+  margin-right: 28px;
+}
+#coffee-menu .language-switch button {
+  font:
+    600 11px Arial,
+    sans-serif;
+  padding: 7px 9px;
+}
+#coffee-menu .treats button > span:not(.pick) {
+  min-width: 0;
+  line-height: 1.25;
 }
 #coffee-menu .variety {
   padding: 17px 0 20px;
@@ -325,7 +332,7 @@
     serif;
   font-variant-numeric: lining-nums;
 }
-#coffee-menu .fineprint {
+#coffee-menu [role='alert'] {
   text-align: center;
   font-size: 11px;
   color: #765e4b;
@@ -372,7 +379,7 @@
     height: 40px;
     margin-top: 9px;
   }
-  #coffee-menu .fineprint {
+  #coffee-menu [role='alert'] {
     margin-top: 5px;
   }
   #coffee-menu .dismiss {
@@ -391,8 +398,8 @@
   #coffee-menu .variety i {
     font-size: 26px;
   }
-  #coffee-menu .station span {
-    max-width: 87px;
+  #coffee-menu .station .language-switch {
+    margin-right: 40px;
   }
   #coffee-menu .station {
     gap: 6px;
@@ -453,8 +460,8 @@
   #coffee-menu .station {
     justify-content: space-between;
   }
-  #coffee-menu .station span {
-    max-width: 123px;
+  #coffee-menu .station .language-switch {
+    margin-right: 0;
   }
   #coffee-menu .variety {
     padding: 9px 0 14px;
@@ -478,7 +485,7 @@
   #coffee-menu .confirm {
     margin-top: 13px;
   }
-  #coffee-menu .fineprint {
+  #coffee-menu [role='alert'] {
     margin-top: 9px;
   }
 }
@@ -516,7 +523,7 @@
   #coffee-menu .treats img {
     width: 42px;
   }
-  #coffee-menu .fineprint {
+  #coffee-menu [role='alert'] {
     font-size: 10px;
   }
 }

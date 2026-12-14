@@ -79,12 +79,12 @@ test('near field contains transparent glazing and separate 3D merchandise, both 
   assert.equal(readFileSync('world/city/display.png').readUInt32BE(16), 128)
 })
 
-test('walking toolbar only offers the warm scene and the whitebox', () => {
+test('Beaverton has one walking look and no keyboard override', () => {
   const page = readFileSync('web/main.jsx', 'utf8')
-  const tools = page.split('id="sample"')[1].split('</div>')[0]
-  assert.deepEqual(
-    [...tools.matchAll(/data-look="([^"]+)"/g)].map((m) => m[1]),
-    ['gold', 'white'],
-  )
-  assert.equal(tools.match(/<button/g).length, 2)
+  const walk = readFileSync('web/walk.js', 'utf8')
+  const look = readFileSync('web/watson/sample.js', 'utf8')
+  assert.doesNotMatch(page, /data-look|白模|雨后暖光|id="pad"/)
+  assert.doesNotMatch(walk, /sample\.toggle|sample\.select|#pad/)
+  assert.doesNotMatch(look, /mode !== 'white'|data-look/)
+  assert.match(page, /<LanguageToggle/)
 })

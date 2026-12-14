@@ -1,3 +1,4 @@
+import { text as t, onLanguageChange } from '../language.js'
 import music from '../../shops/lionheart/sound/rain-at-first.mp3?url'
 import murmur from '../../shops/lionheart/sound/tables.mp3?url'
 
@@ -21,7 +22,7 @@ export function cafeAudio(button) {
     button.hidden = !Context
     const off = muted || !ctx || ctx.state !== 'running'
     button.dataset.muted = String(off)
-    button.title = off ? '开启店内声音' : '静音'
+    button.title = off ? t('开启店内声音', 'Turn on café sound') : t('静音', 'Mute')
     button.setAttribute('aria-label', button.title)
   }
   function release() {
@@ -118,6 +119,7 @@ export function cafeAudio(button) {
       true,
     )
   }
+  onLanguageChange(label)
   document.addEventListener('visibilitychange', () => {
     apply()
     if (document.hidden) ctx?.suspend().catch(() => {})

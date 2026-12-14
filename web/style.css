@@ -193,7 +193,7 @@ aside {
   border-radius: 12px;
 }
 #tour,
-.walking > :not(canvas, #tour, #credit) {
+.walking > :not(canvas, #tour, #credit, .language-switch) {
   display: none;
 }
 .walking #tour {
@@ -246,21 +246,7 @@ aside {
   font-size: 13px;
   pointer-events: none;
 }
-#tour #pad {
-  display: none;
-  bottom: 32px;
-  left: 22px;
-  touch-action: none;
-  border-radius: 50%;
-  width: 90px;
-  height: 90px;
-  padding: 0;
-  background: radial-gradient(#183e40 24%, #fff9 26%);
-}
-@media (pointer: coarse), (max-width: 700px) {
-  #tour #pad {
-    display: block;
-  }
+@media (max-width: 700px) {
   #help {
     display: none;
   }
@@ -307,32 +293,58 @@ aside {
   background: #8d4026;
   color: #fff;
 }
-#tour #sample {
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: #efe7da;
+  gap: 2px;
+}
+main > .language-switch {
   position: absolute;
-  top: 17px;
+  top: max(17px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  padding: 4px;
-  white-space: nowrap;
+  background: #fffaf2f2;
+  box-shadow: 0 2px 14px #20343526;
+  z-index: 1;
 }
-#sample button {
-  font-size: 12px;
-  padding: 10px;
-  border-radius: 10px;
+.language-switch button {
+  min-width: 42px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  color: #36564d;
+  font:
+    600 12px/1.2 Arial,
+    sans-serif;
 }
-#sample button[aria-pressed='true'] {
-  background: #9f4628;
-  color: #fff;
+.language-switch button:hover {
+  background: #153e3512;
 }
-@media (max-width: 700px), (pointer: coarse) {
-  #tour #sample {
-    top: 70px;
-    left: 16px;
+.language-switch button[aria-pressed='true'] {
+  background: #1c4438;
+  color: #fff8e9;
+}
+.language-switch button:focus-visible {
+  outline: 2px solid #c8753b;
+  outline-offset: 2px;
+}
+.walking.clean > .language-switch {
+  display: none;
+}
+@media (max-width: 700px) {
+  main.walking:not(:has(.indoors, .at-door)) > .language-switch {
+    top: 86px;
+  }
+  main:not(.walking) > .language-switch {
+    left: auto;
+    right: 78px;
     transform: none;
   }
-  #sample button {
-    padding: 8px;
-    font-size: 11px;
+  .language-switch button {
+    min-width: 38px;
+    padding: 10px 7px;
   }
   #see-watson {
     font-size: 10px;
@@ -340,20 +352,12 @@ aside {
     margin-top: 5px;
   }
 }
-#tour:has(#sample:not([hidden])) #help {
+#tour #help {
   display: none;
 }
 
-#tour:has(#sample:not([hidden])) #mini {
-  width: 96px;
-}
 .walking.clean #tour {
   display: none;
-}
-@media (max-width: 700px), (pointer: coarse) {
-  #tour:has(#sample:not([hidden])) #mini {
-    width: 60px;
-  }
 }
 
 #tour #guide {
@@ -428,7 +432,7 @@ aside {
 #tour #back {
   font-size: 13px;
 }
-@media (max-width: 700px), (pointer: coarse) {
+@media (max-width: 700px) {
   #tour #info {
     top: 14px;
     bottom: auto;
@@ -439,17 +443,12 @@ aside {
   #where {
     font-size: 12px;
   }
-  #tour #sample {
-    top: 76px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
   #tour #guide {
     bottom: 38px;
-    left: 64%;
+    left: 50%;
   }
   #stops:not([hidden]) {
-    left: calc(50% - 14vw);
+    left: 50%;
     max-height: 48vh;
   }
   #stops button {
@@ -503,14 +502,14 @@ aside {
   padding: 5px 11px;
   margin: 0 0 2px;
 }
-#tour:has(#sample:not([hidden])) #mini {
+#tour #mini {
   width: 116px;
 }
 .clean #tour #guide {
   display: none;
 }
-@media (max-width: 700px), (pointer: coarse) {
-  #tour:has(#sample:not([hidden])) #mini {
+@media (max-width: 700px) {
+  #tour #mini {
     width: 66px;
   }
   #guide #auto {
@@ -524,12 +523,6 @@ aside {
   #guide #progress {
     font-size: 11px;
     margin: 0 2px;
-  }
-  #tour #sample {
-    top: 90px;
-  }
-  #tour #sample button {
-    padding: 7px;
   }
   #tour #guide {
     left: auto;
@@ -594,7 +587,7 @@ aside {
   font-size: 13px;
 }
 
-@media (max-width: 700px), (pointer: coarse) {
+@media (max-width: 700px) {
   #tour #info {
     white-space: normal;
     max-width: 115px;
@@ -610,9 +603,6 @@ aside {
     bottom: 95px;
     max-height: none;
     z-index: 2;
-  }
-  #tour:has(#stops:not([hidden])) #pad {
-    visibility: hidden;
   }
 }
 
@@ -683,5 +673,21 @@ aside {
 @media (max-width: 700px) {
   #info #where {
     max-width: 38vw;
+  }
+}
+
+@media (max-width: 480px) {
+  main:not(.walking) > .language-switch {
+    top: 166px;
+    right: 22px;
+  }
+  footer {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  nav button {
+    padding-inline: 6px;
+    font-size: 11px;
   }
 }
