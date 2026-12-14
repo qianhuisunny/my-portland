@@ -49,7 +49,8 @@
 - 1 单位 = 1 米。记录地理数据来源、许可、日期、坐标系、共享原点、轴向和导出变换。依据 GIS、可用航拍、广场平面图及用户照片校准。截图仅作参考。标注估算值，不虚构测量结果。
 - 保留道路角度、铁路、建筑占地、门面顺序、出入口、停车位与绿化岛。以路口误差 1–2 米、重点建筑轮廓约 1 米、重点入口约 0.5 米为目标，仅在有依据时报告实测误差。
 - S 级互动店做精细内外饰、碰撞、进出、推荐内容及约定的点餐等交互。A 级地标和集市模块化精制、局部互动。B 级如 Petco 只做准确外壳、招牌、门窗和碰撞。C 级远景批量生成。简化细节时保留地理位置和尺度。
-- world/ 按区域分块，shops/<slug>/ 独立维护 source.blend、build.py、exterior.glb、interior.glb、textures/、lightmaps/、references/ 和 interactions.json。公共资源放 shared-assets/，网页代码放 web/。私人参考照片不随网站发布。
+- S 级商店按[片区收藏清单](assets/shops/README.md)制作。在 `assets/shops/<district>/favorites.json` 登记用户选定的门店。开工前运行 `npm run shops -- --next` 核对顺序和认领状态。一次领一家。可并行，每家由独立 agent 在独立分支和工作树制作。名称使用 `shop-<district>-<slug>-<会话短ID>`。已有开间或地点手记不能作为 S 级入选依据。
+- world/ 按区域分块，网页交互放 `web/shops/<district>/<slug>/`。单店在 `assets/shops/<district>/<slug>/` 独立维护 source.blend、build.py、exterior.glb、interior.glb、textures/、lightmaps/、references/ 和 interactions.json。公共资源放 shared-assets/，网页代码放 web/。私人参考照片不随网站发布。
 
 ## 每次迭代
 
