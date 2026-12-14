@@ -4,11 +4,15 @@ const shortcuts = ['e', 'f', 'r', 'x']
 
 export function bindActions(bar) {
   const buttons = Array.from(bar.querySelectorAll('button'))
+  const commands = []
   const label = bar.querySelector('small')
   bar.setAttribute('role', 'group')
   bar.setAttribute('aria-label', '店内操作')
   buttons.forEach((button, i) => {
     const key = shortcuts[i].toUpperCase()
+    // A DOM click receives a PointerEvent. Commands take no arguments:
+    // in particular counter(pastryId = null) must never receive that event.
+    button.onclick = () => commands[i]?.()
     button.dataset.key = key
     button.setAttribute('aria-keyshortcuts', key)
   })
@@ -40,7 +44,7 @@ export function bindActions(bar) {
       if (text && button.textContent !== text) button.textContent = text
       if (button.hidden !== !text) button.hidden = !text
       if (button.disabled !== !fn) button.disabled = !fn
-      button.onclick = fn || null
+      commands[i] = text && fn ? fn : null
     })
   }
 }
