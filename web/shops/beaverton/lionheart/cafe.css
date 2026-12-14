@@ -29,7 +29,11 @@
   background: #f8e8ce;
   color: #432b22;
 }
-#coffee button:hover {
+#coffee button:focus-visible {
+  outline: 2px solid #ffda8a;
+  outline-offset: 2px;
+}
+#coffee button:hover:not(:disabled) {
   background: #ffd59c;
   color: #352823;
 }
@@ -37,12 +41,13 @@
   cursor: default;
 }
 @media (pointer: fine) {
-  #coffee button:first-of-type:not(:disabled):before {
-    content: 'E';
+  #coffee button:not(:disabled):before {
+    content: attr(data-key);
     display: inline-block;
     margin-right: 9px;
-    font: bold 12px Georgia;
-    border: 1px solid #99674788;
+    font: 650 12px system-ui;
+    border: 1px solid currentColor;
+    opacity: 0.84;
     padding: 1px 4px;
     border-radius: 4px;
   }
@@ -129,5 +134,24 @@
   }
   #coffee button {
     padding: 10px 5px;
+  }
+}
+
+#coffee button:not(:first-of-type):not(:hover) {
+  background: #ffffff0d;
+}
+#coffee button[data-key='X']:not(:hover) {
+  color: #f4c9ae;
+}
+#coffee button:not(:disabled):active {
+  transform: translateY(1px);
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #tour #coffee button {
+    min-height: 42px;
+    min-width: 46px;
+  }
+  #tour #coffee small {
+    white-space: normal;
   }
 }
