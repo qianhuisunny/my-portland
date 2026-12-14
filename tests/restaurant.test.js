@@ -6,7 +6,7 @@ import { clear } from '../web/city/clearance.js'
 import { entryFor, shopAt } from '../web/shops/beaverton/registry.js'
 import { floorPlan } from '../web/shops/beaverton/restaurant.js'
 
-for (const slug of ['happy-lamb-hot-pot']) {
+for (const slug of ['happy-lamb-hot-pot','yuzu']) {
   const root = 'assets/shops/beaverton/' + slug + '/'
   const plan = JSON.parse(readFileSync(root + 'interactions.json'))
   const {world,local,walkable,start} = floorPlan(plan)

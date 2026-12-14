@@ -20,6 +20,7 @@ const places = [
   ['Broadway', 155, -147, 9],
   ['1st Street Pocha', 87.1, -32.345, 6],
   ['Happy Lamb', 554.075, -614.725, 7],
+  ['Yuzu', 773.16, -473.625, 5],
   ['Petco', 673, -470, 10],
   ['Asian Family Market', 548, -650, 9],
   ['City Park', 85, 245, 1],
