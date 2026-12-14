@@ -3,10 +3,12 @@ import { Service } from './lionheart/Service.jsx'
 import { PochaService } from './1st-street-pocha/Service.jsx'
 import { pocha } from './1st-street-pocha/visit.js'
 import { localShops } from './registry.js'
+import { happyLamb } from './happy-lamb-hot-pot/index.jsx'
 
 export const shopModules = {
   lionheart: { Service, create: coffeeShop },
   '1st-street-pocha': { Service: PochaService, create: pocha },
+  'happy-lamb-hot-pot': happyLamb,
 }
 
 export function createVisits(...args) {

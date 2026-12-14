@@ -56,9 +56,12 @@
       "name": "Happy Lamb Hot Pot",
       "area": "Canyon Place",
       "address": "3861 SW 117th Ave, Suite A, Beaverton, OR 97005",
-      "status": "queued",
-      "priority": 3,
-      "brief": "轻量探店，保留广场柱廊、红灯笼和热锅，简单看看即可。",
+      "status": "playable",
+      "entry": {
+        "title": "快乐小羊",
+        "label": "Canyon Place · 看看鸳鸯锅",
+        "fallback": "plaza"
+      },
       "frontage": { "building": 317887960, "edge": 4 },
       "note": "从停车场走向这排廊柱，红灯笼后面能看到桌上的火锅。沿柱廊往北走就是亚洲超市。",
       "sources": [

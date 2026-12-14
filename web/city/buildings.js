@@ -56,7 +56,9 @@ export function building(batch, b, near, facade = { windows, storefront }) {
     axis
   const faces = []
   edges(b, (X, Z, a, w, index) => {
-    if (isCafeEdge(b, index) || shopAt(b, index)) return
+    if (isCafeEdge(b, index)) return
+    const shop = shopAt(b, index)
+    if (shop && !b.mall) return
     if (w > long) {
       long = w
       axis = a
@@ -67,7 +69,8 @@ export function building(batch, b, near, facade = { windows, storefront }) {
       best = score
       chosen = faces.length
     }
-    faces.push([X, Z, a, w, facade.windows(b, index, X, Z, w)])
+    // A modeled bay keeps its surrounding mall roof and columns.
+    faces.push([X, Z, a, w, shop ? [] : facade.windows(b, index, X, Z, w)])
   })
   for (const [i, [X, Z, a, w, shops]] of faces.entries()) {
     const f = batch.frame(X, Z, a, base),
