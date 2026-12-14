@@ -17,4 +17,4 @@
 4. **橱窗必须有空间**。真实开洞、窗框、门把、窗台、透明玻璃和随视角变化的克制反射。玻璃后有实际前中后景，咖啡馆有桌椅吊灯，零售有架台商品，餐车有操作台。贴窗横移能看到遮挡关系改变。不得用一张室内贴图糊满玻璃。S 级可进入、互动、阅读推荐和体验约定玩法，A 级地标局部互动，B 级准确外壳和橱窗，C 级远景简化。区分展示层和可进入室内。
 5. **画面只留雨后暖光和白模**。步行默认雨后暖光，潮湿路面、柔光、常绿与季节色延续现有风格。白模用于同机位对照。保留桌面 WASD、触控、沿线漫步、地点手记与本地进度。不要新增天气或滤镜开关。
 6. **网页验收**。React + Vite + Three.js / WebGL，Blender Python 生成可复现资产。静态精品资产按 AGENTS.md 做 Cycles、独立 UV 与光照烘焙。按距离加载、实例化、LOD，室内按需加载。反复对照真实照片和网页截图，至少检查主街双向、十字路口、沿橱窗横移、转角与支路、切换白模、交互与碰撞。记录实际设备、分辨率、加载和帧率，注明未测试项与估算内容。
-7. **并行开发**。每个会话读 AGENTS.md，从最新 origin/main 建专属 codex 分支和 worktree，关联本会话，npm ci，各用不同端口。区域数据放 world/<slug>/，区域逻辑放 web/<slug>/，单店放 shops/<slug>/。不要覆盖 Beaverton 地图或把单区数据写死在共享渲染器。共享接口变动集中协调。npm run check 后走草稿 PR、CI、合并、Pages 验证。
+7. **并行开发**。每个会话读 AGENTS.md，从最新 origin/main 建专属 codex 分支和 worktree，关联本会话，npm ci，各用不同端口。区域数据放 world/<slug>/，区域逻辑放 web/<slug>/，S 级收藏按片区登记在 `assets/shops/<district>/favorites.json`，单店资产放 `assets/shops/<district>/<slug>/`，交互放 `web/shops/<district>/<slug>/`。不要覆盖 Beaverton 地图或把单区数据写死在共享渲染器。共享接口变动集中协调。npm run check 后走草稿 PR、CI、合并、Pages 验证。

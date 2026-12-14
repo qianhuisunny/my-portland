@@ -1,4 +1,4 @@
-import { local as cafeLocal } from '../lionheart/layout.js'
+import { local as cafeLocal } from '../shops/beaverton/lionheart/layout.js'
 import { rise } from '../city/grade.js'
 import * as T from 'three'
 import layout from '../../world/watson/facades.json'

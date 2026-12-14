@@ -1,4 +1,4 @@
-"""Blender 4.3 / bpy 4.3.0. Run python shops/lionheart/build.py.
+"""Blender 4.3 / bpy 4.3.0. Run python assets/shops/beaverton/lionheart/build.py.
 Coordinates in metres: x along 1st, y towards the rear, z up.
 Quads on large static surfaces get a dedicated unwrapped irradiance atlas.
 """
