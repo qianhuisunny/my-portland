@@ -302,6 +302,41 @@ test('direct and pastry-case orders never pass a DOM click as the menu item ID',
   assert.deepEqual(order.items, [{ id: 'latte', priceCents: 550 }])
 })
 
+test('order uses the new pastry even if next and order happen in a single frame', () => {
+  const buttons = Array.from({ length: 2 }, () => ({ dataset: {}, setAttribute() {} }))
+  const bar = {
+    ownerDocument: { addEventListener() {} },
+    setAttribute() {},
+    querySelectorAll: () => buttons,
+    querySelector: () => ({}),
+  }
+  let inspection = 2,
+    order
+  const show = bindActions(bar, refresh)
+  function refresh() {
+    const item = caseItems[inspection]
+    show(
+      item.en,
+      [
+        'Order this',
+        () => {
+          order = ticket('latte', item.id)
+        },
+      ],
+      [
+        'Next pastry',
+        () => {
+          inspection = (inspection + 1) % caseItems.length
+        },
+      ],
+    )
+  }
+  refresh()
+  buttons[1].onclick()
+  buttons[0].onclick()
+  assert.equal(order.items[1].id, 'pumpkin-muffin')
+})
+
 test('cup and pastry rest on one level surface from pickup to every seat and back', () => {
   const table = new Group(),
     eye = new PerspectiveCamera(65)

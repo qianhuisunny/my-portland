@@ -280,14 +280,12 @@ export function placeSetting(parent, drink, pastry, receipt) {
     }
     g.font = 'bold 37px monospace'
     g.textAlign = 'left'
-    g.fillText('USD', 18, 403)
+    g.fillText('TOTAL', 18, 403)
     g.textAlign = 'right'
     g.fillText(dollars(receipt.totalCents), 365, 403)
     g.textAlign = 'center'
     g.font = 'italic 39px Georgia'
     g.fillText('Thank you!', 192, 481)
-    g.font = 'bold 18px monospace'
-    g.fillText('MY PORTLAND   /   IN GAME', 192, 536)
   })
   const geo = new T.PlaneGeometry(0.09, 0.134, 1, 16)
   const pos = geo.attributes.position

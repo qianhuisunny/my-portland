@@ -18,42 +18,19 @@ export function setupSample(scene, sun, hemi, terrain, refresh) {
   group.add(block)
   scene.add(group)
   let depot,
-    loaded = 0,
     active = false,
-    mode = 'gold',
-    lastLook,
     apply,
     city,
     originalFog,
     originalSky
-  const ready = () => {
-    loaded++
-    refresh()
-  }
-  const display = new T.TextureLoader().load(bounce, ready)
+  const display = new T.TextureLoader().load(bounce, refresh)
   display.colorSpace = T.SRGBColorSpace
-  const light = new T.TextureLoader().load(baked, ready)
-  const skyMap = new T.TextureLoader().load(visibility, ready)
+  const light = new T.TextureLoader().load(baked, refresh)
+  const skyMap = new T.TextureLoader().load(visibility, refresh)
   group.visible = false
-  const hud = document.querySelector('#sample')
-  function focus(hide) {
-    hud.closest('main').classList.toggle('clean', hide)
-  }
-  window.addEventListener('keydown', (e) => {
-    if (!hud.hidden && !e.repeat && e.key.toLowerCase() === 'h')
-      focus(!hud.closest('main').classList.contains('clean'))
-  })
-  const modes = hud.querySelectorAll('[data-look]')
-  const fog = new T.Fog(0xd4d9dc, 34, 236)
-  function select(look) {
-    mode = look
-    modes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.look === mode)))
-    refresh()
-  }
-  modes.forEach((b) => (b.onclick = () => select(b.dataset.look)))
-  select(mode)
+  const fog = new T.Fog(0xf0d1ad, 34, 236)
   function activate(on) {
-    if (on === active && (!on || lastLook === mode)) return
+    if (on === active) return
     if (on && !apply) {
       apply = surfaces(scene, group, random, light, skyMap)
       autumn(block, random, terrain)
@@ -68,8 +45,6 @@ export function setupSample(scene, sun, hemi, terrain, refresh) {
       originalFog = scene.fog
       originalSky = scene.background
     }
-    lastLook = mode
-    fog.color.setHex(0xf0d1ad)
     scene.fog = on ? fog : originalFog
     scene.background = on ? fog.color : originalSky
     hemi.color.setHex(on ? 0xd2e1ff : 0xf5faff)
@@ -85,10 +60,8 @@ export function setupSample(scene, sun, hemi, terrain, refresh) {
   }
   return {
     update(pos) {
-      if (!pos && !hud.hidden) focus(false)
-      hud.hidden = !pos
       const entering = !active
-      activate(!!pos && loaded === 3 && mode !== 'white')
+      activate(!!pos)
       if (active) {
         if (entering) city.animate(pos, 0)
         block.visible = Math.hypot(pos.x - 68, pos.z + 46) < 295
@@ -102,15 +75,11 @@ export function setupSample(scene, sun, hemi, terrain, refresh) {
     animate(pos, dt) {
       return active && city.animate(pos, dt)
     },
-    select,
-    toggle() {
-      if (!hud.hidden) select(mode === 'white' ? 'gold' : 'white')
-    },
     trainAt(x, z) {
       return active && city.trainAt(x, z)
     },
     blocked(x, z) {
-      return mode !== 'white' && obstacles.blocked(x, z)
+      return obstacles.blocked(x, z)
     },
   }
 }

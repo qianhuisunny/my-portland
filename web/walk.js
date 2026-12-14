@@ -1,7 +1,8 @@
+import { text as t, onLanguageChange } from './language.js'
 import { coffeeShop } from './lionheart/cafe.js'
 import { lookingAt, shopStops } from './city/shops.js'
 import { guidedWalk, paintTrail, walkTitle } from './city/guide.js'
-import { places, destination, nearestPlace, notes } from './city/destinations.js'
+import { places, destination, nearestPlace, notes, englishNotes } from './city/destinations.js'
 import { rise } from './city/grade.js'
 import { setupSample } from './watson/sample.js'
 import { views } from './watson/area.js'
@@ -20,6 +21,20 @@ const shopNotes = {
   'LoRo Coffee': '这家咖啡店与 Ranch Pizza 共享空间。试试沿 Lombard 走几步，找到另一块招牌。',
   'Nak Won': 'Watson 街角的韩餐馆。看过窗内的餐桌后，向东走几步就能找到 1st Street Pocha。',
 }
+const englishShopNotes = {
+  'Lionheart Coffee Company':
+    'Follow the curved window around to 1st and step into the recessed doorway at 4590. Order a coffee at the counter and try the long window table.',
+  'Clockwork Rose Tea Emporium':
+    'Behind the striped awning is a steampunk tea room. Look for a brass pendulum and tiered cake stands.',
+  'Happy Lamb Hot Pot':
+    'Follow the covered walkway from the parking lot. Look beyond the red lanterns for hot pots on the tables. The Asian market is just north.',
+  'Forager Vintage':
+    'Look for clothes rails and folded sweaters in the window. Head east along the brick building and look up at the projecting signs.',
+  Kulfi: 'Follow the curve of The Round to the pink sign. Five colorful ice pops sit in the window.',
+  'LoRo Coffee': 'LoRo shares this corner with Ranch Pizza. Walk along Lombard to find the other sign.',
+  'Nak Won':
+    'This Korean restaurant sits on the corner of Watson. Walk east past the windows to 1st Street Pocha.',
+}
 export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi, reset) {
   const el = renderer.domElement,
     main = el.parentElement,
@@ -30,7 +45,6 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     pitch,
     distance,
     drag,
-    stick = [0, 0],
     active = false,
     changed = false
   let view = 0
@@ -43,7 +57,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   } catch {}
   function menuOpen(on) {
     menu.hidden = !on
-    if (on) menu.querySelector('p').textContent = walkTitle
+    if (on) menu.querySelector('p').textContent = walkTitle()
     chooser.setAttribute('aria-expanded', String(on))
   }
   chooser.onclick = () => menuOpen(menu.hidden)
@@ -72,15 +86,20 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   const autoButton = document.querySelector('#auto')
   let remain = 0
   function syncWalk() {
-    autoButton.textContent = auto.active ? '暂停漫步' : '沿线漫步'
+    autoButton.textContent = auto.active ? t('暂停漫步', 'Pause walk') : t('沿线漫步', 'Auto walk')
     autoButton.setAttribute('aria-pressed', String(auto.active))
     changed = true
   }
+  syncWalk()
+  onLanguageChange(syncWalk)
   autoButton.onclick = () => {
     if (auto.active) auto.stop()
     else if (!auto.start()) {
       menuOpen(true)
-      menu.querySelector('p').textContent = '距离路线较远，请先选择一个起点'
+      menu.querySelector('p').textContent = t(
+        '距离路线较远，请先选择一个起点',
+        'Choose a starting point closer to the route',
+      )
       return
     } else {
       menuOpen(false)
@@ -111,9 +130,14 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
       try {
         localStorage.setItem('beaverton.shops', JSON.stringify([...saved]))
       } catch {}
-      story.querySelector('small').textContent = 'MY PORTLAND　/　已发现 ' + saved.size + ' 家店'
+      story.querySelector('small').textContent =
+        'MY PORTLAND　/　' +
+        t(
+          '已发现 ' + saved.size + ' 家店',
+          saved.size + (saved.size === 1 ? ' shop' : ' shops') + ' discovered',
+        )
       story.querySelector('h2').textContent = name
-      const note = shopNotes[name]
+      const note = t(shopNotes[name], englishShopNotes[name])
       story.querySelector('p').textContent = [note, [address, 'Beaverton, OR'].filter(Boolean).join(' · ')]
         .filter(Boolean)
         .join('\n')
@@ -121,9 +145,9 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
         'https://www.google.com/maps/search/?api=1&query=' +
         encodeURIComponent([name, address, 'Beaverton OR'].filter(Boolean).join(', '))
     } else {
-      story.querySelector('small').textContent = 'MY PORTLAND　/　街区手记'
+      story.querySelector('small').textContent = 'MY PORTLAND　/　' + t('街区手记', 'Neighborhood notes')
       story.querySelector('h2').textContent = place[1]
-      story.querySelector('p').textContent = notes[place[0]]
+      story.querySelector('p').textContent = t(notes[place[0]], englishNotes[place[0]])
     }
     story.showModal()
   }
@@ -158,7 +182,6 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     pitch = -0.09
     distance = 0
     drag = null
-    stick = [0, 0]
     keys.clear()
     active = changed = true
     ctl.enabled = false
@@ -247,7 +270,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     if (way.r < 8 && place(way.x, way.z, way.u, way.v)) return
     const p = nearest(x, z, lanes)
     const l = Math.hypot(p.u, p.v) || 1
-    // Prefer an adjacent sidewalk to the traffic lane for unmapped footpaths.
+    //  Prefer an adjacent sidewalk to the traffic lane for unmapped footpaths.
     for (const offset of [4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9]) {
       const X = p.x + (offset * p.v) / l,
         Z = p.z - (offset * p.u) / l
@@ -265,10 +288,9 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     ctl.enabled = true
     keys.clear()
     drag = null
-    stick = [0, 0]
     sample.update(null)
     scene.background = scene.fog = null
-    main.classList.remove('walking')
+    main.classList.remove('walking', 'clean')
     reset(pos.x, pos.z)
   }
   document.querySelector('#walk').onclick = () => {
@@ -282,12 +304,15 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     if (paused() || e.metaKey || e.ctrlKey || e.altKey) return
     if (active && !e.repeat && e.key.toLowerCase() === 'e' && !cafe.act()) info.click()
     if (e.key === 'Escape' && !cafe.escape()) menu.hidden ? stop() : menuOpen(false)
-    if (active && !e.repeat && e.key.toLowerCase() === 'b') sample.toggle()
+    if (active && !e.repeat && e.key.toLowerCase() === 'h') main.classList.toggle('clean')
   })
   el.ondblclick = (e) => {
     if (active) return
     const ray = new T.Raycaster()
-    ray.setFromCamera({ x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 }, ctl.object)
+    ray.setFromCamera(
+      { x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 },
+      ctl.object,
+    )
     const p = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Vector3())
     // Iterate the ray against the sloping terrain rather than placing the
     // walker on the projection of a horizontal map at the origin.
@@ -316,18 +341,6 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     changed = true
   }
   el.onlostpointercapture = () => (drag = null)
-  const pad = document.querySelector('#pad')
-  pad.onpointerdown = (e) => {
-    pad.setPointerCapture(e.pointerId)
-    pad.onpointermove(e)
-  }
-  pad.onpointermove = (e) => {
-    if (!pad.hasPointerCapture(e.pointerId)) return
-    const b = pad.getBoundingClientRect()
-    stick = [(e.clientX - b.left - 45) / 30, (e.clientY - b.top - 45) / 30]
-    if (Math.hypot(...stick) < 0.18) stick = [0, 0]
-  }
-  pad.onlostpointercapture = () => (stick = [0, 0])
   const nearby = data.filter(([k]) => ['block', 'road', 'green', 'rail'].includes(k))
   function hud(styled) {
     const { x, z } = pos
@@ -354,7 +367,10 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
             ? 'Canyon Place'
             : 'Beaverton'
     document.querySelector('#meters').textContent =
-      '已走 ' + distance.toFixed(1) + ' m' + (auto.active ? ' · 余 ' + Math.round(remain) + ' m' : '')
+      t('已走 ', 'Walked ') +
+      distance.toFixed(1) +
+      ' m' +
+      (auto.active ? t(' · 余 ', ' · Remaining ') + Math.round(remain) + ' m' : '')
     mini.setTransform(2, 0, 0, 2, 150 - x * 2, 150 - z * 2)
     mini.fillStyle = '#e7e5dc'
     mini.fillRect(x - 76, z - 76, 152, 152)
@@ -390,7 +406,6 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   }
   window.addEventListener('blur', () => {
     drag = null
-    stick = [0, 0]
   })
   window.addEventListener('resize', () => (changed = true))
   return (dt) => {
@@ -401,11 +416,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     }
     const k = (n) => Number(keys.has(n))
     yaw += dt * 1.7 * (k('arrowleft') - k('arrowright'))
-    const v = new T.Vector3(
-      k('d') - k('a') + stick[0],
-      0,
-      k('s') - k('w') + k('arrowdown') - k('arrowup') + stick[1],
-    )
+    const v = new T.Vector3(k('d') - k('a'), 0, k('s') - k('w') + k('arrowdown') - k('arrowup'))
     if (auto.active && (v.lengthSq() || k('arrowleft') || k('arrowright'))) {
       auto.stop()
       syncWalk()
@@ -455,7 +466,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
         cafe.height() === undefined &&
         (sample.blocked(pos.x, pos.z) || sample.trainAt(pos.x, pos.z))
       ) {
-        // A map drop can predate texture loading or a change from whitebox.
+        // A map drop can predate the nearby street geometry.
         for (let r = 0.35; r <= 9; r += 0.35) {
           let found = false
           for (let j = 0; j < 18; j++) {

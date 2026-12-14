@@ -1,3 +1,4 @@
+import { text as t } from '../language.js'
 import path from '../../world/city/walk.json' with { type: 'json' }
 
 export function measure(path) {
@@ -11,7 +12,9 @@ export function measure(path) {
 }
 const route = measure(path)
 export const metres = route.metres
-export const walkTitle = '选择步行起点 · 橙线全长 ' + (metres / 1000).toFixed(2) + ' 公里'
+const km = (metres / 1000).toFixed(2)
+export const walkTitle = () =>
+  t('选择步行起点 · 橙线全长 ' + km + ' 公里', 'Choose a starting point · Orange route · ' + km + ' km')
 
 // Test a connector before starting so tapping "walk" never teleports across
 // a building, table or car. Explicit steering always returns control.

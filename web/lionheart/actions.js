@@ -1,18 +1,24 @@
+import { text as t } from '../language.js'
 // The fourth slot is always the exit. Keep the keys beside WASD and leave
 // arrows to the camera and the modal drink carousel.
 const shortcuts = ['e', 'f', 'r', 'x']
 
-export function bindActions(bar) {
+export function bindActions(bar, refreshActions) {
   const buttons = Array.from(bar.querySelectorAll('button'))
   const commands = []
   const label = bar.querySelector('small')
   bar.setAttribute('role', 'group')
-  bar.setAttribute('aria-label', '店内操作')
   buttons.forEach((button, i) => {
     const key = shortcuts[i].toUpperCase()
     // A DOM click receives a PointerEvent. Commands take no arguments:
     // in particular counter(pastryId = null) must never receive that event.
-    button.onclick = () => commands[i]?.()
+    button.onclick = () => {
+      if (!commands[i]) return
+      commands[i]()
+      // F and E can arrive between two WebGL frames. Bind the new item's
+      // action before the next key event, independent of the draw rate.
+      refreshActions?.()
+    }
     button.dataset.key = key
     button.setAttribute('aria-keyshortcuts', key)
   })
@@ -38,10 +44,12 @@ export function bindActions(bar) {
   // Update only slots that changed. A hidden shortcut must have no action.
   return (title, ...options) => {
     bar.hidden = false
+    const groupName = t('店内操作', 'Café actions')
+    if (bar.getAttribute?.('aria-label') !== groupName) bar.setAttribute('aria-label', groupName)
     if (title !== label.textContent) label.textContent = title
     buttons.forEach((button, i) => {
       const [text, fn] = options[i] || []
-      if (text && button.textContent !== text) button.textContent = text
+      if (button.textContent !== (text || '')) button.textContent = text || ''
       if (button.hidden !== !text) button.hidden = !text
       if (button.disabled !== !fn) button.disabled = !fn
       commands[i] = text && fn ? fn : null

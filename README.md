@@ -4,12 +4,12 @@
 
 [从 Pioneer 出发](https://qianhuisunny.github.io/my-portland/web/downtown/) · [PSU 校园](https://qianhuisunny.github.io/my-portland/web/downtown/#psu) · [RiverPlace 码头](https://qianhuisunny.github.io/my-portland/web/downtown/#marina) · [South Waterfront 缆车站](https://qianhuisunny.github.io/my-portland/web/downtown/#tram) · [地图资料与复现](world/downtown/README.md)
 
-[走进 Lionheart Coffee](https://qianhuisunny.github.io/my-portland/#lionheart) · 靠近店门或按 E 进店，点咖啡、取杯，选窗边或吧台坐下。按 E 或点屏幕提示喝一口，Esc 起身。详见[照片依据和复现方法](shops/lionheart/README.md)。
+[走进 Lionheart Coffee](https://qianhuisunny.github.io/my-portland/#lionheart) · 按 E 进店，F 看甜点，左右方向键换杯。确认点单后取餐，选窗边或吧台坐下。坐下后按 E 喝一口，F 吃甜点，R 起身。详见[照片依据和复现方法](shops/lionheart/README.md)。
 
 从 [City Library](https://qianhuisunny.github.io/my-portland/#library) 选「沿线漫步」，走约 2.96 公里，穿过市立公园、农贸市场、[Watson × 1st](https://qianhuisunny.github.io/my-portland/#watson)、Broadway、餐车区、[MAX Central](https://qianhuisunny.github.io/my-portland/#max)、The Reser、换乘中心，最后到 [Canyon Place](https://qianhuisunny.github.io/my-portland/#plaza)。从 [Petco](https://qianhuisunny.github.io/my-portland/#petco) 可以反向走。路线为游戏内设计。
 
-- 双击地图选点或在「探索街区」选择步行起点。WASD 步行，拖动转头，Shift 快走，Esc 返回。触屏使用左下角摇杆。手动移动会接管自动漫步。
-- 点带 ⓘ 的地名或按 E 阅读地点手记。走近商店，对准橱窗按 E 或点店名查看地址并记录发现。试试 [Lionheart](https://qianhuisunny.github.io/my-portland/#shop-lionheart-coffee-company) 和 [Clockwork Rose](https://qianhuisunny.github.io/my-portland/#shop-clockwork-rose-tea-emporium)。浏览器在本地保存到访记录。P 预览相机照片，H 收起界面，B 在场景与地理白模间切换。步行默认雨后暖光，V 切换附近机位。
+- 双击地图选点或在「探索街区」选择步行起点。在桌面浏览器用 WASD 步行，鼠标拖动转头，Shift 快走，Esc 返回。手动移动会接管自动漫步。
+- 点带 ⓘ 的地名或按 E 阅读地点手记。走近商店，对准橱窗按 E 或点店名查看地址并记录发现。试试 [Lionheart](https://qianhuisunny.github.io/my-portland/#shop-lionheart-coffee-company) 和 [Clockwork Rose](https://qianhuisunny.github.io/my-portland/#shop-clockwork-rose-tea-emporium)。浏览器在本地保存到访记录。P 预览相机照片，H 收起界面，V 切换附近机位。Beaverton 步行固定为雨后暖光。地图、街上和点单时都能切换中文或英文，浏览器会记住语言。
 - [场景研究、估算边界、重建和验收](docs/beaverton.md)
 
 [新街区共用要求](docs/neighborhood-brief.md)

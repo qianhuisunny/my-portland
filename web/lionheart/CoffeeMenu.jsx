@@ -1,6 +1,8 @@
 import './order.css'
 import React, { useEffect, useRef, useState } from 'react'
-import { dollars, drinks, pastries, menu, ticket } from './menu.js'
+import { text as t, getLanguage } from '../language.js'
+import { LanguageToggle } from '../LanguageToggle.jsx'
+import { dollars, drinks, pastries, menu, ticket, lastDrinkIndex } from './menu.js'
 
 const portraits = import.meta.glob('../../shops/lionheart/cards/*.webp', {
   eager: true,
@@ -71,8 +73,8 @@ function Carousel({ index, setIndex }) {
     <div
       className="beans"
       role="region"
-      aria-label="左右滑动选择咖啡"
-      aria-roledescription="轮播"
+      aria-label={t('选择咖啡', 'Choose a coffee')}
+      aria-roledescription={t('轮播', 'carousel')}
       onPointerDown={drag}
       onPointerMove={slide}
       onPointerUp={drop}
@@ -100,26 +102,26 @@ function Carousel({ index, setIndex }) {
           )
         })}
       </div>
-      <button className="pass prev" aria-label="上一杯" onClick={() => move(-1)}>
+      <button className="pass prev" aria-label={t('上一杯', 'Previous coffee')} onClick={() => move(-1)}>
         <Arrow back />
       </button>
-      <button className="pass next" aria-label="下一杯" onClick={() => move(1)}>
+      <button className="pass next" aria-label={t('下一杯', 'Next coffee')} onClick={() => move(1)}>
         <Arrow />
       </button>
       <div className="shelf">
-        <div className="bean-index" aria-label="饮品选项">
+        <div className="bean-index" aria-label={t('饮品选项', 'Coffees')}>
           {drinks.map((d, i) => (
             <button
               key={d.id}
-              aria-label={d.name + ' ' + d.en + ' ' + dollars(d.priceCents)}
-              title={d.name}
+              aria-label={t(d.name, d.en) + ' ' + dollars(d.priceCents)}
+              title={t(d.name, d.en)}
               aria-pressed={i === index}
               onClick={() => setIndex(i)}
             />
           ))}
         </div>
         <span>
-          {number(index + 1)} / {number(drinks.length)}　左右滑动选咖啡
+          {number(index + 1)} / {number(drinks.length)}　{t('← → 或拖动换杯', '← → or drag to browse')}
         </span>
       </div>
     </div>
@@ -131,20 +133,14 @@ export function CoffeeMenu() {
   const [index, setIndex] = useState(0)
   const [extra, setExtra] = useState(null)
   const [active, setActive] = useState(false)
-  const [visited, setVisited] = useState('')
+  const english = getLanguage() === 'en'
   const [declined, setDeclined] = useState(false)
   const current = drinks[index]
   const receipt = ticket(current.id, extra)
   useEffect(() => {
     const node = dialog.current
     const start = (event) => {
-      setVisited(event.detail.visited)
-      setIndex(
-        Math.max(
-          0,
-          drinks.findIndex((d) => d.name === event.detail.visited),
-        ),
-      )
+      setIndex(lastDrinkIndex(event.detail.visited))
       setExtra(event.detail.pastryId ?? null)
       setDeclined(false)
       setActive(true)
@@ -177,7 +173,7 @@ export function CoffeeMenu() {
     <dialog
       id="coffee-menu"
       ref={dialog}
-      aria-label="Lionheart Coffee 点单"
+      aria-label={t('Lionheart Coffee 点单', 'Order at Lionheart Coffee')}
       onKeyDown={choose}
       onClose={() => setActive(false)}
     >
@@ -192,22 +188,25 @@ export function CoffeeMenu() {
           />
           <div className="check">
             <div className="station">
-              <a href={menu.source} target="_blank" rel="noreferrer" title={'核价日期 ' + menu.checkedAt}>
+              <a
+                href={menu.source}
+                target="_blank"
+                rel="noreferrer"
+                title={t('查看门店菜单', 'View café menu')}
+              >
                 4590 SW WATSON AVE ↗
               </a>
-              {visited && <span>上次 · {visited}</span>}
+              <LanguageToggle />
             </div>
             <div aria-live="polite" aria-atomic="true" className="variety">
               <div>
                 <i lang="en">{current.en}</i>
                 <b>{dollars(current.priceCents)}</b>
               </div>
-              <strong>{current.name}</strong>
-              <span>{current.note}</span>
+              {!english && <strong>{current.name}</strong>}
+              <span>{t(current.note, current.noteEn)}</span>
             </div>
-            <div className="pairing">
-              配一份甜点<span>可选一份</span>
-            </div>
+            <div className="pairing">{t('配一份甜点', 'Add a pastry')}</div>
             <div className="treats">
               {pastries.map((p) => (
                 <button
@@ -220,8 +219,8 @@ export function CoffeeMenu() {
                 >
                   <img alt="" draggable={false} src={portrait(p)} />
                   <span>
-                    {p.name}
-                    <small lang="en">{p.en}</small>
+                    {t(p.name, p.en)}
+                    {!english && <small lang="en">{p.en}</small>}
                   </span>
                   <b>+{dollars(p.priceCents)}</b>
                   <span className="pick" aria-hidden="true">
@@ -231,16 +230,20 @@ export function CoffeeMenu() {
               ))}
             </div>
             <button className="confirm" onClick={submit}>
-              <span>确认点单</span>
+              <span>{t('确认点单', 'Place order')}</span>
               <b aria-live="polite">
                 {dollars(receipt.totalCents)} <Arrow />
               </b>
             </button>
-            <div className="fineprint">
-              {declined ? '订单未提交，请重新选择' : '店内享用　·　美元标价　·　游戏内点单，不会扣款'}
-            </div>
+            {declined && (
+              <div role="alert">{t('订单未提交，请重新选择', 'Order not placed. Please try again.')}</div>
+            )}
           </div>
-          <button className="dismiss" aria-label="取消点单" onClick={() => dialog.current.close()}>
+          <button
+            className="dismiss"
+            aria-label={t('取消点单', 'Close menu')}
+            onClick={() => dialog.current.close()}
+          >
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M2 2l12 12M2 14L14 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
