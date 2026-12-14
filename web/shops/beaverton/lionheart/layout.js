@@ -1,4 +1,4 @@
-import plan from '../../shops/lionheart/interactions.json' with { type: 'json' }
+import plan from '../../../../assets/shops/beaverton/lionheart/interactions.json' with { type: 'json' }
 
 export { plan }
 export const angle = Math.atan2(plan.front[1], plan.front[0])
