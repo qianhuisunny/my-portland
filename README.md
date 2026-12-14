@@ -6,6 +6,12 @@
 
 [S 级收藏与制作顺序](assets/shops/README.md) · `npm run shops` 查看各片区，`npm run shops -- --next` 查看下一家。
 
+[快乐小羊](https://qianhuisunny.github.io/my-portland/#happy-lamb-hot-pot) · 从 Canyon Place 的柱廊走进大厅，看看第一桌的鸳鸯锅。[门店制作说明](assets/shops/beaverton/happy-lamb-hot-pot/README.md)
+
+[Yuzu](https://qianhuisunny.github.io/my-portland/#yuzu) · 进暖帘跟女店主打招呼，沿过道走到明档，尝一碗酱油拉面。[门店制作说明](assets/shops/beaverton/yuzu/README.md)
+
+[Symposium Coffee](https://qianhuisunny.github.io/my-portland/web/tigard/) · 在 Tigard 老城看咖啡师拉花，坐到窗边喝拿铁。[门店制作说明](assets/shops/tigard/symposium-coffee-main-street/README.md) · [街区资料](world/tigard/README.md)
+
 [Coffee.Cup](https://qianhuisunny.github.io/my-portland/web/choban/) · 在 Life Time 对面的咖啡亭品尝烤贝果和白巧覆盆子司康。[街区说明](world/choban/README.md)
 
 [1st Street Pocha 晚市](https://qianhuisunny.github.io/my-portland/#1st-street-pocha) · 门口按 E 取号，等老板娘叫号，拼桌尝双味炸鸡和奶油辣炒年糕。[门店制作说明](assets/shops/beaverton/1st-street-pocha/README.md)

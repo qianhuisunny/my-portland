@@ -1,0 +1,16 @@
+{
+  "slug": "symposium-coffee-main-street",
+  "name": "Symposium Coffee",
+  "building": 456654794,
+  "edges": [1],
+  "arrival": [0, 10.5],
+  "door": [0, 0.85],
+  "counter": [0, -4.36],
+  "counterCup": [0, 1.15, -5.24],
+  "aisle": [0, -2.17],
+  "chair": [2.32, -2.17],
+  "seat": [2.32, -1.45],
+  "windowCup": [2.32, 0.87, -0.89],
+  "exit": [0, 2.85],
+  "item": "热拿铁"
+}

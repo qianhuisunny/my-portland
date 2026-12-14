@@ -18,11 +18,11 @@ npm run shops -- --next tigard
 
 ## 目录与状态
 
-当店铺位于另一张独立地图时，用 `entry.district` 指定 `web/` 下的地图目录，不在原地图虚构门面或落点。独立地图如 [Choban Lane](../../world/choban/README.md) 只在访问时加载。
+当店铺位于另一张独立地图时，用 `entry.district` 指定 `web/` 下的地图目录。独立地图如 [Choban Lane](../../world/choban/README.md) 和 [Tigard 老城](../../world/tigard/README.md) 只在访问时加载。新片区需在[地图入口](../../web/shops/beaverton/registry.js)中接入片区清单。不同地图的直达链接共用 slug 和店名别名，增加分店时注意避免重名。
 
 - `assets/shops/<district>/favorites.json` 保存片区 `district`、等级 `tier` 和门店列表 `favorites`。新增片区放同结构文件，命令自动发现。
 - `slug` 在片区内唯一，保持稳定。用 `name`、`area`、`address`、`sources` 区分分店和记录依据。`note` 用作已定位门面的地点手记。
-- `frontage` 关联门面的 `building` 与 `edge`。Beaverton 以 [storefronts.json](../../world/city/storefronts.json) 中的建筑、边和店名共同核对。没有地图覆盖时填 `null`，不推测坐标。
+- `frontage` 关联门面的 `building` 与 `edge`。Beaverton 以 [storefronts.json](../../world/city/storefronts.json) 中的建筑、边和店名共同核对。Tigard 的门面只关联自己的片区地图。暂无对应建筑轮廓时填 `null` 并说明定位依据。
 - `queued` 表示收藏待建，`priority` 是跨片区唯一的正整数，数字小的优先。普通门面仍可查看。待建店不提供进店入口。
 - 单店模型、生成脚本、贴图、音频和交互数据放在 `assets/shops/<district>/<slug>/`。将网页代码放在 `web/shops/<district>/<slug>/`。本地保留 `source.blend` 和私人 `references/`，不提交、不发布。
 - 店铺完成后，在片区接入交互和菜单。Beaverton 的实现见 [modules.js](../../web/shops/beaverton/modules.js) 和 [registry.js](../../web/shops/beaverton/registry.js)。将同一条记录改为 `playable`，移除 `priority`，设置 `entry.title`、`entry.label` 和现有安全落点 `entry.fallback`。运行 `npm run check`，用浏览器核对入口、碰撞、交互、退出和按距离加载后再提交。

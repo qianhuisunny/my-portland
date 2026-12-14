@@ -1,0 +1,12 @@
+.tigard section {background:#163838f5; width:430px; border-color:#f4d6a598}
+.tigard .title b {font-style:normal; letter-spacing:-.025em; color:#f6dbad}
+.tigard .title span {letter-spacing:.1em; font-size:10px}
+.tigard nav>* {background:#153c3df5}
+.tigard button:focus-visible {outline:3px solid #f7ae66}
+.sitting .pad {visibility:hidden}
+@media (pointer:coarse) {
+  main.tigard.sitting section {left:50%; max-width:94vw; width:340px; transform:translateX(-50%); right:auto}
+}
+@media (pointer:fine) {
+  .tigard [data-action]::before {content:"E"; font:600 12px Georgia; border:1px solid #54493277; border-radius:3px; padding:2px 4px; margin-right:8px}
+}

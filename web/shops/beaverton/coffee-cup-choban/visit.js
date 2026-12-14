@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lookAndMove } from '../../controls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { street } from '../../../choban/street.js'
 import { counter } from './counter.js'
@@ -111,7 +112,7 @@ export function visit(canvas, setView, setWhite) {
   p.set(plan.arrival[0],1.55,plan.arrival[1])
   let yaw = 0, pitch = .036, mode = 'loading', item, previous, hut, closed = false
   let path, destination, styled = true, bites = 0, elapsed = 0, delivery = 0, tasting = 0
-  let drag, last, frame, stage = 0
+  let last, frame, stage = 0
   const keys = new Set()
   const stick = [0,0]
   const signal = new AbortController()
@@ -195,32 +196,10 @@ export function visit(canvas, setView, setWhite) {
     }
   })
   on(window,'keyup',e=>keys.delete(e.key.toLowerCase()))
-  on(canvas,'pointerdown',e=>{
-    canvas.setPointerCapture(e.pointerId)
-    drag = [e.clientX,e.clientY]
+  lookAndMove(canvas,on,keys,stick,(dx,dy)=>{
+    yaw += dx
+    pitch = clamp(pitch+dy,-1.25,1.15)
   })
-  on(canvas,'pointermove',e=>{
-    if (!drag) return
-    yaw -= (e.clientX-drag[0])*.004
-    pitch = clamp(pitch-(e.clientY-drag[1])*.004,-1.25,1.15)
-    drag = [e.clientX,e.clientY]
-  })
-  on(canvas,'lostpointercapture',()=>drag=null)
-  const pad = document.querySelector('.pad')
-  const knob = pad.firstElementChild
-  const push = (e) => {
-    const box = pad.getBoundingClientRect()
-    const x=e.clientX-box.left-box.width/2, y=e.clientY-box.top-box.height/2
-    const scale = Math.max(32,Math.hypot(x,y))
-    stick[0]=x/scale
-    stick[1]=y/scale
-    knob.style.transform='translate('+stick[0]*27+'px,'+stick[1]*27+'px)'
-  }
-  const stop = () => { stick.fill(0); knob.style.transform = '' }
-  on(pad,'pointerdown',e=>{pad.setPointerCapture(e.pointerId);push(e)})
-  on(pad,'pointermove',e=>{if(pad.hasPointerCapture(e.pointerId)) push(e)})
-  on(pad,'lostpointercapture',stop)
-  on(window,'blur',()=>{keys.clear();drag=null;stop()})
   function move(dt) {
     const k = key=>Number(keys.has(key))
     yaw += (k('arrowleft')-k('arrowright'))*dt*1.78

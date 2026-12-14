@@ -1,7 +1,8 @@
 import district from '../../../assets/shops/beaverton/favorites.json' with { type: 'json' }
+import tigard from '../../../assets/shops/tigard/favorites.json' with { type: 'json' }
 
 // Only implemented shops can be entered. The rest retain ordinary storefront links.
-export const playable = district.favorites.filter((shop) => shop.status === 'playable')
+export const playable = [...district.favorites, ...tigard.favorites].filter((shop) => shop.status === 'playable')
 export const localShops = playable.filter((shop) => !shop.entry.district)
 const links = new Map()
 for (const shop of playable) {

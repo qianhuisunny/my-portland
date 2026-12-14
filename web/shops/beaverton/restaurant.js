@@ -1,8 +1,7 @@
 import * as T from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { loadPart, release, style } from '../model.js'
 import { buildingByID } from '../../city/blocks.js'
 
-const loader = new GLTFLoader()
 const clamp = (t) => Math.max(0, Math.min(1, t))
 
 export function floorPlan(plan) {
@@ -14,57 +13,6 @@ export function floorPlan(plan) {
   const walkable = (x,d) => d > -0.56 && d < plan.depth &&
     Math.abs(x) < (d < 1.25 ? plan.door : plan.aisle)
   return {angle, world, local, walkable, start: () => [...world(0,-plan.distance),s,-c]}
-}
-
-function release(root) {
-  const resources = new Set()
-  root.traverse((o) => {
-    if (o.isInstancedMesh) o.dispose()
-    if (!o.geometry) return
-    resources.add(o.geometry)
-    for (const m of [o.material,o.userData.styled]) {
-      if (!m) continue
-      resources.add(m)
-      if (m.map) resources.add(m.map)
-      if (m.lightMap) resources.add(m.lightMap)
-    }
-  })
-  resources.forEach(r=>r.dispose())
-  root.removeFromParent()
-}
-
-async function loadPart(file, atlas) {
-  const [gltf,bake] = await Promise.all([loader.loadAsync(file),atlas && new T.TextureLoader().loadAsync(atlas)])
-  if (bake) {
-    bake.colorSpace = T.SRGBColorSpace
-    bake.channel = 1
-    bake.flipY = false
-    bake.generateMipmaps = false
-    bake.minFilter = bake.magFilter = T.LinearFilter
-  }
-  gltf.scene.traverse((mesh) => {
-    if (!mesh.isMesh) return
-    const { name, color } = mesh.material
-    const opts = { color, vertexColors:!!mesh.geometry.attributes.color, side:T.DoubleSide }
-    mesh.material.dispose()
-    mesh.material = name === 'glass'
-      ? new T.MeshPhongMaterial({...opts, transparent:true, opacity:0.13, depthWrite:false, shininess:92})
-      : name === 'lamp' ? new T.MeshBasicMaterial(opts)
-        : mesh.name.startsWith('room_')
-          ? new T.MeshBasicMaterial({...opts, lightMap:bake, lightMapIntensity:Math.PI*1.45})
-          : new T.MeshPhongMaterial({...opts, shininess:name==='steel'?65:12})
-  })
-  return gltf.scene
-}
-
-function style(root, styled, chalk) {
-  if (root.userData.look === styled) return
-  root.userData.look = styled
-  root.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh) return
-    o.userData.styled ??= o.material
-    o.material = styled ? o.userData.styled : chalk
-  })
 }
 
 // Both restaurants have a central aisle. Guided stops follow the same limits
