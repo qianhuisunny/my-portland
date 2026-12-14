@@ -8,12 +8,16 @@
     "postbuild": "node web/build-districts.mjs",
     "preview": "vite preview",
     "test": "node --test",
-    "check": "npm run build && npm test"
+    "check": "npm run build && npm test",
+    "walkthrough": "node tools/record-walkthrough.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0",
     "vite": "^6.4.6"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
   }
 }

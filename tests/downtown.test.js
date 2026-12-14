@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { downtown, cuts } from '../tools/tour-downtown.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
 import * as T from 'three'
@@ -137,4 +138,30 @@ test('Downtown production entry and local sky light map resolve under the Pages 
   }
   const sky = readFileSync('world/downtown/sky.png')
   assert.deepEqual([sky.readUInt32BE(16), sky.readUInt32BE(20)], [960, 1632])
+})
+
+test('The Downtown recording stays walkable and turns smoothly inside each shot', () => {
+  const starts = [0, ...cuts, 108]
+  for (let i = 1; i < starts.length; i++) {
+    const from = starts[i - 1],
+      to = starts[i]
+    let previous = downtown(from),
+      metres = 0
+    const pan = [],
+      tilt = []
+    for (let frame = from * 30; frame < to * 30; frame++) {
+      const p = downtown(frame / 30)
+      const stride = Math.hypot(p.x - previous.x, p.z - previous.z)
+      assert.ok(model.open(p.x, p.z), 'Blocked camera at frame ' + frame)
+      assert.ok(stride < 2.6 / 30)
+      assert.ok(Math.abs(p.yaw - previous.yaw) < 0.02 && Math.abs(p.pitch - previous.pitch) < 0.02)
+      pan.push(p.yaw)
+      tilt.push(p.pitch)
+      metres += stride
+      previous = p
+    }
+    assert.ok(metres > (to - from) * 0.65)
+    assert.ok(Math.max(...pan) - Math.min(...pan) > 0.4)
+    assert.ok(Math.max(...tilt) - Math.min(...tilt) > 0.05)
+  }
 })
