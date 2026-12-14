@@ -18,6 +18,8 @@ npm run shops -- --next tigard
 
 ## 目录与状态
 
+当店铺位于另一张独立地图时，用 `entry.district` 指定 `web/` 下的地图目录，不在原地图虚构门面或落点。独立地图如 [Choban Lane](../../world/choban/README.md) 只在访问时加载。
+
 - `assets/shops/<district>/favorites.json` 保存片区 `district`、等级 `tier` 和门店列表 `favorites`。新增片区放同结构文件，命令自动发现。
 - `slug` 在片区内唯一，保持稳定。用 `name`、`area`、`address`、`sources` 区分分店和记录依据。`note` 用作已定位门面的地点手记。
 - `frontage` 关联门面的 `building` 与 `edge`。Beaverton 以 [storefronts.json](../../world/city/storefronts.json) 中的建筑、边和店名共同核对。没有地图覆盖时填 `null`，不推测坐标。
