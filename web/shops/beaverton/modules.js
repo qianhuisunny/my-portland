@@ -2,7 +2,7 @@ import { coffeeShop } from './lionheart/cafe.js'
 import { Service } from './lionheart/Service.jsx'
 import { PochaService } from './1st-street-pocha/Service.jsx'
 import { pocha } from './1st-street-pocha/visit.js'
-import { playable } from './registry.js'
+import { localShops } from './registry.js'
 
 export const shopModules = {
   lionheart: { Service, create: coffeeShop },
@@ -10,7 +10,7 @@ export const shopModules = {
 }
 
 export function createVisits(...args) {
-  const shops = new Map(playable.map(({ slug }) => [slug, shopModules[slug].create(...args)]))
+  const shops = new Map(localShops.map(({ slug }) => [slug, shopModules[slug].create(...args)]))
   const visits = [...shops.values()]
   return {
     start: (slug) => shops.get(slug).start(),

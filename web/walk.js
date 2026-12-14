@@ -180,6 +180,12 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   function land(key) {
     const shop = entryFor(key)
     if (shop) {
+      if (shop.entry.district) {
+        // A direct hash entry should not send the Back button into a redirect loop.
+        if (entryFor(location.hash.slice(1)) === shop) history.replaceState(null, '', location.pathname + location.search)
+        location.assign('./web/' + shop.entry.district + '/')
+        return
+      }
       const [x, z, u, v] = visits.start(shop.slug)
       for (const offset of [0, 0.55, 1.1, 1.65, 2.2, 2.65])
         if (place(x + offset * u, z + offset * v, u, v)) {

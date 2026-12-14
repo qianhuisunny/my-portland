@@ -37,11 +37,14 @@
       "name": "Coffee.Cup",
       "area": "Life Time Beaverton · SW 116th",
       "address": "11525 SW Choban Ln, Portland, OR 97225",
-      "status": "queued",
-      "priority": 2,
-      "brief": "门口由高个子店员招呼。重点制作贝果、司康的实物陈列和取餐体验。",
+      "status": "playable",
+      "entry": {
+        "title": "Coffee.Cup ↗",
+        "label": "Choban Lane · 窗口取贝果和司康",
+        "district": "choban"
+      },
       "frontage": null,
-      "note": "Life Time 对面、Si Señor 停车场里的得来速咖啡亭。需补齐周边地图并核对取餐窗口。",
+      "note": "Life Time 对面的小咖啡亭。找窗口的高个子店员，试试烤贝果和白巧克力覆盆子司康。",
       "sources": [
         "https://www.restaurantji.com/or/portland/coffee-cup-2/",
         "https://cedarmillnews.com/article/1221-road-news-december-2021/",

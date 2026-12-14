@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { readInventory, inventoryRows, nextShop } from '../scripts/shop-inventory.mjs'
-import { entryFor, playable, shopNotes } from '../web/shops/beaverton/registry.js'
+import { entryFor, playable, localShops, shopNotes } from '../web/shops/beaverton/registry.js'
 import { destination } from '../web/city/destinations.js'
 import directory from '../world/city/storefronts.json' with { type: 'json' }
 
@@ -31,7 +31,11 @@ test('S favorites have unique district IDs, queue positions and local asset fold
       }
       assert.equal(status, 'playable')
       assert.equal(priority, undefined)
-      assert.ok(frontage && entry.title && entry.label && entry.fallback)
+      assert.ok(entry.title && entry.label)
+      if (entry.district) {
+        assert.match(entry.district, slugPattern)
+        assert.ok(existsSync('web/' + entry.district + '/index.html'))
+      } else assert.ok(frontage && entry.fallback)
       for (const file of ['build.py', 'exterior.glb', 'interior.glb', 'interactions.json']) {
         assert.ok(existsSync(base + slug + '/' + file), slug + '/' + file)
       }
@@ -57,7 +61,7 @@ test('Beaverton favorites match actual storefronts and only playable shops expos
     assert.equal(playable.some((s) => s.slug === slug), enabled)
     assert.equal(entryFor(slug)?.slug, enabled ? slug : undefined)
     assert.equal(entryFor(route)?.slug, enabled ? slug : undefined)
-    if (enabled) {
+    if (enabled && !entry.district) {
       assert.ok(Object.hasOwn(destination, entry.fallback))
       const file = 'assets/shops/beaverton/' + slug + '/interactions.json'
       const plan = JSON.parse(readFileSync(file, 'utf8'))
@@ -90,7 +94,7 @@ test('each playable Beaverton shop registers a service view and visit controller
   })
   try {
     const { shopModules } = await server.ssrLoadModule('/web/shops/beaverton/modules.js')
-    assert.deepEqual(Object.keys(shopModules).sort(), playable.map((shop) => shop.slug).sort())
+    assert.deepEqual(Object.keys(shopModules).sort(), localShops.map((shop) => shop.slug).sort())
     for (const { Service, create } of Object.values(shopModules)) {
       assert.equal(typeof Service, 'function')
       assert.equal(typeof create, 'function')

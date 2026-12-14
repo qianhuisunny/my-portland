@@ -1,4 +1,4 @@
-import { playable } from './shops/beaverton/registry.js'
+import { playable, localShops } from './shops/beaverton/registry.js'
 import { shopModules } from './shops/beaverton/modules.js'
 import { rise } from './city/grade.js'
 import { walkTitle } from './city/guide.js'
@@ -325,7 +325,7 @@ function App() {
             </a>
           </div>
         </dialog>
-        {playable.map(({ slug }) => {
+        {localShops.map(({ slug }) => {
           const { Service } = shopModules[slug]
           return <Service key={slug} />
         })}

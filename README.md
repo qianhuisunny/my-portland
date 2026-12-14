@@ -6,6 +6,8 @@
 
 [S 级收藏与制作顺序](assets/shops/README.md) · `npm run shops` 查看各片区，`npm run shops -- --next` 查看下一家。
 
+[Coffee.Cup](https://qianhuisunny.github.io/my-portland/web/choban/) · 在 Life Time 对面的咖啡亭品尝烤贝果和白巧覆盆子司康。[街区说明](world/choban/README.md)
+
 [1st Street Pocha 晚市](https://qianhuisunny.github.io/my-portland/#1st-street-pocha) · 门口按 E 取号，等老板娘叫号，拼桌尝双味炸鸡和奶油辣炒年糕。[门店制作说明](assets/shops/beaverton/1st-street-pocha/README.md)
 
 [走进 Lionheart Coffee](https://qianhuisunny.github.io/my-portland/#lionheart) · 靠近店门或按 E 进店，点咖啡、取杯，选窗边或吧台坐下。按 E 或点屏幕提示喝一口，Esc 起身。详见[照片依据和复现方法](assets/shops/beaverton/lionheart/README.md)。
