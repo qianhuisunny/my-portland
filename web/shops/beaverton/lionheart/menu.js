@@ -1,4 +1,4 @@
-import menu from '../../shops/lionheart/menu.json' with { type: 'json' }
+import menu from '../../../../assets/shops/beaverton/lionheart/menu.json' with { type: 'json' }
 
 export { menu }
 export const { drinks, pastries } = menu
