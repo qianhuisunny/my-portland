@@ -1,0 +1,63 @@
+#tour:has(#pocha:not([hidden])) #guide,
+#tour.pocha-inside :is(#mini, #info) { display: none }
+#tour #pocha:not([hidden]) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  padding: 7px;
+  gap: 6px;
+  border: 1px solid #a76c47;
+  border-radius: 15px;
+  background: #251411f5;
+  color: #fff1ce;
+  box-shadow: 0 8px 32px #230f0a55;
+}
+#pocha div { padding: 3px 12px; text-align: left }
+#pocha b { font: bold italic 18px Georgia, serif; color: #ffa675 }
+#tour #pocha small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.42; max-width: 26em; color: #fff0d5; letter-spacing: 0 }
+#pocha button { white-space: nowrap; padding: 13px; font-size: 14px; color: #ffe6c2; border-radius: 9px }
+#pocha button:first-of-type { background: #ffcf8c; color: #421e11; font-weight: 650 }
+#pocha button:disabled { opacity: .8; cursor: default }
+#pocha button:enabled:hover { background: #ffab73; color: #45150c }
+@media (pointer:fine) {
+  #pocha button:first-of-type:enabled::before { content: 'E'; font: bold 13px Georgia; border: 1px solid #53261670; padding: 1px 5px; border-radius: 4px; margin-right: 8px }
+}
+#tour #pocha-menu {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  background: #fff1d8;
+  padding: 23px;
+  width: min(430px, 92vw);
+  max-height: 90dvh;
+  border: 0;
+  border-radius: 16px;
+  color: #381715;
+  text-align: left;
+  box-sizing: border-box;
+}
+#pocha-menu::backdrop { background:#170d0bcc; backdrop-filter:blur(5px) }
+#pocha-menu .pocha-head { display: flex; align-items: center; justify-content: space-between; color: #a52c19; font-size: 16px; font-weight: bold; letter-spacing: 3px }
+#pocha-menu .pocha-head button { background: #ead5b9; font-size: 22px; border-radius: 50%; width: 36px; height: 36px; padding: 0; color: inherit }
+#pocha-menu h2 { font-size: 26px; margin: 10px 0 22px }
+#pocha-menu [data-dish] { border-top: 1px solid #daaf8b; border-radius: 0; display: flex; gap: 16px; text-align: left; padding: 20px 6px; color: inherit; width: 100% }
+#pocha-menu [data-dish]:hover { background: #ffdfab }
+#pocha-menu em { font: bold italic 22px Georgia; color: #b23319 }
+#pocha-menu strong { font-size: 18px }
+#pocha-menu i { font-size: 13px; font-style: normal; color: #9d3928 }
+#tour #pocha-menu small { display: block; font-size: 14px; margin-top: 6px; line-height: 1.55; letter-spacing: 0; color: #764230; font-weight: 400 }
+#pocha-menu .pocha-foot { border-top: 1px solid #daaf8b; padding-top: 16px; font-size: 12px; color: #774936 }
+@media (max-width: 850px), (pointer: coarse) {
+  #tour:has(#pocha:not([hidden])) #info { display: none }
+  #tour #pocha:not([hidden]) {
+    left: auto; right: 10px; bottom: max(36px, env(safe-area-inset-bottom)); transform: none;
+    max-width: calc(100vw - 150px); flex-wrap: wrap; justify-content: center; gap: 4px
+  }
+  #pocha b { font-size: 16px }
+  #pocha div { width: 100%; text-align: center; padding: 3px }
+  #tour #pocha small { font-size: 12px; max-width: 21em; margin: 3px auto }
+  #pocha button { padding: 11px 9px; font-size: 13px }
+}

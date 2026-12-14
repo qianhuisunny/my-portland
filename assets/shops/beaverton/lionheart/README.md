@@ -15,7 +15,7 @@
 
 柜台价目板、甜点柜、滑动选项、确认总价和桌面小票都从同一份菜单读取。美元按整数美分相加。更新价格时只改菜单和独立的测试核价记录，保留商品编号。新增或调整商品顺序时也要运行 `studio.py` 更新饮品图集和商品图。
 
-确认时由 `web/lionheart/menu.js` 校验单品编号并重新计算金额。未来的本地钱包可以监听 `window` 上的可取消事件 `my-portland:order`，读取冻结的 `detail`。余额不足时在监听器内同步调用 `event.preventDefault()`，菜单会保持打开，不开始制作。金额没有换算成金币，接入时再定汇率。下面是冰焦糖拿铁加巧克力可颂的事件数据。
+确认时由 `web/shops/beaverton/lionheart/menu.js` 校验单品编号并重新计算金额。未来的本地钱包可以监听 `window` 上的可取消事件 `my-portland:order`，读取冻结的 `detail`。余额不足时在监听器内同步调用 `event.preventDefault()`，菜单会保持打开，不开始制作。金额没有换算成金币，接入时再定汇率。下面是冰焦糖拿铁加巧克力可颂的事件数据。
 
 ```json
 {
@@ -42,17 +42,17 @@
 
 - 以 2026-12-12 项目数据中的 [OSM 建筑 234684385](https://www.openstreetmap.org/way/234684385) 第 6 到 12 条边和[店面 946737443](https://www.openstreetmap.org/way/946737443)为依据。[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL。沿用项目的 WGS84 局部近似与原点 45.486° N、122.807° W，X 东、Y 上、Z 南，1 单位为 1 米。
 - 局部原点为外墙折角，对应世界 X 76.83、Z −54.48。局部 X 顺 1st 向东，深度向店内，高度向上。Blender 以 (X, 深度, 高度) 建模，导出 GLB 后为 (X, 高度, −深度)，绕 Y 旋转 −atan2(1.57, 10.78)。门槛高于建筑基准 0.26 米。碰撞、目标点、座位和相机在同一局部坐标下计算。
-- 在仓库根目录，用安装了 bpy 4.3.0 的 Python 3.11 执行 `python shops/lionheart/build.py`。可用 `SAMPLES=12` 快速预览，默认以 36 样本重烘。生成的 source.blend 含打包光照贴图，保留在本机。店面和室内主体使用两个 GLB 和一张 1536² PNG。纹理按程序生成，无需商户照片。
+- 在仓库根目录，用安装了 bpy 4.3.0 的 Python 3.11 执行 `python assets/shops/beaverton/lionheart/build.py`。可用 `SAMPLES=12` 快速预览，默认以 36 样本重烘。生成的 source.blend 含打包光照贴图，保留在本机。店面和室内主体使用两个 GLB 和一张 1536² PNG。纹理按程序生成，无需商户照片。
 - Cycles 烘焙直接和间接漫反射，不含底色。平面以米为第一套 UV 单位，独立第二套 UV 岛带 4 像素边距。Three.js 在 UV1 绑定 sRGB 光照图并关闭翻转。静态受光面用 MeshBasicMaterial 配合烘焙图，避免再次叠加太阳光。玻璃、柜内陈列、门、店员与杯子使用运行时材质。进入周围 92 米按需请求，离开至 152 米外释放几何、材质和纹理。
 
 ## 甜点、饮品与声音的复现
 
 在仓库根目录运行脚本。网页运行和 CI 都只需要提交的导出资源，无需重烘或联网取素材。
 
-- `python shops/lionheart/bakery.py` 在 Blender 4.3 中生成 `bakery.glb`。程序按毫米构造可颂卷层、巧克力淋面、玛芬纸褶与南瓜籽、曲奇里的巧克力块和盐粒，导出时转为米。每种糕点导出一套带顶点色的网格。柜中与客桌共用实例，玩家的那份独立复制，吃第一口时将局部压成有颜色的断面，第二口后只留碎屑。
-- `python shops/lionheart/studio.py` 使用同版 bpy 和 NumPy，离线渲染 `cards/` 下的透明 WebP 及 `textures/crema.webp`。可用 `PREVIEW=1` 将低采样预览写入忽略的 `references/`。游戏和菜单共用同一张六格咖啡表面图。Three.js 实时构造杯身、杯柄、冰块、凝露、焦糖和蒸汽。杯中液面随品尝下降。
+- `python assets/shops/beaverton/lionheart/bakery.py` 在 Blender 4.3 中生成 `bakery.glb`。程序按毫米构造可颂卷层、巧克力淋面、玛芬纸褶与南瓜籽、曲奇里的巧克力块和盐粒，导出时转为米。每种糕点导出一套带顶点色的网格。柜中与客桌共用实例，玩家的那份独立复制，吃第一口时将局部压成有颜色的断面，第二口后只留碎屑。
+- `python assets/shops/beaverton/lionheart/studio.py` 使用同版 bpy 和 NumPy，离线渲染 `cards/` 下的透明 WebP 及 `textures/crema.webp`。可用 `PREVIEW=1` 将低采样预览写入忽略的 `references/`。游戏和菜单共用同一张六格咖啡表面图。Three.js 实时构造杯身、杯柄、冰块、凝露、焦糖和蒸汽。杯中液面随品尝下降。
 - `interactions.json` 预留三处玩家座位，另列六个虚构客人的座位。角色在手工设定的坐姿上眨眼、点头和喝咖啡。端杯时从杯沿与嘴部的位置算出杯身，再从肩部和手腕反求肘部。每个活动部位合并成单一网格。
-- 使用装有 NumPy、SciPy、SoundFile 的 Python 3.11 和带 libmp3lame 的 ffmpeg，运行 `python shops/lionheart/sound/score.py --fetch`。首次取缺少的开放授权音源至本机忽略目录 `references/score/`。之后去掉 `--fetch` 可以离线重建。游戏不会请求第三方音频。
+- 使用装有 NumPy、SciPy、SoundFile 的 Python 3.11 和带 libmp3lame 的 ffmpeg，运行 `python assets/shops/beaverton/lionheart/sound/score.py --fetch`。首次取缺少的开放授权音源至本机忽略目录 `references/score/`。之后去掉 `--fetch` 可以离线重建。游戏不会请求第三方音频。
 
 《Rain at First》是为 Watson 写的 48 小节三拍子原创曲，长约 111 秒，包含轻奏立式钢琴、弓奏与拨奏大提琴。单音取自 CC0 的 [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) 的[固定版本](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e)。未使用《Florence》的录音或旋律。
 
