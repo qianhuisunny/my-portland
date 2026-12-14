@@ -1,6 +1,7 @@
 """Cycles sky visibility on a metre grid. Creates local source and preview in references/."""
 import json
 import math
+import subprocess
 from pathlib import Path
 
 import bpy
@@ -29,8 +30,12 @@ def y_at(x, z):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+REF.mkdir(exist_ok=True)
+bpy.context.preferences.filepaths.save_version = 0
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 8
+scene.cycles.samples = 12
+scene.render.threads_mode = 'FIXED'
+scene.render.threads = 2
 scene.cycles.max_bounces = 2
 scene.world = bpy.data.worlds.new('North Portland sky')
 scene.world.use_nodes = True
@@ -60,16 +65,59 @@ def shell(ring, low, high):
     faces.append(tuple(range(k+m,k+2*m)))
 
 
-for _, _, _, h, p in district['blocks']:
-    shell(p[:-1], -1, h)
-# Open-sided shelters cast shadows into the two accessible courts.
-for x,z,w,d,h in [(-58.7,-374.9,17,11.6,3.6), (-27,173,7.8,7.4,3.2)]:
-    shell([(x+i*w/2,z+j*d/2) for i,j in [(1,1),(1,-1),(-1,-1),(-1,1)]], h, h+.17)
+frontages = json.loads((HERE / 'frontages.json').read_text())
+survey = json.loads((HERE / 'survey.json').read_text())
+profiles = {**survey['homes'], **frontages}
+for ident, _, _, h, p in district['blocks']:
+    height = profiles.get(str(ident), [None, h])[1]
+    shell(p[:-1], -1, height)
+def rect(x, z, angle, w, d, low, high):
+    c, s = math.cos(angle), math.sin(angle)
+    points = [(x + u*c - v*s, z + u*s + v*c) for u, v in
+              [(w/2, d/2), (w/2, -d/2), (-w/2, -d/2), (-w/2, d/2)]]
+    shell(points, low, high)
+
+
+# Use the same placement as the renderer for carts, patios, curbs and seats.
+# The two roofs at Prost have independent footprints above the seating.
+layout = """
+import { courtyards } from './web/mississippi/courts.js'
+const list = []
+courtyards(() => {}, { rect: (...box) => list.push(box) })
+console.log(JSON.stringify(list))
+"""
+obstacles = json.loads(subprocess.check_output(
+    ['node', '--input-type=module', '-e', layout], cwd=HERE.parents[1]))
+for x, z, angle, w, d, h in obstacles:
+    if w < .33 or d < .33:
+        continue
+    if h > 2.8 and w > 5:
+        rect(x, z, angle, w, d, h-.16, h)
+    else:
+        rect(x, z, angle, w, d, .07, h)
+for x, z, w, d, h in [
+        (-58.73, -377.77, 17.903, 5.787, 3.8),
+        (-58.73, -373.28, 17.903, 3.75, 4.27),
+        (-61.23, -370.31, 12.9, 2.28, 3.94),
+        (-56.42, -384.79, 10.17, 5.32, 2.92),
+        (-27, 173, 8.14, 7.75, 3.14)]:
+    rect(x, z, 0, w, d, h, h+.17)
+for i, (x, z, angle) in enumerate(district['cars']):
+    if i not in survey['omitCars']:
+        rect(x, z, angle, 4.18, 1.78, .27, 1.42)
 mesh('Buildings and awnings', (.32,.24,.18))
 verts, faces = [], []
-for x,z,fir in district['trees']:
-    r = 2.4 if fir else 2.1
-    shell([(x+r*math.cos(i*math.pi/3),z+r*math.sin(i*math.pi/3)) for i in range(6)],3,10 if fir else 7)
+trees = survey['trees'] + [district['trees'][i] for i in survey['retain']]
+for x, z, fir, *metrics in trees:
+    r = (metrics[2] * .45) if metrics else (2.4 if fir else 2.1)
+    top = metrics[1] if metrics else (10 if fir else 7)
+    avenue = abs(x + 42) < 10 or abs(x - 647) < 11
+    diameter = max(.048, metrics[0]/1000) if metrics else .362
+    prune = (2.47 if avenue else 2.25) + min(diameter * (4.45 if avenue else 2.46), 1.7)
+    base = min(top * (.17 if fir else .545), 1.76 if fir else prune) if metrics else 3
+    if metrics and survey['species'][metrics[3]] == 'Acer palmatum' and -49 < x < -47 and -386 < z < -365:
+        base = top * .34
+    shell([(x+r*math.cos(i*math.pi/3),z+r*math.sin(i*math.pi/3)) for i in range(6)], base, top)
 mesh('Canopy', (.105,.16,.072))
 verts = [(x0+i*step,-z0-j*step,grid[j][i]+.05) for j in range(n+1) for i in range(n+1)]
 faces = []
