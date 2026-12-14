@@ -1,4 +1,5 @@
-import { isCafeEdge } from '../lionheart/layout.js'
+import { isCafeEdge } from '../shops/beaverton/lionheart/layout.js'
+import { shopAt } from '../shops/beaverton/registry.js'
 import { edges, randomStream } from './blocks.js'
 import { iron, cream, wood } from './kit.js'
 import { windows } from './shops.js'
@@ -56,6 +57,8 @@ export function building(batch, b, near, facade = { windows, storefront }) {
   const faces = []
   edges(b, (X, Z, a, w, index) => {
     if (isCafeEdge(b, index)) return
+    const shop = shopAt(b, index)
+    if (shop && !b.mall) return
     if (w > long) {
       long = w
       axis = a
@@ -66,7 +69,8 @@ export function building(batch, b, near, facade = { windows, storefront }) {
       best = score
       chosen = faces.length
     }
-    faces.push([X, Z, a, w, facade.windows(b, index, X, Z, w)])
+    // A modeled bay keeps its surrounding mall roof and columns.
+    faces.push([X, Z, a, w, shop ? [] : facade.windows(b, index, X, Z, w)])
   })
   for (const [i, [X, Z, a, w, shops]] of faces.entries()) {
     const f = batch.frame(X, Z, a, base),

@@ -1,0 +1,25 @@
+{
+  "district": "tigard",
+  "tier": "S",
+  "favorites": [
+    {
+      "slug": "symposium-coffee-main-street",
+      "name": "Symposium Coffee",
+      "area": "Downtown Tigard · Main Street",
+      "address": "12345 SW Main St, Tigard, OR 97223",
+      "status": "playable",
+      "entry": {
+        "title": "Symposium Coffee ↗",
+        "label": "Tigard 老城 · 喝一杯窗边拿铁",
+        "district": "tigard"
+      },
+      "frontage": { "building": 456654794, "edge": 1 },
+      "note": "Main Street 上的两层小楼，楼下是咖啡馆，隔壁就是 Rotary Plaza。走到吧台点杯拿铁，再去窗边坐下。",
+      "sources": [
+        "https://www.symposiumcoffee.com/visit",
+        "https://www.openstreetmap.org/way/456654794",
+        "https://tigardchamber.org/"
+      ]
+    }
+  ]
+}

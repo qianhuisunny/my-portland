@@ -1,0 +1,9 @@
+{
+  "district": "choban",
+  "arrival": [0.42, 6.55],
+  "window": [0.28, 1.1],
+  "items": [
+    { "id": "bagel", "name": "烤贝果", "english": "Toasted Bagel", "note": "烤到边缘微脆，表面撒满芝麻。" },
+    { "id": "scone", "name": "白巧覆盆子司康", "english": "Raspberry Scone", "note": "趁温热掰开，尝一口酸甜莓果和白巧克力。" }
+  ]
+}
