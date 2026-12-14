@@ -248,7 +248,7 @@ test('each visible secondary action has a direct key, never through a modal or k
       this[k] = v
     },
     click() {
-      this.onclick?.()
+      this.onclick?.(new Event('click'))
     },
   }))
   const bar = { setAttribute() {}, ownerDocument, querySelectorAll: () => buttons, querySelector: () => ({}) }
@@ -277,6 +277,29 @@ test('each visible secondary action has a direct key, never through a modal or k
   bar.hidden = true
   press('r')
   assert.equal(hits, 'fx23')
+})
+
+test('direct and pastry-case orders never pass a DOM click as the menu item ID', () => {
+  const primary = { dataset: {}, setAttribute() {} }
+  const show = bindActions({
+    ownerDocument: { addEventListener() {} },
+    setAttribute() {},
+    querySelectorAll: () => [primary],
+    querySelector: () => ({}),
+  })
+  let order
+  const counter = (pastryId = null) => {
+    order = ticket('latte', pastryId)
+  }
+  show('Lionheart', ['去吧台点单', counter])
+  primary.onclick(new Event('click'))
+  assert.equal(order.totalCents, 550)
+  show('甜点柜', ['选这份去点单', () => counter('chocolate-croissant')])
+  primary.onclick(new Event('click'))
+  assert.equal(order.totalCents, 1150)
+  show('Lionheart', ['点咖啡', counter])
+  primary.onclick(new Event('click'))
+  assert.deepEqual(order.items, [{ id: 'latte', priceCents: 550 }])
 })
 
 test('cup and pastry rest on one level surface from pickup to every seat and back', () => {
