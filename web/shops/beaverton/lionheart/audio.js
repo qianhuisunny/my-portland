@@ -1,5 +1,5 @@
-import music from '../../shops/lionheart/sound/rain-at-first.mp3?url'
-import murmur from '../../shops/lionheart/sound/tables.mp3?url'
+import music from '../../../../assets/shops/beaverton/lionheart/sound/rain-at-first.mp3?url'
+import murmur from '../../../../assets/shops/beaverton/lionheart/sound/tables.mp3?url'
 
 // Only a visit to Watson can unlock this graph. A single gate controls the
 // score, conversations and short sounds, including already scheduled events.
