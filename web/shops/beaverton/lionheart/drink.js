@@ -160,7 +160,14 @@ function iced(cup, drink) {
     colors.push(...c.toArray())
   }
   body.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  const milk = add(cup, body, new T.MeshPhongMaterial({ vertexColors: true, side: T.DoubleSide }), 0, 0.009, 0)
+  const milk = add(
+    cup,
+    body,
+    new T.MeshPhongMaterial({ vertexColors: true, side: T.DoubleSide }),
+    0,
+    0.009,
+    0,
+  )
   const top = add(cup, new T.CircleGeometry(0.042, 64), gloss(0xac5b2b), 0, 0.143, 0)
   top.rotation.x = -pi / 2
   if (drink.id === 'iced-caramel-latte') {
@@ -339,14 +346,16 @@ export function placeSetting(parent, drink, pastry, receipt) {
   return {
     setting,
     height,
-    update(seat, onBar, styled) {
-      setting.visible = !!(seat || onBar)
-      if (!setting.visible) return
+    update(seat, onBar, styled, pose, ready) {
+      setting.visible = ready
+      if (!ready) return
       contact.visible = styled
-      const [x, d, y] = seat?.cup || [3.517, 3.571, 0.974]
-      const [u, v, angle] = seat?.slip || [3.5, 3.779, -0.3]
-      saucer.position.set(x, y, -d)
-      slip.position.set(u, y + 0.001, -v)
+      saucer.position.copy(pose.cup)
+      saucer.scale.setScalar((drink.iced ? 1 : drink.size) * pose.size)
+      slip.visible = !!(seat || onBar)
+      if (!slip.visible) return
+      const [u, v, angle] = seat?.slip || [3.31, 3.78, -0.3]
+      slip.position.set(u, (seat?.cup[2] ?? 0.974) + 0.001, -v)
       slip.rotation.y = angle
     },
   }

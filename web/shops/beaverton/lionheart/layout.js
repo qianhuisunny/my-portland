@@ -78,3 +78,18 @@ export function route(start, end, free) {
     })
   }
 }
+
+// The recessed porch is already outdoors. Keep the tray and the player's
+// hands on the cafe side of the hinge, including diagonal manual steps.
+export function atReturnPoint(x, d) {
+  return Math.abs(x - plan.door[0]) < 0.63 && d <= plan.door[1] + 1.04
+}
+export function mealBoundary(x, d) {
+  return !inside([x, d]) || (atReturnPoint(x, d) && d < plan.door[1] + 0.79)
+}
+
+// The leaf swings inward through the space occupied by the tray.
+export function doorTarget([x, d], mealActive) {
+  if (mealActive) return 0
+  return Math.abs(x - plan.door[0]) < 1.12 && Math.abs(d - plan.door[1]) < 1.79 ? 1.568 : 0
+}
