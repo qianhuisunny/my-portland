@@ -1,0 +1,370 @@
+.tigard header button {
+  pointer-events: auto;
+  margin-top: 10px;
+  background: #f7e9d5;
+  padding: 9px 12px;
+  border-radius: 9px;
+  color: #853f29;
+}
+.tigard > canvas {
+  touch-action: none;
+}
+.tigard #tour #hint {
+  top: 19px;
+  left: 104px;
+  padding: 10px 12px;
+  pointer-events: none;
+  font-size: 11px;
+  transition: opacity 0.4s;
+}
+.tigard #stops b {
+  font-weight: 600;
+}
+.tigard .visited b::after {
+  content: ' ✓';
+  color: #b6532b;
+}
+.tigard #tour #story,
+.tigard #tour #postcard {
+  margin: auto;
+}
+.tigard #info #meters {
+  font-variant-numeric: tabular-nums;
+}
+.tigard.clean #credit {
+  display: none;
+}
+.tigard #mini {
+  background: #ede7da;
+}
+
+.tigard {
+  font-family: 'Helvetica Neue', Arial, 'PingFang SC', sans-serif;
+}
+.tigard #guide #search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 17px;
+  font-size: 13px;
+}
+.tigard #guide #search span {
+  color: #e4ede6;
+  font-weight: 400;
+}
+.tigard #guide #search kbd {
+  font:
+    500 12px/18px 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  border: 1px solid #ffffff70;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  min-width: 18px;
+  margin-left: 5px;
+  color: #f8d9a9;
+}
+.tigard #guide #search:hover,
+.tigard #guide #search:hover span {
+  color: #ffda9d;
+}
+.tigard #tour #guide {
+  box-shadow: 0 8px 24px #173c3b36;
+}
+.tigard #guide #auto {
+  padding: 5px 18px;
+}
+.tigard #tour #story {
+  max-height: 84vh;
+  overflow: auto;
+}
+.tigard #directory {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(804px, 93vw);
+  height: min(640px, 88vh);
+  max-height: 94vh;
+  padding: 0;
+  border: none;
+  border-radius: 21px;
+  box-shadow: 0 24px 110px #0c231e61;
+  color: #183f3c;
+  background: #fffcf6;
+  overflow: hidden;
+}
+.tigard #directory[open] {
+  display: grid;
+  grid-template-columns: 213px 1fr;
+  text-align: left;
+}
+.tigard #directory::backdrop {
+  background: #0c262b68;
+  backdrop-filter: blur(5px);
+}
+.tigard #directory .dir-side {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(165deg, #184844, #123332);
+  padding: 25px 19px 20px;
+  min-height: 0;
+  color: white;
+  overflow: auto;
+}
+.tigard #directory .dir-mark {
+  color: #ebb45e;
+  margin-left: 9px;
+}
+.tigard #directory .dir-side strong {
+  font:
+    normal 27px/1.03 Georgia,
+    serif;
+  letter-spacing: -0.02em;
+  margin: 11px 10px 9px;
+}
+.tigard #directory .dir-side small {
+  font-size: 9px;
+  letter-spacing: 0.21em;
+  color: #f4c985;
+  margin: 0 10px 24px;
+}
+.tigard #directory .facets {
+  display: grid;
+  gap: 3px;
+}
+.tigard #directory .facets button {
+  display: flex;
+  padding: 11px 12px;
+  align-items: center;
+  color: #f2f2eb;
+  cursor: pointer;
+  text-align: left;
+  font-weight: 500;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.tigard #directory .facets i {
+  margin-left: auto;
+  font: 18px/14px Arial;
+  opacity: 0.61;
+}
+.tigard #directory #progress {
+  margin-left: 12px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.tigard #directory .facets button:hover,
+.tigard #directory .renovation:hover {
+  background: #ffffff14;
+}
+.tigard #directory .facets [aria-pressed='true'] {
+  color: #163a37;
+  background: #fffbec;
+  font-weight: 600;
+}
+.tigard #directory .renovation {
+  margin-top: auto;
+  padding: 14px 9px 3px;
+  color: #ffda9d;
+  border-top: 1px solid #ffffff36;
+  text-align: left;
+  line-height: 1.8;
+  font-size: 13px;
+}
+.tigard #directory .renovation span {
+  display: block;
+}
+.tigard #directory .renovation span + span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #f8f1d9;
+}
+.tigard #directory .dir-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 26px 29px 18px;
+}
+.tigard #directory .directory-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.tigard #directory h2 {
+  display: flex;
+  align-items: baseline;
+  font-size: 23px;
+  letter-spacing: 0.04em;
+  margin: 0;
+  line-height: 1.35;
+}
+.tigard #directory h2 small {
+  font:
+    normal 20px Georgia,
+    serif;
+  color: #a27546;
+  margin-left: 12px;
+  letter-spacing: 0;
+}
+.tigard #directory .directory-top button {
+  width: 34px;
+  height: 34px;
+  line-height: 1;
+  font-size: 22px;
+  font-weight: 400;
+  color: #274442;
+  border-radius: 50%;
+  background: #eeeae1;
+}
+.tigard #directory .lookup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  border: 1px solid #d7d9d0;
+  border-radius: 10px;
+  background: white;
+  padding: 0 14px;
+  color: #566f66;
+}
+.tigard #directory .lookup:focus-within {
+  border-color: #85a59a;
+  box-shadow: 0 0 0 3px #90ad9c1f;
+}
+.tigard #directory input {
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 15px;
+  min-width: 0;
+  flex: 1;
+  color: #163732;
+  padding: 13px 0;
+  line-height: 1.24;
+}
+.tigard #directory button:focus-visible {
+  outline: 2px solid #d17e45;
+  outline-offset: -2px;
+}
+.tigard #directory output,
+.tigard #directory p {
+  color: #6d786f;
+  font-size: 12px;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+.tigard #directory output {
+  padding: 15px 0 10px;
+}
+.tigard #directory p {
+  padding-top: 15px;
+}
+.tigard #directory ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #bcc8bd transparent;
+  scrollbar-width: thin;
+  border-block: 1px solid #dcded4;
+}
+.tigard #directory li:not([hidden]) {
+  border-bottom: 1px solid #ebebe3;
+}
+.tigard #directory li button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  text-align: left;
+  padding: 12px 11px 12px 3px;
+  background: transparent;
+  border-radius: 7px;
+  box-sizing: border-box;
+}
+.tigard #directory li button:is(:focus-visible, :hover) {
+  background: #efece0;
+}
+.tigard #directory li canvas,
+.tigard #directory li .symbol {
+  width: 78px;
+  height: 40px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #173f340e;
+}
+.tigard #directory li .symbol {
+  font: normal 28px/40px Arial;
+  text-align: center;
+  background: #edece1;
+  color: #a86937;
+}
+.tigard #directory .dir-name {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.tigard #directory li b {
+  font-weight: 600;
+  font-size: 15px;
+  white-space: normal;
+  line-height: 1.21;
+  overflow-wrap: anywhere;
+}
+.tigard #directory .dir-name span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #536b62;
+}
+.tigard #directory .dir-type {
+  color: #73786e;
+  font-weight: 400;
+  font-size: 12px;
+}
+.tigard #directory .enterable .dir-type {
+  background: #e3f1ea;
+  color: #136355;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-weight: 600;
+}
+.tigard #directory .go {
+  color: #9d6a3f;
+  font: normal 17px/1 Arial;
+}
+.tigard #directory .visited b::after {
+  content: '  ✓';
+  color: #ae5936;
+}
+@media (max-height: 680px) {
+  .tigard #directory .facets {
+    gap: 0;
+  }
+  .tigard #directory .facets button {
+    padding: 8px 12px;
+  }
+  .tigard #directory .dir-mark {
+    display: none;
+  }
+  .tigard #directory .dir-main {
+    padding-top: 17px;
+  }
+  .tigard #directory .dir-side strong {
+    margin-top: 0;
+  }
+}
+.tigard #frontage:not(:empty) {
+  border-left: 2px solid #bb6f44;
+  margin: 14px 0;
+  padding-left: 12px;
+  white-space: pre-line;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #465a54;
+}
