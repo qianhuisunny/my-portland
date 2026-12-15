@@ -17,22 +17,30 @@ export const inside = ([x, d]) => d > 1.59 || (d > 0 && x > 2.08)
 // Only a positive clearance in this footprint may override the street collider.
 // Distances already include the player radius. Keep staff circulation private.
 export function walkable(x, d) {
-  if (d < -0.44 || d > 9.92 || x < -2.64 || x > 9.45) return false
+  if (d < -0.44 || d > 7.98 || x < -2.64 || x > 9.45) return false
   if (d < 2.12 && x < 2.42) return x > 0.61 && x < 1.31
   if (d < 0.48) return false
   if ((x < -0.12 && d < 2.38) || (x < -1.89 && d < 3.76)) return false
   if ((x < -1.96 && d < 8.64) || (x < -0.11 && d > 3.84 && d < 7.48)) return false
   if (Math.hypot(x + 1.49, d - 3.46) < 0.46 || Math.hypot(x + 1.6, d - 2.34) < 0.52) return false
-  if ((x < 0.99 && d > 7.98) || (x < 1.93 && d > 9.32)) return false
-  if (x > 0.78 && d > 4.44 && d < 9.05 && x < 1.71) return false
+  // No standing room behind the corner chair, between the table and wall.
+  if (x < -1.49 && d > 3.46 && d < 7.48) return false
+  if (x > 0.78 && d > 4.44 && x < 1.71) return false
   if (x > 8.61) return d < 6.84
   if ((d >= 3.04 && x >= 3.35) || (x >= 1.23 && d >= 5.15)) return false
   if (d > 3.04 && x < 3.35 && Math.hypot(x - 3.35, d - 5.15) < 2.11) return false
-  if (d > 8.9 && x > 1.17) return false
   return true
 }
 
+// Follow the outside of the curved counter instead of using a detour by
+// the window. Leave space between the chords and the 2.11 m exclusion arc.
+const bend = Array.from({ length: 9 }, (_, i) => {
+  const t = ((i + 1) * Math.PI) / 24
+  return [3.35 - 2.15 * Math.sin(t), 5.15 - 2.15 * Math.cos(t)]
+})
 const corners = [
+  ...bend,
+  [0.73, 4.37],
   foyer,
   [0.96, -0.59],
   [0.96, -1.74],
@@ -40,6 +48,7 @@ const corners = [
   [2.53, -1.75],
   [-0.33, 2.8],
   [0.31, 3.72],
+  [-0.04, 3.78],
   [0.345, 7.86],
   [2.64, 2.62],
   [2.62, 0.86],
@@ -49,9 +58,25 @@ const corners = [
   [8.96, 6.62],
   ...plan.seats.map((s) => s.approach),
 ]
+export function clearSegment(a, b, free) {
+  // Check each tiny step's bounding box. Even if both endpoints are
+  // clear, a diagonal can clip a table corner between samples.
+  const n = Math.max(1, Math.ceil(distance(a, b) / 0.025))
+  let [x, d] = a
+  for (let i = 1; i <= n; i++) {
+    const u = i === n ? b[0] : a[0] + (b[0] - a[0]) * (i / n)
+    const v = i === n ? b[1] : a[1] + (b[1] - a[1]) * (i / n)
+    if (!free(u, v) || (x !== u && d !== v && (!free(x, v) || !free(u, d)))) return false
+    x = u
+    d = v
+  }
+  return true
+}
+
 // Small visibility graph. Test every connector, including the pavement approach,
 // against the same clearances as a manual step.
 export function route(start, end, free) {
+  if (clearSegment(start, end, free)) return [end]
   const nodes = [start, end, ...corners]
   const best = nodes.map(() => Infinity),
     prev = [],
@@ -67,14 +92,27 @@ export function route(start, end, free) {
       return path
     }
     seen.add(i)
-    const [x, d] = nodes[i]
-    nodes.forEach(([u, v], j) => {
-      const r = distance(nodes[i], nodes[j])
+    nodes.forEach((point, j) => {
+      const r = distance(nodes[i], point)
       if (seen.has(j) || best[j] <= best[i] + r) return
-      const n = Math.max(1, Math.ceil(r / 0.055))
-      for (let k = 1; k <= n; k++) if (!free(x + ((u - x) * k) / n, d + ((v - d) * k) / n)) return
+      if (!clearSegment(nodes[i], point, free)) return
       best[j] = best[i] + r
       prev[j] = i
     })
   }
+}
+
+// The recessed porch is already outdoors. Keep the tray and the player's
+// hands on the cafe side of the hinge, including diagonal manual steps.
+export function atReturnPoint(x, d) {
+  return Math.abs(x - plan.door[0]) < 0.63 && d <= plan.door[1] + 1.04
+}
+export function mealBoundary(x, d) {
+  return !inside([x, d]) || (atReturnPoint(x, d) && d < plan.door[1] + 0.79)
+}
+
+// The leaf swings inward through the space occupied by the tray.
+export function doorTarget([x, d], mealActive) {
+  if (mealActive) return 0
+  return Math.abs(x - plan.door[0]) < 1.12 && Math.abs(d - plan.door[1]) < 1.79 ? 1.568 : 0
 }

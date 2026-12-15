@@ -1,14 +1,20 @@
 import * as T from 'three'
 import { map, baseMap, blocks, rise, grade } from './district.js'
 import { courtyards } from './courts.js'
-import { facade, makeAtlas } from './fronts.js'
+import { workshopAtlas, architecture } from './architecture.js'
+import { ornament } from './joinery.js'
 import { library, iron, cream, freeBatch } from '../city/kit.js'
-import { tree, car } from '../city/tiles.js'
+import { canopy, girth } from './canopy.js'
+import { car } from '../city/props.js'
+import { park } from './vehicles.js'
 import { randomStream } from '../city/blocks.js'
-import { building } from '../city/buildings.js'
 import { footTraffic } from '../city/walkers.js'
 import { surfaces } from '../watson/surfaces.js'
 import { ground } from '../terrain.js'
+import { contactPass } from './contact.js'
+import { glazing } from './glazing.js'
+import { finishes } from './finishes.js'
+import { displayInsert } from './display.js'
 
 // Reuse the collider dimensions so white mode never leaves an invisible
 // parklet, seat or trunk across the walking path.
@@ -27,15 +33,26 @@ function massing(height, solids) {
     result.add(mesh)
   }
   instances(new T.BoxGeometry(), solids, (s) => s)
-  instances(new T.CylinderGeometry(0.5, 0.5, 1, 6), map.trees, ([x, z]) => [x, z, 0, 0.36, 0.36, 4.3])
-  instances(new T.IcosahedronGeometry(0.5, 0), map.trees, ([x, z, fir], i) => {
+  instances(new T.CylinderGeometry(0.5, 0.5, 1, 6), map.trees, (row) => [
+    row[0],
+    row[1],
+    0,
+    girth(row),
+    girth(row),
+    (row[4] ?? 8) * 0.56,
+  ])
+  instances(new T.IcosahedronGeometry(0.5, 0), map.trees, ([x, z, fir, , h, spread], i) => {
+    if (h) {
+      const base = Math.min(h * 0.5, fir ? 1.76 : 2.25 + Math.min(girth(map.trees[i]) * 2.46, 1.7))
+      return [x, z, 0, spread, spread, h - base, base]
+    }
     const w = fir ? 3.4 : 4.1 + (i % 5) * 0.54
     return [x, z, 0, w, w, fir ? 9 : 5.5, 2.1]
   })
   return result
 }
 
-export function district(scene, display) {
+export function district(scene, display, fit) {
   const { terrain, outside } = baseMap(scene)
   const decor = ground(),
     solids = []
@@ -45,7 +62,7 @@ export function district(scene, display) {
   }
   const group = new T.Group()
   scene.add(group)
-  const sheet = library(display, makeAtlas())
+  const sheet = library(display, workshopAtlas())
   const size = 80,
     tiles = new Map(),
     cache = new Map()
@@ -58,15 +75,19 @@ export function district(scene, display) {
   }
   for (const b of blocks) {
     if (b.kind === 'garage' || b.kind === 'shed' || b.area < 15) continue
-    index(b.x, b.z, (_frame, near, batch) => building(batch, b, near, facade))
+    index(b.x, b.z, (_frame, near, batch) => architecture(batch, b, near, !!insert?.installed))
   }
-  map.trees.forEach(([x, z, fir], i) => {
-    decor.post(x, z, 0.181)
-    index(x, z, (frame, near) => tree(frame(x, z, i), i, fir, near))
+  map.trees.forEach((row, i) => {
+    const [x, z] = row
+    decor.post(x, z, girth(row) / 2)
+    index(x, z, (frame, near) => canopy(frame(x, z, row.length > 3 ? 0 : i), row, i, near))
   })
   map.cars.forEach(([x, z, a], i) => {
     rect(x, z, a, 4.29, 1.86, 1.45)
-    index(x, z, (frame, near) => car(frame(x, z, a), i, near))
+    index(x, z, (frame, near, batch) => {
+      if (near) batch.cars.push([i, x, height(x, z), z, a])
+      else car(frame(x, z, a), i, false)
+    })
   })
   for (const [x, z] of map.bus) {
     decor.post(x, z, 0.077)
@@ -87,7 +108,20 @@ export function district(scene, display) {
   const height = (x, z) => rise(x, z) + terrain.height(x, z)
   let lastX = Infinity,
     lastZ = Infinity
+  // Invalidate the single tile which hosts the window when its insert changes.
+  const insert = fit
+    ? displayInsert(group, (block) => {
+        const key = Math.floor(block.x / size) * 1000 + Math.floor(block.z / size)
+        const tile = cache.get(key)
+        if (tile) {
+          freeBatch(tile.group)
+          cache.delete(key)
+          lastX = Infinity
+        }
+      })
+    : null
   function update({ x, z }) {
+    insert?.update({ x, z })
     if (Math.hypot(lastX - x, lastZ - z) < 10) return false
     lastX = x
     lastZ = z
@@ -101,10 +135,13 @@ export function district(scene, display) {
       }
       if (dist > 272 || cache.has(key)) continue
       const local = new T.Group()
-      const batch = sheet.batch(local)
+      const batch = ornament(sheet.batch(local), local)
+      batch.cars = []
       const frame = (x, z, a = 0) => batch.frame(x, z, a, height(x, z))
       for (const draw of tile.list) draw(frame, near, batch)
       batch.finish()
+      if (batch.cars.length) park(local, batch.cars)
+      fit?.(local)
       group.add(local)
       cache.set(key, { group: local, near })
     }
@@ -120,7 +157,7 @@ export function district(scene, display) {
     for (const node of scene.children) if (node.userData.whitebox) node.visible = !gold
     if (white) white.visible = !gold
   }
-  return { group, terrain, decor, height, open, clear, update, layers }
+  return { group, terrain, decor, height, open, clear, update, layers, insert }
 }
 
 export function renderStreet(canvas, path, display, sky, lowPower) {
@@ -129,10 +166,15 @@ export function renderStreet(canvas, path, display, sky, lowPower) {
     camera = new T.PerspectiveCamera(65, 1, 0.1, 400)
   const sun = new T.DirectionalLight(),
     hemi = new T.HemisphereLight()
-  const model = district(scene, display)
+  let materials
+  const model = district(scene, display, (tile) => materials.apply(tile))
   const { group, terrain, decor, clear } = model
   const animate = footTraffic(group, terrain, decor, { path, clear, rise })
   const dress = surfaces(scene, group, randomStream(903), null, sky, grade)
+  const contact = contactPass(renderer, camera, lowPower)
+  renderer.info.autoReset = false
+  const glass = glazing(scene, group, lowPower)
+  materials = finishes(glass, sky, grade)
   scene.add(hemi, sun, sun.target)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
@@ -151,10 +193,11 @@ export function renderStreet(canvas, path, display, sky, lowPower) {
   })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.bias = -0.00023
-  function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.32 : 1.8))
-    renderer.setSize(innerWidth, innerHeight, false)
-    camera.aspect = innerWidth / innerHeight
+  function resize(width = innerWidth, height = innerHeight, ratio = devicePixelRatio, vertical = 65) {
+    renderer.setPixelRatio(Math.min(ratio, lowPower ? 1.32 : 1.55))
+    renderer.setSize(width, height, false)
+    camera.aspect = width / height
+    camera.fov = vertical
     camera.updateProjectionMatrix()
   }
   resize()
@@ -186,8 +229,25 @@ export function renderStreet(canvas, path, display, sky, lowPower) {
       sun.position.set(-0.65, 0.52, 1).multiplyScalar(98).add(p)
       renderer.shadowMap.needsUpdate = true
     }
+    materials.pulse.value += dt
+    renderer.info.reset()
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
-    renderer.render(scene, camera)
+    if (group.visible) glass.reflect(renderer, camera, yaw, changed || renderer.shadowMap.needsUpdate)
+    contact.draw(scene, group.visible)
   }
-  return { ...model, renderer, pos: camera.position, draw, resize, mode }
+  function dispose() {
+    model.insert?.dispose()
+    contact.dispose()
+    glass.dispose()
+    materials.dispose()
+    scene.traverse((mesh) => {
+      mesh.geometry?.dispose()
+      if (mesh.isInstancedMesh) mesh.dispose()
+      mesh.material?.map?.dispose()
+      mesh.material?.dispose()
+    })
+    sun.shadow.dispose()
+    renderer.dispose()
+  }
+  return { ...model, renderer, pos: camera.position, draw, resize, mode, dispose }
 }

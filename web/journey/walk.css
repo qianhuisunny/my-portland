@@ -1,0 +1,347 @@
+#tour .mp-walk,
+.hud .mp-walk {
+  position: fixed;
+  inset: 18px auto auto 18px;
+  width: max-content;
+  max-width: 305px;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+  pointer-events: none;
+}
+.mp-walk {
+  --paper: #fffdf5f7;
+  --ink: #183f39;
+  --jade: #216359;
+  --rust: #994019;
+  --shade: 0 3px 18px #1e282c28, 0 1px 3px #0e2f2921;
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
+  color: var(--ink);
+  user-select: none;
+}
+.mp-walk > * {
+  pointer-events: auto;
+}
+.mp-walk * {
+  box-sizing: border-box;
+}
+.mp-walk :is(a, button, input, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+.mp-walk :is(a, button, input, select):focus-visible {
+  outline: 3px solid #da7c3f;
+  outline-offset: 1px;
+}
+.mp-walk svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.mp-walk small {
+  display: block;
+  font:
+    12px/1.45 system-ui,
+    sans-serif;
+  color: #516863;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.mp-tabs,
+.mp-walk .mp-map,
+.mp-card {
+  border-radius: 15px;
+  box-shadow: var(--shade);
+  background: var(--paper);
+}
+.mp-tabs {
+  display: flex;
+  padding: 4px;
+}
+.mp-tabs button {
+  padding: 10px 11px;
+  border-radius: 11px;
+  white-space: nowrap;
+}
+.mp-tabs button:first-child {
+  color: var(--rust);
+}
+.mp-tabs button:first-child svg {
+  transform: rotate(-12deg);
+}
+.mp-tabs button:hover,
+.mp-walk button[aria-expanded='true'],
+.mp-walk a:not(.mp-action):hover,
+.mp-walk .mp-close:hover {
+  background: #e4ede4;
+}
+.mp-walk .mp-map {
+  position: relative;
+  display: block;
+  margin-top: 10px;
+  width: 154px;
+  padding: 4px;
+  text-align: center;
+  cursor: zoom-in;
+}
+.mp-walk .mp-map[aria-expanded='true'] {
+  width: 238px;
+  cursor: zoom-out;
+  background: var(--paper);
+}
+#tour .mp-walk #mini,
+.mp-walk .mp-map canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  border: none;
+  padding: 0;
+  border-radius: 11px;
+  pointer-events: none;
+}
+.mp-map span {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 19px;
+  border-radius: 100%;
+  background: var(--ink);
+  color: white;
+  font: bold 10px/19px system-ui;
+}
+.mp-map b {
+  display: block;
+  font-size: 11px;
+  padding: 5px 0 2px;
+}
+.mp-card {
+  width: 248px;
+  margin-top: 10px;
+  padding: 12px 15px 15px;
+}
+.mp-row,
+.mp-distance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mp-card > .mp-row:first-child {
+  color: var(--rust);
+  font-size: 12px;
+  font-weight: 650;
+}
+.mp-walk .mp-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--ink);
+}
+.mp-card strong {
+  display: block;
+  font:
+    bold 20px/1.16 Georgia,
+    serif;
+  margin-top: 3px;
+}
+.mp-card p {
+  color: #38564e;
+  margin: 7px 0 14px;
+  line-height: 1.55;
+}
+.mp-card small {
+  margin-top: 10px;
+}
+.mp-distance {
+  font-size: 14px;
+  font-weight: 700;
+  gap: 5px;
+}
+.mp-walk .mp-action {
+  background: var(--jade);
+  color: white;
+  border-radius: 10px;
+  min-height: 36px;
+  padding: 8px 13px;
+}
+.mp-walk .mp-action:hover {
+  background: #123f3c;
+}
+.mp-walk .mp-panel {
+  position: fixed;
+  inset: 70px auto auto 18px;
+  margin: 0;
+  width: 446px;
+  max-height: calc(100vh - 90px);
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  color: var(--ink);
+  background: #fffdf6;
+  box-shadow: var(--shade);
+  font: inherit;
+}
+.mp-walk .mp-panel::backdrop {
+  background: #10282344;
+}
+.mp-inner {
+  max-height: calc(100vh - 90px);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#mp-heading {
+  font-size: 21px;
+}
+.mp-scroll {
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.mp-walk input,
+.mp-walk select {
+  padding: 10px;
+  border: 1px solid #bfcac0;
+  background: white;
+  font-weight: 450;
+  font-size: 14px;
+  border-radius: 10px;
+  min-height: 40px;
+}
+.mp-walk input {
+  cursor: text;
+  width: 100%;
+}
+.mp-walk .mp-rank {
+  color: var(--rust);
+  background: #f9e7cc;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.mp-walk button.mp-rank {
+  border: 1px solid #eccfbb;
+  padding: 9px;
+}
+.mp-walk button.mp-rank[aria-pressed='true'] {
+  color: white;
+  background: var(--rust);
+}
+.mp-walk .mp-result {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 6px;
+  border-top: 1px solid #dce3d8;
+}
+.mp-result span {
+  flex: 1;
+}
+.mp-result strong {
+  font-size: 15px;
+}
+.mp-result small {
+  margin-top: 4px;
+}
+.mp-package {
+  margin-top: 8px;
+  padding: 15px;
+  border: 1px solid #dce3d8;
+  border-radius: 13px;
+  background: #f5f4ea;
+}
+.mp-package strong {
+  font-size: 17px;
+}
+.mp-package .mp-row span {
+  font-size: 12px;
+  color: var(--rust);
+}
+.mp-itinerary {
+  margin: 12px 0;
+}
+.mp-itinerary a {
+  display: flex;
+  padding: 7px 0;
+  border-radius: 6px;
+  gap: 8px;
+}
+.mp-itinerary b {
+  background: #e0e8dd;
+  border-radius: 50%;
+  width: 22px;
+  line-height: 22px;
+  text-align: center;
+}
+.mp-itinerary [aria-current='step'] b {
+  background: var(--jade);
+  color: white;
+}
+.mp-itinerary span {
+  flex: 1;
+}
+.mp-package .mp-action {
+  width: 100%;
+}
+#tour.indoors .mp-walk,
+#tour:has(.mp-walk[data-trip]) #auto,
+.hud:has(.mp-walk[data-trip]) :is(.walk, .go) {
+  display: none;
+}
+#tour:not(.indoors):has(.mp-walk) #back {
+  left: auto;
+  right: 18px;
+}
+#tour:has(.mp-walk) #sample {
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px;
+}
+#sample [data-look] {
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+#sample [aria-pressed='true'] {
+  background: #183f39;
+  color: white;
+}
+#tour:has(.mp-walk[data-trip]) #guide:not(:has(#stops:not([hidden]))) {
+  display: none;
+}
+.hud:has(.mp-walk) :is(.mast, .place) {
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 46vw;
+}
+@media (max-height: 740px) {
+  .mp-walk .mp-map[aria-expanded='false'] {
+    width: 125px;
+  }
+  .mp-walk .mp-map[aria-expanded='true'] {
+    width: 175px;
+  }
+}

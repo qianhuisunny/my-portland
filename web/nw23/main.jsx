@@ -1,8 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { walk } from './walk.js'
-import { catalog, distance, stops } from './map.js'
+import { drawPlan, framing } from './plan.js'
+import { catalog, distance, avenueLength, stops } from './map.js'
 import './style.css'
+import { createJourney } from '../journey/guide.js'
+import { WalkMenu } from '../journey/WalkMenu.jsx'
+
+const journey = createJourney('nw23')
 
 const storeKey = 'my-portland.nw23.discoveries.v1'
 function saved() {
@@ -42,6 +47,71 @@ function Icon({ type }) {
     </svg>
   )
 }
+function StreetPlan({ stop }) {
+  const map = useRef()
+  const [index, select] = useState(stops.indexOf(stop))
+  const [close, zoom] = useState(index === stops.length - 1)
+  const [picks, pick] = useState([])
+  const a = stops[index],
+    b = stops[index + 1]
+  const title = close ? a.name : a.name + ' → ' + b.name
+  function show(i, detail) {
+    select(Math.min(i, stops.length - (detail ? 1 : 2)))
+    zoom(detail)
+    pick([])
+  }
+  useEffect(() => {
+    const canvas = map.current
+    const resize = new ResizeObserver(() => drawPlan(canvas, a, b, close, picks))
+    resize.observe(canvas)
+    return () => resize.disconnect()
+  }, [a, b, close, picks])
+  function measure(e) {
+    const { width, height, left, top } = map.current.getBoundingClientRect()
+    const p = framing(width, height, a, b, close).meters(e.clientX - left, e.clientY - top)
+    pick(picks.length === 1 ? [...picks, p] : [p])
+  }
+  return (
+    <section className="plan" aria-label="街道比例图">
+      <div className="plan-tabs">
+        <button aria-pressed={!close} onClick={() => show(index, false)}>
+          街段
+        </button>
+        <button aria-pressed={close} onClick={() => show(index, true)}>
+          路口
+        </button>
+      </div>
+      <div className="plan-nav">
+        <button aria-label="往南一段" disabled={!index} onClick={() => show(index - 1, close)}>
+          <Icon type="arrow" />
+        </button>
+        <div aria-live="polite">
+          <b>{title}</b>
+          <span>{close ? '路口放大图' : '沿道路中心线 ' + a.leg.toFixed(2) + ' m'}</span>
+        </div>
+        <button
+          aria-label="往北一段"
+          disabled={index >= stops.length - (close ? 1 : 2)}
+          onClick={() => show(index + 1, close)}
+        >
+          <Icon type="arrow" />
+        </button>
+      </div>
+      <canvas ref={map} className="plan-map" onClick={measure} aria-label={title + '，北向上，点两处量距'} />
+      <div className="measure" aria-live="polite">
+        {picks.length === 0
+          ? '点选两处，测量图上直线距离'
+          : picks.length === 1
+            ? '再选一点'
+            : '两点直线距离 ' +
+              Math.hypot(picks[0][0] - picks[1][0], picks[0][1] - picks[1][1]).toFixed(1) +
+              ' m'}
+        {picks.length > 0 && <button onClick={() => pick([])}>清除</button>}
+      </div>
+    </section>
+  )
+}
+
 function App() {
   const canvas = useRef(),
     mini = useRef(),
@@ -62,6 +132,7 @@ function App() {
     tour.current?.pause(true)
     setBook(item)
     dialog.current.showModal()
+    dialog.current.querySelector('article').scrollTop = 0
   }
   function discover(shop) {
     const ids = new Set(discoveries.current).add(shop.id)
@@ -77,6 +148,7 @@ function App() {
   }
   useEffect(() => {
     tour.current = walk(canvas.current, mini.current, stick.current, report, {
+      journey,
       discover,
       close,
       menu: (far) => show(far ? 'far' : 'route'),
@@ -105,11 +177,9 @@ function App() {
             白模
           </button>
         </div>
-        <button className="atlas" onClick={() => show('route')} aria-label="选择步行起点">
+        <WalkMenu journey={journey} toggle={() => tour.current.toggle()}>
           <canvas ref={mini} width="320" height="320" />
-          <i>N</i>
-          <span>{stop.name === 'Burnside' ? 'W Burnside' : 'NW ' + stop.name}</span>
-        </button>
+        </WalkMenu>
         <div className="controls">
           <button className="go" aria-pressed={!!walking} onClick={() => tour.current.toggle()}>
             <Icon type={walking ? 'pause' : 'play'} />
@@ -138,11 +208,20 @@ function App() {
           © OpenStreetMap contributors
         </a>
         {' · '}
+        <a
+          href="https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer"
+          target="_blank"
+          rel="noreferrer"
+        >
+          City of Portland
+        </a>
+        {' · '}
         <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">
           USGS / Mapzen
         </a>
       </div>
       <dialog
+        className={book === 'route' || book === 'far' ? 'atlas-open' : ''}
         ref={dialog}
         onCancel={close}
         onClick={(e) => {
@@ -208,27 +287,32 @@ function App() {
               )}
             </>
           ) : (
-            <>
-              <h1>探索街区</h1>
-              <p>
-                {book === 'far'
-                  ? '离路线较远，请选一个起点。'
-                  : '从 Burnside 到 Lovejoy，沿橙线走约 ' +
-                    Math.round(distance) +
-                    ' 米。在 Lovejoy 可反向出发。'}
-              </p>
-              <div className="list starts">
-                {stops.map((s) => (
-                  <button key={s.key} onClick={() => tour.current.jump(s.key)}>
-                    {(s.key === 'burnside' ? 'W ' : 'NW ') + s.name} <Icon type="arrow" />
-                  </button>
-                ))}
-              </div>
-              <footer>
-                拖动转头，摇杆或 WASD 步行，Shift 快走。按 V 转身，B
-                切换白模。街区按地图重建，店面为估算，橱窗仅供外观探索。
-              </footer>
-            </>
+            <div className="explore">
+              <aside>
+                <h1>探索街区</h1>
+                <p>
+                  {book === 'far'
+                    ? '离路线较远，请选一个起点。'
+                    : 'Burnside 至 Lovejoy 沿街道中心线约 ' +
+                      Math.round(avenueLength) +
+                      ' 米，沿橙线步行约 ' +
+                      Math.round(distance) +
+                      ' 米。可从 Lovejoy 反向出发。'}
+                </p>
+                <div className="list starts">
+                  {stops.map((s) => (
+                    <button key={s.key} onClick={() => tour.current.jump(s.key)}>
+                      {(s.key === 'burnside' ? 'W ' : 'NW ') + s.name} <Icon type="arrow" />
+                    </button>
+                  ))}
+                </div>
+                <footer>
+                  拖动转头，摇杆或 WASD 步行，Shift 快走，V 转身，B
+                  切换白模。道路按市府图层重建，局部补线、坡口尺寸和店面为估算。
+                </footer>
+              </aside>
+              <StreetPlan stop={stop} />
+            </div>
           )}
         </article>
       </dialog>

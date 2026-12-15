@@ -1,9 +1,31 @@
+import { text as t, onLanguageChange } from '../language.js'
+import { walkingPath, approach } from './motion.js'
+import { bindActions } from './actions.js'
+import { serviceTray } from './tray.js'
 import { buildCafe, floor, release } from './assets.js'
-import { makeCup, staff } from './drink.js'
-import { plan, local, world, heading, route, distance, walkable, inside, foyer, doorstep } from './layout.js'
+import { makeCup, staff, placeSetting } from './drink.js'
+import {
+  plan,
+  local,
+  world,
+  heading,
+  distance,
+  walkable,
+  inside,
+  foyer,
+  doorstep,
+  atReturnPoint,
+  mealBoundary,
+  doorTarget,
+} from './layout.js'
+import { menu as catalog, dollars, ticket, placeOrder } from './menu.js'
+import { caseItems, caseStop, trayX, servePastry } from './food.js'
+import { cafeAudio } from './audio.js'
+import { customers } from './customers.js'
 import * as T from 'three'
 import './cafe.css'
 
+const nameOf = (item) => t(item.name, item.en)
 const ease = (t) => t * t * (3 - 2 * t)
 const clamp = (x) => Math.max(0, Math.min(1, x))
 const delta = (a) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -14,12 +36,29 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
   const tour = document.querySelector('#tour'),
     bar = document.querySelector('#coffee')
   const menu = document.querySelector('#coffee-menu')
-  const [primary, other, corner, leave] = bar.querySelectorAll('button')
-  const label = bar.querySelector('small')
+  const sound = cafeAudio(document.querySelector('#coffee-sound'))
+  let setting,
+    plate,
+    pastry,
+    patrons,
+    total,
+    inspection = null,
+    zoom = 0,
+    bite = 0,
+    bites = 0
+  const show = bindActions(bar, prompt)
+  const primary = bar.querySelector('button')
+  onLanguageChange(() => {
+    if (near) prompt()
+  })
+  let tray,
+    confirming = false
+  const inUse = () => state !== 'idle' && state !== 'empty'
+  const blocked = (x, d) => inUse() && mealBoundary(x, d)
   const here = () => local(pos.x, pos.z)
-  const free = (x, d) => walkable(x, d) || street(...world(x, d))
+  const free = (x, d) => !blocked(x, d) && (walkable(x, d) || street(...world(x, d)))
   const start = () => [...world(...doorstep), Math.sin(-heading(0, 1)), -Math.cos(heading(0, 1))]
-  let model, pending, failed, near, seat, path, transition, turn, done, action, second, exit, barista
+  let model, pending, failed, near, seat, path, transition, barista
   let state = 'idle',
     time = 0,
     angle = 0,
@@ -35,22 +74,40 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
   try {
     visited = localStorage.getItem('beaverton.lionheart') || ''
   } catch {}
-  function clearDrink() {
+  function clearTable() {
+    if (tray) release(tray.root)
+    tray = null
     if (cup) release(cup.cup)
+    if (setting) release(setting.setting)
+    if (plate) {
+      release(plate.plate)
+      release(plate.food)
+    }
+    cup = plate = setting = null
+  }
+  function clearDrink() {
+    clearTable()
+    confirming = false
+    lifted = 0
+    bite = bites = 0
+    pastry = total = null
     drink = cup = null
     sip = brew = remaining = 0
     state = 'idle'
   }
   function hide() {
     bar.hidden = true
-    tour.classList.remove('indoors', 'at-door')
-    action = second = exit = null
+    tour.classList.remove('indoors', 'at-door', 'tasting')
   }
   function reset() {
     hide()
+    sound.reset()
+    eye.zoom = 1
+    zoom = 0
+    inspection = null
     if (menu.open) menu.close()
     clearDrink()
-    seat = transition = turn = path = done = null
+    seat = transition = path = null
     notice = 0
     near = false
     for (const mesh of shell) mesh.visible = true
@@ -62,8 +119,9 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
     failed = false
     buildCafe()
       .then((value) => {
+        barista = staff(value.group)
+        patrons = customers(value.group, value.foam)
         model = value
-        barista = staff(model.group)
         model.group.visible = false
         scene.add(model.group)
       })
@@ -79,141 +137,278 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
   function accessible(x, z) {
     if (!near || !model) return false
     const [u, d] = local(x, z)
-    return walkable(u, d) && (d < 1.27 || d > 1.84 || angle > 1.21)
+    return !blocked(u, d) && walkable(u, d) && (d < 1.27 || d > 1.84 || angle > 1.21)
   }
-  function go(end, view, tilt, finish) {
-    path = route(here(), end, free)
-    if (!path) {
+  function go(end, view, tilt, finish, sideStep = false) {
+    const line = walkingPath(here(), end, free)
+    if (!line) {
       notice = time + 2
       return
     }
     keys.clear()
-    const yaw = heading(view[0] - end[0], view[1] - end[1])
-    done = () => {
-      turn = { yaw, tilt, t: 0, finish }
-    }
+    notice = 0
+    path = { line, view, tilt, finish, sideStep, elapsed: 0, walked: 0 }
   }
   function sit(s) {
     seat = s
     transition = { sit: true, t: 0 }
   }
   function stand() {
-    if (!seat || sip || transition) return
+    if (!seat || sip || bite || transition) return
     transition = { sit: false, t: 0 }
   }
   function backOutside() {
+    if (inUse()) {
+      keys.clear()
+      confirming = true
+      return
+    }
     go([0.96, -1.18], [0.96, -4], -0.036, clearDrink)
   }
-  function order() {
+  function keepEating() {
+    confirming = false
+    if (atReturnPoint(...here())) go(foyer, [3.46, 3.7], -0.12)
+  }
+  function returnMeal() {
+    confirming = false
+    if (state !== 'carry') {
+      clearDrink()
+      backOutside()
+      return
+    }
+    // Cancelling the walk to the return counter keeps the entire order.
+    go(plan.pickup, [3.6, 3.66], -0.42, () => {
+      state = 'returning'
+    })
+  }
+  function order(pastryId = null) {
     keys.clear()
-    menu.querySelector('small').textContent = visited
-      ? '上次点了' + visited + '  ·  WATSON'
-      : '4590 SW WATSON AVE'
+    menu.dispatchEvent(new CustomEvent('menu-open', { detail: { visited, pastryId } }))
     menu.showModal()
+  }
+  function examine(i) {
+    // Keep the pastry controls live while side-stepping along the glass.
+    const browsing = inspection !== null
+    if (browsing) inspection = i
+    go(
+      caseStop(i),
+      [trayX(i), 3.82],
+      -0.32,
+      () => {
+        inspection = i
+      },
+      browsing,
+    )
+  }
+  function counter(pastryId = null) {
+    inspection = null
+    if (distance(here(), plan.counter) < 1.02 && !pastryId) order()
+    else go(plan.counter, [6.38, 4.3], -0.197, () => order(pastryId))
   }
   menu.onclose = () => {
     keys.clear()
     refresh()
   }
-  for (const button of menu.querySelectorAll('[data-coffee]')) {
-    button.onclick = () => {
-      const n = Number(button.dataset.coffee)
-      clearDrink()
-      drink = plan.drinks[n]
-      cup = makeCup(model.group, n)
-      newCup = true
-      remaining = plan.sips
-      state = 'brewing'
-      menu.close()
-      go(plan.pickup, [3.48, 3.68], -0.42)
+  menu.addEventListener('coffee-order', (event) => {
+    if (!menu.open || !model || !['idle', 'empty'].includes(state)) {
+      event.preventDefault()
+      return
     }
+    const { drinkId, pastryId } = event.detail
+    const receipt = ticket(drinkId, pastryId)
+    if (!placeOrder(window, receipt)) {
+      event.preventDefault()
+      return
+    }
+    clearDrink()
+    drink = catalog.drinks.find((item) => item.id === drinkId)
+    pastry = catalog.pastries.find((item) => item.id === pastryId)
+    total = dollars(receipt.totalCents)
+    cup = makeCup(model.group, drink, model.foam)
+    setting = placeSetting(model.group, drink, pastry, receipt)
+    if (pastry) {
+      plate = servePastry(model.group, model.bakery.models, pastry)
+      bites = 2
+    }
+    tray = serviceTray(model.group, !!plate, drink)
+    newCup = true
+    remaining = plan.sips
+    state = 'brewing'
+    menu.close()
+    sound.brew(drink.iced)
+    go(plan.pickup, [3.48, 3.68], -0.42)
+  })
+  function taste() {
+    if (!bites || bite || sip || transition) return
+    bite = 0.001
+    sound.bite()
+  }
+  function drinkCoffee() {
+    if (!remaining || sip || bite || transition) return
+    sip = 0.001
+    sound.sip(drink.iced)
+  }
+  function finishMeal() {
+    if (remaining || bites) return
+    state = 'empty'
+    visited = drink.id
+    try {
+      localStorage.setItem('beaverton.lionheart', visited)
+    } catch {}
   }
   function selectSeat(s) {
-    go(s.approach, s.view, -0.32, () => sit(s))
+    const [x, d] = s.approach
+    const [u, v] = s.eye
+    const [cx, cd] = plate ? [(s.cup[0] + s.plate[0]) * 0.5, (s.cup[1] + s.plate[1]) * 0.5] : s.view
+    go(s.approach, [x + cx - u, d + cd - v], -0.32, () => sit(s))
   }
-  function offer(title, text, fn, alt, fn2, allowExit = false) {
-    bar.hidden = false
-    if (label.textContent !== title) label.textContent = title
-    if (primary.textContent !== text) primary.textContent = text
-    primary.disabled = !fn
-    if (alt && other.textContent !== alt) other.textContent = alt
-    corner.hidden = true
-    other.hidden = !alt
-    leave.hidden = !allowExit
-    action = fn
-    second = fn2
-    exit = allowExit ? backOutside : null
+  function offer(title, text, fn, alt, fn2, third, fn3, exit = false) {
+    show(
+      title,
+      [text, fn],
+      alt && [alt, fn2],
+      third && [third, fn3],
+      exit && [t('出店', 'Leave'), backOutside],
+    )
   }
   function cancel() {
-    path = turn = done = null
+    inspection = null
+    path = null
   }
-  primary.onclick = () => action?.()
-  other.onclick = () => second?.()
-  leave.onclick = () => exit?.()
   function prompt() {
     const p = here(),
       [x, d] = p
     const indoor = inside(p) && x > -2.96 && x < 9.96 && d < 10.3 && (walkable(x, d) || seat)
     const atDoor = d <= 1.59 && d >= -4.25 && Math.abs(x - 0.96) < (d < 0 ? 2.6 : 1.2)
-    if (!near || (!indoor && !atDoor && !path && !turn)) {
+    sound.visit(near && (atDoor || indoor), !!(near && indoor))
+    if (!near || (!indoor && !atDoor && !path)) {
       hide()
       return
     }
     tour.classList.toggle('indoors', !!indoor)
     tour.classList.toggle('at-door', !indoor)
+    tour.classList.toggle('tasting', !!(sip || bite))
     const title = 'Lionheart Coffee'
-    if (!model) return failed ? offer(title, '重新加载', load) : offer(title, '店铺加载中…')
-    if (notice > time) return offer(title, '请靠近过道再试')
-    if (path || turn) return offer(state === 'brewing' ? '正在制作 · ' + drink.name : title, '停下', cancel)
-    if (transition) return offer(seat.name, transition.sit ? '坐下中…' : '起身中…')
-    if (seat) {
-      if (state === 'empty') return offer('咖啡喝完了 · ' + seat.name, '起身', stand)
-      if (sip) return offer(seat.name, '品尝中…')
+    if (!model)
+      return failed
+        ? offer(title, t('重新加载', 'Try again'), load)
+        : offer(title, t('店铺加载中…', 'Opening…'))
+    if (state === 'returning') return offer(title, t('归还餐具中…', 'Returning tray…'))
+    if (confirming || (inUse() && !path && !seat && atReturnPoint(x, d))) {
       return offer(
-        drink.name + ' · ' + seat.name,
-        '喝一口  ' + (plan.sips - remaining) + ' / ' + plan.sips,
-        () => {
-          sip = 0.001
-        },
-        '起身',
+        state === 'carry'
+          ? t('堂食餐具请留在店内', 'Leaving early?')
+          : t('还有餐点未取', 'Your order is waiting'),
+        t('继续用餐', 'Stay'),
+        keepEating,
+        state === 'carry'
+          ? t('归还餐具并出店', 'Return tray & leave')
+          : t('放弃取餐并出店', 'Leave without order'),
+        returnMeal,
+      )
+    }
+    if (notice > time) return offer(title, t('请靠近过道再试', 'Step into the aisle and try again'))
+    if (path && !path.sideStep)
+      return offer(
+        state === 'brewing' ? t('正在制作 · ', 'Making · ') + nameOf(drink) + ' · ' + total : title,
+        t('停下', 'Stop'),
+        cancel,
+      )
+    if (inspection !== null) {
+      const item = caseItems[inspection]
+      offer(
+        nameOf(item) + ' · ' + dollars(item.priceCents),
+        t('选这份去点单', 'Order this'),
+        () => counter(item.id),
+        t('下一盘', 'Next pastry'),
+        () => examine((inspection + 1) % caseItems.length),
+        t('返回', 'Back'),
+        cancel,
+      )
+      return
+    }
+    if (transition)
+      return offer(nameOf(seat), transition.sit ? t('坐下中…', 'Sitting down…') : t('起身中…', 'Getting up…'))
+    if (seat) {
+      if (state === 'empty')
+        return offer(
+          pastry
+            ? t('享用完了 · ', 'All done · ') + nameOf(seat)
+            : t('咖啡喝完了 · ', 'Finished · ') + nameOf(seat),
+          t('起身', 'Get up'),
+          stand,
+        )
+      if (sip || bite)
+        return offer(nameOf(seat), bite ? t('吃甜点中…', 'Taking a bite…') : t('品尝中…', 'Sipping…'))
+      const eat = t('吃一口 ', 'Bite ') + (2 - bites) + ' / 2'
+      if (!remaining)
+        return offer(
+          nameOf(pastry) + ' · ' + nameOf(seat),
+          eat,
+          taste,
+          null,
+          null,
+          t('起身', 'Get up'),
+          stand,
+        )
+      offer(
+        nameOf(drink) + ' · ' + nameOf(seat),
+        t('喝一口  ', 'Sip ') + (plan.sips - remaining) + ' / ' + plan.sips,
+        drinkCoffee,
+        bites ? eat : null,
+        bites ? taste : null,
+        t('起身', 'Get up'),
         stand,
       )
+      return
     }
-    if (!indoor) return offer(title, '进店', () => go(foyer, [0.245, 5.42], -0.104))
+    if (!indoor) return offer(title, t('进店', 'Enter'), () => go(foyer, [2.17, 5.42], -0.104))
     if (state === 'idle' || state === 'empty') {
       const close = distance(p, plan.counter) < 1.02
-      return offer(
-        state === 'empty' ? '喝完了 · Lionheart' : title,
-        close ? '点咖啡' : state === 'empty' ? '再点一杯' : '去吧台点单',
-        close ? order : () => go(plan.counter, [6.38, 4.3], -0.197, order),
-        '出店',
-        backOutside,
+      offer(
+        state === 'empty' ? t('享用完了 · Lionheart', 'All done · Lionheart') : title,
+        close
+          ? t('点咖啡', 'Order coffee')
+          : state === 'empty'
+            ? t('再点一杯', 'Order again')
+            : t('去吧台点单', 'Order at counter'),
+        counter,
+        t('看甜点', 'View pastries'),
+        () => examine(2),
+        null,
+        null,
+        true,
       )
+      return
     }
-    if (state === 'brewing') return offer(drink.name, '正在制作…')
+    if (state === 'brewing') return offer(nameOf(drink) + ' · ' + total, t('正在制作…', 'Preparing…'))
     if (state === 'ready') {
       if (distance(p, plan.pickup) > 0.97)
-        return offer(drink.name + ' 已做好', '去取餐台', () => go(plan.pickup, [3.46, 3.7], -0.42))
-      return offer(drink.name + ' 已做好', '拿起咖啡', () => {
-        lifted = 0
-        state = 'carry'
-      })
+        return offer(nameOf(drink) + t(' 已做好', ' is ready'), t('去取餐台', 'Go to pickup'), () =>
+          go(plan.pickup, [3.46, 3.7], -0.42),
+        )
+      return offer(
+        nameOf(drink) + ' · ' + total,
+        pastry ? t('取咖啡和甜点', 'Pick up tray') : t('拿起咖啡', 'Pick up coffee'),
+        () => {
+          sound.setDown(0, -0.04, 0.8)
+          lifted = 0
+          state = 'carry'
+        },
+      )
     }
-    const seats = plan.seats.slice().sort((a, b) => distance(p, a.approach) - distance(p, b.approach))
-    const first = distance(p, seats[0].approach) < 0.95 ? seats[0] : plan.seats[0]
-    const alt = first === plan.seats[2] ? plan.seats[0] : plan.seats[2]
+    // Stable seat keys even when walking past a different chair.
+    const [long, windowSeat, stool] = plan.seats
     offer(
-      drink.name,
-      first.name + '坐下',
-      () => selectSeat(first),
-      alt.name,
-      () => selectSeat(alt),
+      nameOf(drink),
+      t(long.name + '坐下', long.en),
+      () => selectSeat(long),
+      nameOf(windowSeat),
+      () => selectSeat(windowSeat),
+      nameOf(stool),
+      () => selectSeat(stool),
       true,
     )
-    const third = plan.seats.find((s) => s !== first && s !== alt)
-    corner.hidden = false
-    if (corner.textContent !== third.name) corner.textContent = third.name
-    corner.onclick = () => selectSeat(third)
   }
   function tick(dt, yaw, pitch, manual) {
     time += dt
@@ -221,23 +416,45 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
     near = r < 92
     if (near && !model && !pending && !failed) load()
     if (!near) {
+      if (drink) clearDrink()
       if (model && r > 152) {
         release(model.group)
-        model = barista = null
+        model.foam.dispose()
+        model = barista = patrons = null
       }
       return null
     }
     if (!model) return null
     if (manual && !transition) cancel()
-    if (r > 18 && angle === 0 && !drink && !path && !turn) return null
+    model.bakery.display.visible = r < 18
+    patrons.group.visible = r < 18
+    zoom = clamp(zoom + dt * (inspection === null ? -3.6 : 2.8))
+    const inset =
+      seat && eye.aspect < 0.58
+        ? 0.088 * (transition ? ease(transition.sit ? transition.t : 1 - transition.t) : 1)
+        : 0
+    eye.zoom = 1 - inset + ease(zoom) * Math.min(1.18, eye.aspect * 0.68)
+    if (r > 18 && angle === 0 && !drink && !path) return null
     const p = here()
-    if (drink && p[1] < -0.31) clearDrink()
-    const want = Math.abs(p[0] - 0.96) < 1.12 && Math.abs(p[1] - 1.56) < 1.79 ? 1.568 : 0
+    // Teleports bypass manual steps.
+    if (drink && !inside(p)) clearDrink()
+    if (state === 'returning') {
+      lifted = Math.max(0, lifted - dt / 0.67)
+      if (!lifted) {
+        sound.setDown()
+        clearDrink()
+        backOutside()
+      }
+    }
+    const want = doorTarget(p, inUse())
     angle += Math.sign(want - angle) * Math.min(dt * 4.94, Math.abs(want - angle))
     model.hinge.rotation.y = angle
     if (state === 'brewing') {
       brew = Math.min(1, brew + dt / 3.18)
-      if (brew === 1) state = 'ready'
+      if (brew === 1) {
+        state = 'ready'
+        sound.setDown()
+      }
     }
     if (state === 'carry') lifted = clamp(lifted + dt / 0.47)
     if (sip) {
@@ -245,51 +462,48 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
       if (sip === 1) {
         remaining--
         sip = 0
-        if (!remaining) {
-          state = 'empty'
-          visited = drink.name
-          try {
-            localStorage.setItem('beaverton.lionheart', visited)
-          } catch {}
-        }
+        finishMeal()
       }
     }
+    if (bite) {
+      const before = bite
+      bite = Math.min(1, bite + dt / 1.36)
+      if (before < 0.51 && bite >= 0.51) {
+        if (bites === 2) plate.take()
+        bites--
+      }
+      if (bite === 1) {
+        bite = 0
+        finishMeal()
+      }
+    }
+    patrons.animate(time)
     barista(time, brew)
     let moved = 0
-    const locked = !!(path || seat || turn)
-    const face = (a, b, speed = 6) => {
-      yaw += delta(a - yaw) * (1 - Math.exp(-speed * dt))
-      pitch += (b - pitch) * (1 - Math.exp(-speed * dt))
-    }
+    const locked = !!(path || seat || confirming || state === 'returning')
     if (path) {
-      const [u, v] = path[0],
-        r = distance(p, path[0]),
-        step = Math.min(dt * 2.15, r)
-      const x = u - p[0],
-        d = v - p[1]
-      const [X, Z] = world(p[0] + (x * step) / (r || 1), p[1] + (d * step) / (r || 1))
-      if (r > 0.03) face(heading(x, d), -0.116)
+      path.motion ??= approach(path.line, yaw, pitch, path.view, path.tilt, {
+        carrying: state === 'carry',
+        sideStep: path.sideStep,
+      })
+      const next = path.motion.pose(path.elapsed + dt)
+      const [X, Z] = world(...next.point)
       if (accessible(X, Z) || street(X, Z)) {
         pos.x = X
         pos.z = Z
-        moved = step
-        if (r === step) path.shift()
-        if (!path.length) {
+        yaw = next.yaw
+        pitch = next.pitch
+        moved = next.walked - path.walked
+        path.walked = next.walked
+        path.elapsed += dt
+        if (next.done) {
+          const { finish } = path
           path = null
-          done()
-          done = null
+          finish?.()
         }
       } else if (angle >= want) {
         cancel()
         notice = time + 2
-      }
-    } else if (turn) {
-      face(turn.yaw, turn.tilt, 8)
-      turn.t += dt
-      if (turn.t > 0.57) {
-        const fn = turn.finish
-        turn = null
-        fn?.()
       }
     } else if (transition) {
       transition.t = clamp(transition.t + dt / 0.69)
@@ -299,15 +513,15 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
       const [X, Z] = world(x + (u - x) * f, d + (v - d) * f)
       pos.x = X
       pos.z = Z
-      if (transition.sit) face(heading(seat.view[0] - u, seat.view[1] - v), -0.313, 8)
+      if (transition.sit) {
+        pitch = -0.32 + ((plate ? -0.436 : -0.313) + 0.32) * f
+      }
       if (transition.t === 1) {
         if (!transition.sit) {
           seat = null
-          if (state === 'empty') {
-            release(cup.cup)
-            cup = null
-          }
+          if (state === 'empty') clearTable()
         }
+        if (transition.sit) sound.setDown(0, 0, 0.93)
         transition = null
       }
     }
@@ -318,6 +532,29 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
       pitch,
       dirty: locked || r < 18 || angle !== want || !!sip || state === 'brewing',
     }
+  }
+  function updatePlate(styled, pose) {
+    const onBar = state === 'brewing' || state === 'ready'
+    const parked = onBar || !!(seat && !transition)
+    const raise = bite ? ease(clamp(Math.min(bite, 1 - bite) * 3)) : 0
+    const dish = plate.plate
+    dish.visible = state !== 'brewing' || brew > 0.66
+    plate.update(raise, bites, parked && styled)
+    dish.position.copy(pose.plate)
+    dish.scale.setScalar(pose.size)
+    dish.rotation.y = pose.angle
+    const food = plate.food
+    food.position.copy(dish.position)
+    food.position.y += 0.0105 * pose.size
+    food.scale.setScalar(pose.size)
+    food.rotation.set(0, dish.rotation.y - 0.26, 0)
+    if (raise) {
+      const point = new T.Vector3(0, -0.102, -0.202).applyQuaternion(eye.quaternion).add(pos)
+      food.position.lerp(model.group.worldToLocal(point), raise)
+      food.rotation.y += delta(pose.yaw - 0.32 - food.rotation.y) * raise
+      food.rotateX(0.41 * raise)
+    }
+    return raise
   }
   function update(styled) {
     if (model) {
@@ -331,29 +568,30 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
     const obj = cup.cup
     const gulp = sip ? ease(clamp(Math.min(sip, 1 - sip) * 2.6)) : 0
     const fraction = (remaining - (sip ? ease(clamp((sip - 0.4) * 5)) : 0)) / plan.sips
-    cup.update(time, fraction, state === 'ready' || (!!seat && !transition && !sip))
+    const lift = ease(lifted)
+    const settle = !seat
+      ? 0
+      : transition && state !== 'empty'
+        ? ease(transition.sit ? transition.t : 1 - transition.t)
+        : 1
+    const ready = state !== 'brewing' || brew > 0.66
+    const pose = tray.place(eye, lift, settle, seat, ready)
+    const raise = plate ? updatePlate(styled, pose) : 0
     obj.visible = state !== 'brewing' || brew > 0.77
-    if (state === 'brewing' || state === 'ready') {
-      const f = 1 - ease(clamp((brew - 0.77) / 0.23))
-      obj.position.set(3.517, 0.974 + 0.197 * f, -3.571 - 0.787 * f)
-      return
+    setting.update(settle === 1 ? seat : null, !lift && ready, styled, pose, ready)
+    cup.update(time, fraction, styled)
+    obj.scale.setScalar(pose.size)
+    obj.position.copy(pose.cup)
+    obj.position.y += setting.height * pose.size
+    obj.rotation.set(0, pose.angle + delta(pose.yaw - pose.angle) * gulp, 0)
+    if (gulp) {
+      const toMouth = new T.Vector3(0.003, drink.iced ? -0.172 : -0.126, -0.208)
+        .applyQuaternion(eye.quaternion)
+        .add(pos)
+      obj.position.lerp(model.group.worldToLocal(toMouth), gulp)
+      obj.rotateX(gulp * (drink.iced ? 0.46 : 0.77))
     }
-    const carry = new T.Vector3(Math.min(0.204, 0.24 * eye.aspect), -0.216, -0.467)
-    carry.lerp(new T.Vector3(0.003, -0.112, -0.182), gulp)
-    carry.applyQuaternion(eye.quaternion).add(pos)
-    model.group.worldToLocal(carry)
-    const f = transition ? ease(transition.sit ? transition.t : 1 - transition.t) : 1
-    obj.position.copy(carry)
-    if (lifted < 1) {
-      obj.position.lerp(new T.Vector3(3.517, 0.974, -3.571), 1 - ease(lifted))
-      obj.position.y += 0.076 * Math.sin(lifted * Math.PI)
-    }
-    if (seat) {
-      const [x, d, y] = seat.cup
-      obj.position.lerp(new T.Vector3(x, y, -d), (1 - gulp) * f)
-    }
-    obj.rotation.set(0, eye.rotation.y - model.group.rotation.y, 0)
-    obj.rotateX(gulp * 0.77)
+    tray.animate(eye, lift, settle, obj, plate?.food, gulp, raise)
   }
   return {
     start,
@@ -364,6 +602,7 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
     rail(x, z) {
       if (!near || !model) return false
       const [u, d] = local(x, z)
+      if (blocked(u, d)) return true
       return d > -1.42 && d < 0.11 && (Math.abs(u - 0.045) < 0.22 || Math.abs(u - 1.947) < 0.22)
     },
     interrupt: cancel,
@@ -372,11 +611,16 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
     },
     act() {
       if (bar.hidden) return false
-      action?.()
+      primary.click()
       return true
     },
     escape() {
-      if (path || turn) {
+      if (confirming || (inUse() && atReturnPoint(...here()) && !path)) {
+        keepEating()
+        return true
+      }
+      if (state === 'returning') return true
+      if (path || inspection !== null) {
         cancel()
         return true
       }
@@ -392,6 +636,7 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
         const blend = transition ? ease(transition.sit ? transition.t : 1 - transition.t) : 1
         return floor + 1.65 + blend * (seat.eye[2] - 1.65)
       }
+      if (zoom) return floor + 1.65 - 0.27 * ease(zoom)
       const [x, d] = here()
       if (d >= -1.25 && d < -0.35 && Math.abs(x - 0.96) < 0.882)
         return floor + 1.65 - 0.16 * clamp((-d - 0.57) / 0.69)

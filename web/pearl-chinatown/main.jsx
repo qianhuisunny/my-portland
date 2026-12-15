@@ -5,9 +5,13 @@ import { track } from './district.js'
 import { start } from './walk.js'
 import '../style.css'
 import './style.css'
+import { createJourney } from '../journey/guide.js'
+import { WalkMenu } from '../journey/WalkMenu.jsx'
+
+const journey = createJourney('pearl-chinatown')
 
 function App() {
-  useEffect(start, [])
+  useEffect(() => start(journey), [])
   return (
     <main className="walking">
       <canvas id="world" aria-label="Pearl District 和 Old Town Chinatown 三维街景" />
@@ -54,14 +58,16 @@ function App() {
           <button data-look="gold">雨后暖光</button>
           <button data-look="white">白模</button>
         </div>
-        <canvas id="mini" width="300" height="300" aria-label="北向小地图与橙色路线" />
+        <WalkMenu journey={journey} toggle={() => document.getElementById('auto').click()}>
+          <canvas id="mini" width="300" height="300" />
+        </WalkMenu>
         <div id="pad" role="group" aria-label="拖动摇杆步行" />
         <div id="guide">
           <button id="auto" aria-pressed="false">
             沿线漫步
           </button>
           <button id="choose" aria-expanded="false" aria-controls="stops">
-            探索街区 <span id="progress" /> ⌃
+            本区足迹 <span id="progress" /> ⌃
           </button>
           <div id="stops" hidden>
             <p>选择起点 · 橙线全长 {(track.metres / 1000).toFixed(2)} 公里</p>

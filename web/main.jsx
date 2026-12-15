@@ -1,15 +1,21 @@
-import { plan } from './lionheart/layout.js'
+import { getLanguage, onLanguageChange, text as t } from './language.js'
+import { LanguageToggle } from './LanguageToggle.jsx'
+import { CoffeeMenu } from './lionheart/CoffeeMenu.jsx'
 import { rise } from './city/grade.js'
 import { walkTitle } from './city/guide.js'
-import { places as tour } from './city/destinations.js'
+import { places as tour, englishStops } from './city/destinations.js'
 import { walker } from './walk'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as T from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { city } from './model'
 import './style.css'
 import roads from '../world/roads.json'
+import { createJourney } from './journey/guide.js'
+import { WalkMenu } from './journey/WalkMenu.jsx'
+
+const journey = createJourney('beaverton')
 
 const places = [
   ['Farmers Market', 141, 176, 1],
@@ -38,7 +44,7 @@ function init() {
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 5500)
   const ren = new T.WebGLRenderer({ antialias: true })
   document.querySelector('main').prepend(ren.domElement)
-  ren.setPixelRatio(Math.min(matchMedia('(pointer:coarse)').matches ? 1.4 : 2, devicePixelRatio))
+  ren.setPixelRatio(Math.min(2, devicePixelRatio))
   ren.setClearColor(0xe5e2d9)
   ren.shadowMap.enabled = true
   ren.shadowMap.type = T.PCFShadowMap
@@ -165,14 +171,17 @@ function init() {
   window.onkeydown = (e) => keys.add(e.key.toLowerCase())
   window.onkeyup = (e) => keys.delete(e.key.toLowerCase())
   window.onblur = () => keys.clear()
-  const walking = walker(scene, ren, ctl, keys, terrain, sunlight, sun, hemi, (x, z) => {
+  onLanguageChange(() => {
+    dirty = true
+  })
+  const walking = walker(scene, ren, ctl, keys, terrain, sunlight, sun, hemi, journey, (x, z) => {
     jump([x, z, 225], true)
     dirty = true
   })
   let last = performance.now()
   function draw(now) {
     requestAnimationFrame(draw)
-    const dt = Math.min(0.06, (now - last) / 1000)
+    const dt = Math.max(0, Math.min(0.06, (now - last) / 1000))
     last = now
     if (walking(dt)) return
     if (goal) {
@@ -256,9 +265,14 @@ function init() {
 }
 function App() {
   const [active, set] = useState(0)
+  const lang = useSyncExternalStore(onLanguageChange, getLanguage)
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
   useEffect(init, [])
   return (
     <main>
+      <LanguageToggle />
       {Object.keys(roads).map((n) => (
         <span className="street" key={n}>
           {n}
@@ -279,48 +293,50 @@ function App() {
       <header>
         <small>PORTLAND RETRO</small>
         <h1>Beaverton</h1>
-        <button id="see-watson">从 Watson × 1st 出发 ↗</button>
+        <button id="see-watson">{t('从 Watson × 1st 出发', 'Start at Watson × 1st')} ↗</button>
       </header>
       <section>
-        <button title="正北俯视" onClick={() => north()}>
+        <button title={t('正北俯视', 'Face north')} onClick={() => north()}>
           <span id="needle">▲</span>N
         </button>
-        <button aria-label="放大" onClick={() => zoom(1.4)}>
+        <button aria-label={t('放大', 'Zoom in')} onClick={() => zoom(1.4)}>
           +
         </button>
-        <button aria-label="缩小" onClick={() => zoom(1 / 1.4)}>
+        <button aria-label={t('缩小', 'Zoom out')} onClick={() => zoom(1 / 1.4)}>
           −
         </button>
       </section>
       <div id="tour">
-        <button id="back">← 返回地图</button>
-        <button id="info" title="阅读地点手记 (E)" aria-haspopup="dialog" disabled>
+        <button id="back">← {t('返回地图', 'Map')}</button>
+        <button
+          id="info"
+          title={t('阅读地点手记 (E)', 'Read local notes (E)')}
+          aria-haspopup="dialog"
+          disabled
+        >
           <strong id="where" />
           <span id="meters" />
         </button>
         <dialog id="story" aria-labelledby="story-title">
-          <small>MY PORTLAND　/　街区手记</small>
+          <small />
           <h2 id="story-title" />
           <p />
           <a id="find-shop" hidden target="_blank" rel="noreferrer">
-            在 Google 地图查看 ↗
+            {t('在 Google 地图查看', 'View on Google Maps')} ↗
           </a>
           <form method="dialog">
-            <button>继续漫步</button>
+            <button>{t('继续漫步', 'Keep walking')}</button>
           </form>
         </dialog>
-        <canvas id="mini" width="300" height="300" />
-        <div id="pad" />
-        <div id="sample" hidden>
-          <button data-look="gold">雨后暖光</button>
-          <button data-look="white">白模</button>
-        </div>
+        <WalkMenu journey={journey} toggle={() => document.getElementById('auto').click()}>
+          <canvas id="mini" width="300" height="300" />
+        </WalkMenu>
         <dialog id="postcard">
-          <img alt="当前步行街景" />
+          <img alt={t('当前步行街景', 'Current street view')} />
           <div>
-            <button id="dismiss">继续步行</button>
+            <button id="dismiss">{t('继续步行', 'Keep walking')}</button>
             <a id="save" download>
-              下载照片 ↓
+              {t('下载照片', 'Save photo')} ↓
             </a>
           </div>
         </dialog>
@@ -329,50 +345,57 @@ function App() {
           <button />
           <button hidden />
           <button hidden />
-          <button hidden>出店</button>
+          <button hidden />
         </div>
-        <dialog id="coffee-menu" aria-labelledby="coffee-title">
-          <form method="dialog">
-            <button aria-label="取消点单">×</button>
-          </form>
-          <small>4590 SW WATSON AVE</small>
-          <h2 id="coffee-title">Lionheart</h2>
-          {plan.drinks.map(({ name, en, note }, i) => (
-            <button data-coffee={i} key={en}>
-              <span>
-                {name}
-                <b>{en}</b>
-                <span>{note}</span>
-              </span>
-            </button>
-          ))}
-          <p>店内享用 · 游戏点单，无需付款</p>
-        </dialog>
+        <button id="coffee-sound">
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path className="waves" d="M15 9a4.2 4.2 0 010 6 M18 6a8.4 8.4 0 010 12" />
+            <path className="muted" d="m16 9 6 6m-6 0 6-6" />
+          </svg>
+        </button>
+        <CoffeeMenu />
         <div id="guide">
-          <button id="auto" title="沿橙线自动步行，移动即可接手">
-            沿线漫步
-          </button>
+          <button
+            id="auto"
+            title={t('沿橙线自动步行，移动即可接手', 'Follow the orange route. Move to take over.')}
+          ></button>
           <button id="choose" aria-expanded="false" aria-controls="stops">
-            探索街区 <span id="progress" /> ⌃
+            {t('本区足迹', 'Local visits')} <span id="progress" /> ⌃
           </button>
-          <div id="stops" aria-label="步行起点" hidden>
-            <p>{walkTitle}</p>
+          <div id="stops" aria-label={t('步行起点', 'Starting points')} hidden>
+            <p>{walkTitle()}</p>
             <button data-place="lionheart">
               <b>Lionheart Coffee</b>
-              <span>Watson × 1st · 进店喝咖啡</span>
+              <span>Watson × 1st · {t('进店喝咖啡', 'Step inside for coffee')}</span>
             </button>
             {tour.map(([key, name, , note]) => (
               <button key={key} data-place={key}>
                 <b>{name}</b>
-                <span>{note}</span>
+                <span>{t(note, englishStops[key])}</span>
               </button>
             ))}
           </div>
         </div>
-        <div id="help">WASD 步行 · 拖动看四周 · Shift 快走 · Esc 返回</div>
+        <div id="help">
+          {t(
+            'WASD 步行 · 拖动看四周 · Shift 快走 · Esc 返回',
+            'WASD to walk · Drag to look · Shift to hurry · Esc to return',
+          )}
+        </div>
       </div>
       <nav>
-        {['Old Town', 'Canyon Place', '全景'].map((s, i) => (
+        {['Old Town', 'Canyon Place', t('全景', 'Overview')].map((s, i) => (
           <button
             className={active === i ? 'on' : ''}
             key={s}
@@ -384,10 +407,15 @@ function App() {
             {s}
           </button>
         ))}
-        <button id="walk">步行</button>
+        <button id="walk">{t('步行', 'Walk')}</button>
       </nav>
       <aside />
-      <footer>双击选点步行 · 右键旋转 · 滚轮缩放 · WASD 移动</footer>
+      <footer>
+        {t(
+          '双击选点步行 · 右键旋转 · 滚轮缩放 · WASD 移动',
+          'Double-click to walk · Right-drag to rotate · Scroll to zoom · WASD to move',
+        )}
+      </footer>
       <div id="credit">
         <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
         {' · '}

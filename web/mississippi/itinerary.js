@@ -209,6 +209,7 @@ const notes = {
   'ReBuilding Center': '这组建材回收仓库占据长长一段街面。在这里停一下，看看对面小店的开间有多窄。',
 }
 export function shopNote(shop) {
+  if (shop.evidence?.note) return shop.evidence.note
   const special =
     notes[shop.name] ||
     stops.find(

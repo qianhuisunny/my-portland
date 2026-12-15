@@ -1,48 +1,33 @@
-import { guidedWalk, measure } from '../city/guide.js'
-import { map, shops, lookingAt } from './district.js'
+import { createNavigation } from '../city/navigation.js'
+import { map, shops, lookingAt, pubBay } from './district.js'
 import { stops } from './itinerary.js'
 import path from '../../world/mississippi/walk.json' with { type: 'json' }
 
-export const trail = measure(path)
-export const kilometres = (trail.metres / 1000).toFixed(2)
-export const guide = (p, open) => guidedWalk(p, open, undefined, trail)
-const segments = Object.entries(map.roads).flatMap(([name, lines]) =>
-  lines.flatMap((line) =>
-    line.slice(1).map(([a, b], i) => {
-      const [x, z] = line[i],
-        u = a - x,
-        v = b - z
-      return { name, x, z, u, v, div: u * u + v * v || 1 }
-    }),
-  ),
-)
-export function locate(x, z) {
-  let best = Infinity,
-    road
-  for (const s of segments) {
-    const t = Math.max(0, Math.min(1, ((x - s.x) * s.u + (z - s.z) * s.v) / s.div))
-    const d = (x - s.x - t * s.u) ** 2 + (z - s.z - t * s.v) ** 2
-    if (d < best) {
-      best = d
-      road = s.name
-    }
-  }
-  let dist = Infinity,
-    stop
-  for (const s of stops) {
-    const d = Math.hypot(s.x - x, s.z - z)
-    if (d < dist) {
-      dist = d
-      stop = s
-    }
-  }
-  return { road, stop, dist }
-}
+export { movePlayer } from '../city/navigation.js'
+export const { trail, kilometres, guide, locate } = createNavigation({
+  map,
+  shops,
+  lookingAt,
+  stops,
+  path,
+})
 
 export function shopView(shop, model) {
-  const { x, z, a } = shop,
-    u = Math.cos(a),
-    v = Math.sin(a)
+  const u = Math.cos(shop.a),
+    v = Math.sin(shop.a)
+  const shift = shop.name === 'Crow Bar' ? pubBay(shop.w).center : 0
+  const x = shop.x + u * shift,
+    z = shop.z + v * shift
+  // The only view of the former shop at 4035 stays beyond the yard.
+  if (shop.kind === 'landmark') {
+    for (const distance of [6.05, 6.64, 7.52, 8.48]) {
+      const X = x - distance * v,
+        Z = z + distance * u
+      if (model.open(X, Z) && lookingAt(X, Z, Math.atan2(-v, u), model.clear) === shop)
+        return { x: X, z: Z, dx: x - X, dz: z - Z, pitch: 0.227 }
+    }
+    return
+  }
   // Find an unobstructed approach from the front. Do not drop behind parklets.
   for (const r of [4.2, 3.45, 2.85, 5.2, 2.2, 6.4, 1.6, 1.15, 7.8]) {
     for (const offset of [0, -0.8, 0.8, -1.6, 1.6, -2.7, 2.7]) {
@@ -61,15 +46,11 @@ export function shopView(shop, model) {
 }
 export function startFor(key, model) {
   if (key.startsWith('shop-')) {
-    const s = shops.find((entry) => 'shop-' + entry.slug === key)
+    const s = shops.find(
+      (entry) =>
+        'shop-' + entry.slug === key || (entry.evidence?.oldSlug && 'shop-' + entry.evidence.oldSlug === key),
+    )
     if (s) return shopView(s, model)
   }
   return stops.find((s) => s.id === key)
-}
-export function movePlayer(pos, dx, dz, open) {
-  const x = pos.x,
-    z = pos.z
-  if (open(x + dx, z)) pos.x += dx
-  if (open(pos.x, z + dz)) pos.z += dz
-  return Math.hypot(pos.x - x, pos.z - z)
 }

@@ -122,6 +122,12 @@ const street = `
      albedo=vec3(.145,.177,.19)*(.63+g.g*.51+damp*.29)*mix(1.,.5,edge);
    }else if(abs(localY-.031)<.0005||abs(localY-.026)<.0005){
      albedo=vec3(.061,.137,.152)*(.4+g.g+g.r*.37);
+     if(!watson && abs(localY-.026)<.0005){
+       float ripples=texture2D(fleck,p*vec2(.43,.072)+g.b*.021).g;
+       float sky=1.-smoothstep(.02,.32,normalize(cameraPosition-here).y);
+       albedo=mix(vec3(.037,.131,.158),vec3(.128,.24,.29),sky)*(.63+.76*ripples);
+       albedo+=vec3(.52,.38,.26)*smoothstep(.61,.82,ripples)*sky;
+     }
    }else if(localY<.02){
      albedo=vec3(.098,.102,.109)*(.42+.58*g.g+.3*g.r+.35*damp);
    }else albedo*=.64+.36*g.r;

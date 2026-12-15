@@ -2,6 +2,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100vw - 42px);
   left: 50%;
   transform: translateX(-50%);
   bottom: max(28px, env(safe-area-inset-bottom));
@@ -29,130 +33,37 @@
   background: #f8e8ce;
   color: #432b22;
 }
-#coffee button:hover {
+#coffee button:focus-visible {
+  outline: 2px solid #ffda8a;
+  outline-offset: 2px;
+}
+#coffee button:hover:not(:disabled) {
   background: #ffd59c;
   color: #352823;
 }
 #coffee button:disabled {
   cursor: default;
 }
-@media (pointer: fine) {
-  #coffee button:first-of-type:not(:disabled):before {
-    content: 'E';
-    display: inline-block;
-    margin-right: 9px;
-    font: bold 12px Georgia;
-    border: 1px solid #99674788;
-    padding: 1px 4px;
-    border-radius: 4px;
-  }
+#coffee button:not(:disabled):before {
+  content: attr(data-key);
+  display: inline-block;
+  margin-right: 9px;
+  font: 650 12px system-ui;
+  border: 1px solid currentColor;
+  opacity: 0.84;
+  padding: 1px 4px;
+  border-radius: 4px;
 }
 #tour.indoors :is(#guide, #mini, #info),
 #tour.at-door #guide {
   display: none;
 }
-#tour #coffee-menu {
-  position: fixed;
-  max-width: min(360px, 76vw);
-  width: 100%;
-  color: #34271e;
-  background: #fffbf2;
-  padding: 26px 29px;
-  border: none;
-  border-radius: 14px;
-  box-shadow: 0 10px 50px #26160b44;
-}
-#coffee-menu::backdrop {
-  background: #150f0959;
-  backdrop-filter: blur(3px);
-}
-#coffee-menu h2 {
-  font:
-    bold italic 37px Georgia,
-    serif;
-  margin: 7px 0 13px;
-}
-#coffee-menu small {
-  font: bold 10px Arial;
-  letter-spacing: 0.16em;
-  color: #9a4b29;
-}
-#coffee-menu form {
-  position: absolute;
-  right: 20px;
-  top: 15px;
-}
-#coffee-menu form button {
-  font: 26px Georgia;
-  padding: 6px 9px;
-}
-#coffee-menu [data-coffee] {
-  display: flex;
-  gap: 18px;
-  text-align: left;
-  align-items: center;
-  padding: 17px 4px;
-  width: 100%;
-  border-top: 1px solid #68513836;
-}
-#coffee-menu [data-coffee]:before {
-  content: '';
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  background: radial-gradient(ellipse, #fce5be 12%, #c68045 53%, #8c451e 72%);
-  border-radius: 100%;
-  border: 4px solid #fff;
-  box-shadow:
-    0 0 0 1px #bea692,
-    1px 3px 4px #38230f42,
-    10px 0 0 -5px #f3ebd9;
-}
-#coffee-menu [data-coffee='1']:before {
-  background: radial-gradient(#fff0d0 55%, #a15129 71%);
-}
-#coffee-menu [data-coffee='2']:before {
-  background: radial-gradient(#402312 55%, #b4784a 71%);
-}
-#coffee-menu [data-coffee]:after {
-  content: '↗';
-  margin-left: auto;
-  color: #ad552c;
-}
-#coffee-menu [data-coffee]:hover {
-  color: #a64524;
-  background: #f7f1e3;
-}
-#coffee-menu b {
-  font:
-    italic 18px Georgia,
-    serif;
-  margin-left: 9px;
-}
-#coffee-menu span span {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: #765842;
-  margin-top: 5px;
-}
-#coffee-menu p {
-  color: #815d44;
-  margin: 10px 0 0;
-  font-size: 12px;
-}
-@media (max-width: 760px), (pointer: coarse) {
+@media (max-width: 760px) {
   #tour.at-door #info {
     display: none;
   }
   #tour #coffee:not([hidden]) {
-    left: auto;
-    right: 12px;
-    transform: none;
-    bottom: 47px;
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: calc(100vw - 145px);
+    max-width: calc(100vw - 32px);
     gap: 2px;
   }
   #coffee small {
@@ -164,5 +75,79 @@
   #coffee button {
     font-size: 12px;
     padding: 11px 7px;
+  }
+}
+
+#tour #coffee-sound {
+  display: none;
+  right: 16px;
+  top: 16px;
+  padding: 10px;
+  color: #f9f2df;
+  background: #1f3731e6;
+}
+#tour.indoors #coffee-sound:not([hidden]) {
+  display: grid;
+}
+#coffee-sound .muted,
+#coffee-sound[data-muted='true'] .waves {
+  display: none;
+}
+#coffee-sound[data-muted='true'] .muted {
+  display: block;
+}
+@media (max-width: 355px) {
+  #coffee small {
+    font-size: 12px;
+    white-space: normal;
+  }
+  #coffee button {
+    padding: 10px 5px;
+  }
+}
+
+#coffee button:not(:first-of-type):not(:hover) {
+  background: #ffffff0d;
+}
+#coffee button[data-key='X']:not(:hover) {
+  color: #f4c9ae;
+}
+#coffee button:not(:disabled):active {
+  transform: translateY(1px);
+}
+@media (max-width: 760px) {
+  #tour #coffee button {
+    min-height: 42px;
+    min-width: 46px;
+  }
+  #tour #coffee small {
+    white-space: normal;
+  }
+}
+
+/* Where the cup passes the camera keep the small status above the food. */
+#tour.tasting #coffee:not([hidden]) {
+  top: max(75px, calc(env(safe-area-inset-top) + 56px));
+  bottom: auto;
+  padding: 3px 6px;
+}
+#tour.tasting #coffee small {
+  display: none;
+}
+#tour.tasting #coffee button {
+  padding: 8px 14px;
+  min-height: 0;
+}
+@media (max-height: 500px) {
+  #tour.tasting #coffee:not([hidden]) {
+    top: 14px;
+    left: 18%;
+    transform: none;
+  }
+}
+@media (max-width: 700px) {
+  #tour.indoors #coffee-sound {
+    right: 12px;
+    top: max(15px, env(safe-area-inset-top));
   }
 }

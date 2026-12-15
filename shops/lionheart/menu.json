@@ -1,0 +1,127 @@
+{
+  "storeId": "lionheart-watson",
+  "location": "4590 SW Watson Ave, Beaverton, OR",
+  "source": "https://order.toasttab.com/online/lionheart-coffee-company-sw-watson-4590-sw-watson-ave",
+  "checkedAt": "2026-12-13",
+  "currency": "USD",
+  "drinks": [
+    {
+      "id": "latte",
+      "en": "Latte",
+      "name": "拿铁",
+      "priceCents": 550,
+      "note": "双份浓缩，裹着绵密的蒸奶。",
+      "noteEn": "A double shot of espresso with silky steamed milk.",
+      "color": "#b36229",
+      "size": 1,
+      "vessel": "#fff2db",
+      "trim": "#295b4e"
+    },
+    {
+      "id": "iced-caramel-latte",
+      "en": "Iced Caramel Latte",
+      "name": "冰焦糖拿铁",
+      "priceCents": 650,
+      "note": "焦糖、双份浓缩和冰牛奶，摇出细泡。",
+      "noteEn": "Espresso shaken with caramel, cold milk and ice.",
+      "color": "#b96626",
+      "size": 1,
+      "iced": true,
+      "vessel": "#edfcff",
+      "trim": "#a05423"
+    },
+    {
+      "id": "cortado",
+      "en": "Cortado",
+      "name": "科尔塔多",
+      "priceCents": 525,
+      "note": "双份浓缩配 4 oz 温热蒸奶，咖啡感更足。",
+      "noteEn": "A double shot with 4 oz of steamed milk.",
+      "color": "#9a461f",
+      "size": 0.76,
+      "vessel": "#c98a54",
+      "trim": "#643324"
+    },
+    {
+      "id": "mocha",
+      "en": "Mocha",
+      "name": "摩卡",
+      "priceCents": 600,
+      "note": "黑巧克力融进浓缩和热牛奶。",
+      "noteEn": "Dark chocolate, espresso and steamed milk.",
+      "color": "#783717",
+      "size": 1,
+      "vessel": "#9b4534",
+      "trim": "#f6dfbc"
+    },
+    {
+      "id": "cappuccino",
+      "en": "Cappuccino",
+      "name": "卡布奇诺",
+      "priceCents": 550,
+      "note": "浓缩、牛奶和一层轻盈奶泡。",
+      "noteEn": "Espresso with steamed milk and a thick cap of foam.",
+      "color": "#b96828",
+      "size": 0.89,
+      "vessel": "#83a7aa",
+      "trim": "#fff3db"
+    },
+    {
+      "id": "iced-latte",
+      "en": "Iced Latte",
+      "name": "冰拿铁",
+      "priceCents": 600,
+      "note": "双份浓缩，冷牛奶，满杯冰块。",
+      "noteEn": "A double shot over ice with cold milk.",
+      "color": "#c87a3d",
+      "size": 1,
+      "iced": true,
+      "vessel": "#eefbff",
+      "trim": "#397d74"
+    },
+    {
+      "id": "americano",
+      "en": "Americano",
+      "name": "美式",
+      "priceCents": 400,
+      "note": "热水上注入浓缩，保留一层薄薄的油脂。",
+      "noteEn": "A double shot of espresso topped with hot water.",
+      "color": "#3a1509",
+      "size": 1,
+      "vessel": "#38736b",
+      "trim": "#ffe9c4"
+    },
+    {
+      "id": "espresso",
+      "en": "Espresso",
+      "name": "双份浓缩",
+      "priceCents": 325,
+      "note": "Lionheart 自家拼配的双份浓缩。",
+      "noteEn": "A double shot of our house blend.",
+      "color": "#762f0f",
+      "size": 0.65,
+      "vessel": "#26453f",
+      "trim": "#dfa35e"
+    }
+  ],
+  "pastries": [
+    {
+      "id": "chocolate-croissant",
+      "en": "Chocolate Croissant",
+      "name": "巧克力可颂",
+      "priceCents": 600
+    },
+    {
+      "id": "pumpkin-muffin",
+      "en": "Pumpkin Muffin",
+      "name": "南瓜玛芬",
+      "priceCents": 600
+    },
+    {
+      "id": "salted-chocolate-chunk-cookie",
+      "en": "Salted Chocolate Chunk Cookie",
+      "name": "海盐巧克力曲奇",
+      "priceCents": 450
+    }
+  ]
+}

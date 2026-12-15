@@ -4,6 +4,31 @@ import { edges, blocks, isFront } from './blocks.js'
 const addresses = new Map()
 export const signs = []
 export const shopStops = []
+
+// Beaverton has storefronts outside the playable boundary. Use the same
+// view search at build time (ground) and on arrival (live obstacles too).
+export function storefrontView({ x, z, a }, open) {
+  const u = Math.cos(a),
+    v = Math.sin(a)
+  function view(dx, dz) {
+    if (open(x + dx, z + dz)) return [x + dx, z + dz, -dx, -dz]
+  }
+  for (const offset of [0, -1, 1, -2, 2]) {
+    for (const r of [6.6, 5.6, 4.6, 3.6, 2.6, 7.6, 8.6]) {
+      const point = view(offset * u - r * v, offset * v + r * u)
+      if (point) return point
+    }
+  }
+  // A crowded stall may have no clear spot directly in front.
+  for (let r = 1.5; r <= 15; r += 0.5) {
+    for (let i = 0; i < 24; i++) {
+      const angle = (i * Math.PI) / 12
+      const point = view(r * Math.cos(angle), r * Math.sin(angle))
+      if (point) return point
+    }
+  }
+}
+
 export const fuel = directory.fuel
 export const carts = []
 function register(x, z, a, w, name, kind, address) {

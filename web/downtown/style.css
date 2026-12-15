@@ -1,0 +1,97 @@
+@import '../city/explorer.css';
+
+.loading h1 {
+  max-width: 92vw;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.map,
+.off {
+  width: min(93vw, 756px);
+}
+.atlas {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+.atlas canvas {
+  aspect-ratio: 10 / 17;
+  width: min(100%, 34dvh);
+  max-height: none;
+  height: auto;
+}
+.index {
+  min-width: 0;
+}
+.list button {
+  min-height: 46px;
+}
+.list i {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  dialog small {
+    padding-right: 36px;
+    font-size: clamp(8px, 2.5vw, 10px);
+    letter-spacing: 0.08em;
+  }
+  .map h2,
+  .off h2 {
+    margin-top: 15px;
+    font-size: clamp(18px, 5vw, 24px);
+  }
+  .map p,
+  .off p {
+    margin: 6px 0 12px;
+  }
+  .atlas canvas {
+    width: min(100%, 23dvh);
+  }
+  .index {
+    height: 26dvh;
+  }
+  .place {
+    max-width: calc(100vw - 122px);
+  }
+  .place strong {
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+    font-size: 16px;
+  }
+  .place b {
+    flex-shrink: 0;
+  }
+  nav button {
+    padding: 0 8px;
+  }
+}
+
+@media (max-height: 680px) and (orientation: portrait) {
+  .map article,
+  .off article {
+    padding: 16px;
+  }
+  .map h2,
+  .off h2 {
+    margin-top: 18px;
+  }
+  .atlas canvas {
+    width: min(100%, 19dvh);
+  }
+}
+
+@media (max-height: 490px) and (orientation: landscape) {
+  .atlas {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+  .atlas canvas {
+    width: min(100%, 33dvh);
+  }
+  .map h2,
+  .off h2 {
+    margin-top: 0;
+  }
+  .index {
+    height: 57dvh;
+  }
+}

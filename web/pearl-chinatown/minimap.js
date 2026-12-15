@@ -1,8 +1,8 @@
-import { map, track } from './district.js'
+import { map, track, windows } from './district.js'
 import { paintTrail } from '../city/guide.js'
 import { places } from '../../world/pearl-chinatown/places.js'
 
-export function minimap(canvas) {
+export function minimap(canvas, journey) {
   const ctx = canvas.getContext('2d'),
     base = document.createElement('canvas')
   base.width = 2640
@@ -29,6 +29,12 @@ export function minimap(canvas) {
   for (const [, , , ring] of map.blocks) draw(ring, '#fffefc')
   for (const [, , line] of map.rail) draw(line, '#556769', 1.5)
   paintTrail(c, track.path)
+  c.fillStyle = '#31675d'
+  for (const {x,z} of windows) {
+    c.beginPath()
+    c.arc(x,z,1.8,0,Math.PI*2)
+    c.fill()
+  }
   return (x, z, yaw, visited) => {
     ctx.resetTransform()
     ctx.drawImage(base, x * 2 + 1002, z * 2 + 810, 300, 300, 0, 0, 300, 300)
@@ -42,6 +48,7 @@ export function minimap(canvas) {
       ctx.arc(u - x, v - z, 3.2, 0, Math.PI * 2)
       ctx.fill()
     }
+    journey.draw(canvas, {x,z}, yaw, 150)
     ctx.rotate(-yaw)
     ctx.beginPath()
     ctx.moveTo(0, -12)

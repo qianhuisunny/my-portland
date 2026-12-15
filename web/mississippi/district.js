@@ -1,13 +1,27 @@
 import * as T from 'three'
-import map from '../../world/mississippi/district.json' with { type: 'json' }
-import detail from '../../world/mississippi/streets.json' with { type: 'json' }
+import survey from '../../world/mississippi/survey.json' with { type: 'json' }
+import source from '../../world/mississippi/district.json' with { type: 'json' }
+import streetPlan from '../../world/mississippi/streets.json' with { type: 'json' }
+import frontages from '../../world/mississippi/frontages.json' with { type: 'json' }
 import grade from '../../world/mississippi/grade.json' with { type: 'json' }
 import { mississippi, williams, failing, trailers } from '../../world/mississippi/directory.js'
+import { fieldNote, slugFor } from '../../world/mississippi/fieldbook.js'
 import { rise as sample } from '../city/grade.js'
 import { edges } from '../city/blocks.js'
-import { buildMap } from '../model.js'
+import { districtBlocks, districtBase } from '../city/district.js'
 
-export { map, detail, grade }
+const omit = new Set(survey.omitCars)
+const map = {
+  ...source,
+  trees: [...survey.trees, ...survey.retain.map((i) => source.trees[i])],
+  mapped: survey.trees.length + survey.retain.filter((i) => i < source.mapped).length,
+  cars: source.cars.filter((_, i) => !omit.has(i)),
+}
+const detail = {
+  ...streetPlan,
+  prop: streetPlan.prop.filter((_, i) => !survey.omitLamps.includes(i)),
+}
+export { map, detail, grade, survey }
 export const rise = (x, z) => sample(x, z, grade)
 export const offset = [(map.origin[1] + 122.807) * 78180, (45.486 - map.origin[0]) * 111140]
 const palette = {
@@ -49,39 +63,30 @@ const stucco = new Map([
   [243105974, 0xbebcb0],
 ])
 export const shops = []
-export const blocks = map.blocks.map(([id, kind, levels, h, ring]) => {
-  const box = new T.Box2().setFromPoints(ring.map(([x, z]) => new T.Vector2(x, z)))
-  const { x, y: z } = box.getCenter(new T.Vector2())
-  const area = ring.slice(1).reduce((s, [u, v], i) => s + ring[i][0] * v - ring[i][1] * u, 0) / 2
+// Supply the same adjusted storey heights to white mode and to storefronts.
+const adjusted = map.blocks.map(([id, kind, levels, h, ring]) => {
+  const profile = frontages[id] ?? survey.homes[id]
+  return profile ? [id, kind, profile[0], profile[1], ring] : [id, kind, levels, h, ring]
+})
+export const blocks = districtBlocks({ blocks: adjusted }, rise, (id, kind, levels, h) => {
   const home = /detached|house|residential|garage|shed/.test(kind)
-  const type = home || siding.has(id) ? 'wood' : stucco.has(id) || levels > 3 || h < 4 ? 'urban' : 'brick'
+  // Estimated storey profiles from the fieldbook, separate from the OSM footprint.
+  const form = frontages[id]
+  const type =
+    form?.[2] ?? (home || siding.has(id) ? 'wood' : stucco.has(id) || levels > 3 || h < 4 ? 'urban' : 'brick')
   const colors = palette[type]
-  return {
-    id,
-    kind,
-    levels,
-    ring,
-    h,
-    x,
-    z,
-    type,
-    area: Math.abs(area),
-    flip: area > 0,
-    color: siding.get(id) ?? stucco.get(id) ?? colors[Math.abs(id) % colors.length],
-    base: rise(x, z),
-    bays: new Map(),
-    box,
-  }
+  const color = form
+    ? parseInt(form[3], 16)
+    : (siding.get(id) ?? stucco.get(id) ?? colors[Math.abs(id) % colors.length])
+  return { type, color }
 })
 const byId = new Map(blocks.map((b) => [b.id, b]))
 const register = (props) => {
   const stop = {
     ...props,
     id: shops.length,
-    slug: props.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, ''),
+    slug: slugFor(props.name),
+    evidence: fieldNote(props.name),
   }
   shops.push(stop)
   return stop
@@ -152,6 +157,8 @@ addressBook(williams, 'Williams', 648)
 addressBook(failing, 'Failing', 17.6, true)
 export const carts = trailers.map(([cx, cz, q, name, site, number = 4233]) => {
   const a = (q * Math.PI) / 2
+  // New School Beer reports an eight by sixteen foot pizza trailer.
+  const [w, d] = name === 'Tale of Us Pizza' ? [4.877, 2.438] : [4.85, 2.28]
   return register({
     name,
     cx,
@@ -159,14 +166,21 @@ export const carts = trailers.map(([cx, cz, q, name, site, number = 4233]) => {
     a,
     site,
     kind: 'cart',
-    w: 4.85,
+    w,
+    d,
     avenue: 'Mississippi',
-    x: cx - 1.14 * Math.sin(a),
-    z: cz + 1.14 * Math.cos(a),
+    x: cx - d * 0.5 * Math.sin(a),
+    z: cz + d * 0.5 * Math.cos(a),
     address: number + ' N Mississippi Ave',
   })
 })
-export const windows = (b, i) => b.bays.get(i)
+// Salon frontage returns and the chamfered entry need an open ground floor too.
+export const windows = (b, i) =>
+  b.bays.get(i) ?? ((b.id === 531110161 && i === 2) || (b.id === 527325191 && (i === 0 || i === 6)))
+
+// A former tenant still shares this OSM edge. Restrict the pub's hit target to
+// the blue front, using the same local coordinates as the model.
+export const pubBay = (width) => ({ center: -width * 0.195, span: width * 0.54 })
 
 export function lookingAt(x, z, yaw, open) {
   let best = 11,
@@ -180,8 +194,13 @@ export function lookingAt(x, z, yaw, open) {
     const facing = dx * v - dz * u
     if (d < 0 || facing < 0.22 || d / facing > best) continue
     const t = d / facing
-    const offset = Math.abs((x + t * dx - shop.x) * u + (z + t * dz - shop.z) * v)
-    if (offset > shop.w / 2 + 0.04) continue
+    const m = shop.name === 'Boise Nail & Spa' ? 1.64 : 0
+    const offset = (x + t * dx - shop.x) * u + (z + t * dz - shop.z) * v
+    if (shop.name === 'Crow Bar') {
+      const { center, span } = pubBay(shop.w)
+      if (Math.abs(offset - center) > span * 0.5 + 0.04) continue
+    }
+    if (offset < -shop.w / 2 - 0.04 - m || offset > shop.w / 2 + 0.04) continue
     // Avoid discovering a rear tenant through an intervening solid shell.
     if (open && !open(x + t * 0.5 * dx, z + t * 0.5 * dz)) continue
     best = t
@@ -191,52 +210,5 @@ export function lookingAt(x, z, yaw, open) {
 }
 
 export function baseMap(scene) {
-  const data = [
-    ...blocks.map((b) => ['block', b.h, b.ring]),
-    ...map.lots.map((p) => ['lot', 0, p]),
-    ...map.greens.map((p) => ['green', 0, p]),
-  ]
-  const atlas = typeof document === 'undefined' ? { add() {}, finish() {} } : undefined
-  const terrain = buildMap(
-    scene,
-    {
-      data,
-      blocks,
-      windows,
-      rise,
-      details: detail,
-      district: { plazas: detail.plazas, creek: [], bays: [] },
-      marketSpace: () => false,
-    },
-    atlas,
-  )
-  // Each facade blocks the player's radius. Also reject map clicks inside shells.
-  for (const b of blocks) {
-    edges(b, (x, z, a, w) => terrain.rect(x, z, a, w, 0.15))
-  }
-  const areas = new Map()
-  const key = (x, z) => Math.floor(x / 32) * 1000 + Math.floor(z / 32)
-  for (const b of blocks) {
-    const { min, max } = b.box
-    for (let x = Math.floor(min.x / 32) * 32; x <= max.x; x += 32)
-      for (let z = Math.floor(min.y / 32) * 32; z <= max.y; z += 32) {
-        const id = key(x, z)
-        if (!areas.has(id)) areas.set(id, [])
-        areas.get(id).push(b)
-      }
-  }
-  const outside = (x, z) => {
-    for (const { box, ring } of areas.get(key(x, z)) || []) {
-      if (x < box.min.x || x > box.max.x || z < box.min.y || z > box.max.y) continue
-      let inside = false
-      for (let i = 1; i < ring.length; i++) {
-        const [u, v] = ring[i - 1],
-          [a, b] = ring[i]
-        if (v > z !== b > z && x < u + ((z - v) * (a - u)) / (b - v)) inside = !inside
-      }
-      if (inside) return false
-    }
-    return true
-  }
-  return { terrain, outside }
+  return districtBase(scene, { map, blocks, windows, rise, detail })
 }
