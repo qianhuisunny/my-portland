@@ -114,7 +114,19 @@ try {
       await ready()
       await pose(first)
     }
-    if (ui && shot.name === 'choose-mac') await ready()
+    if (ui) {
+      // Canvas-only shots skip the minimap and prompts. Refresh at the
+      // exact end pose before showing controls or sending a key press.
+      await ready()
+      if (shot.name === 'directory')
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('#hint')).opacity === '0')
+      const here = await pose({ ...last, dt: 0 })
+      if (shot.name === 'directory') {
+        if (!here.where.includes('Directory')) throw Error('Missed the directory')
+      } else if (!here.inside || (await page.locator('#auto').textContent()) !== '回到商场') {
+        throw Error('Missing in-store controls at ' + shot.name)
+      }
+    }
     console.log(shot.name, (shot.start / fps).toFixed(2), new Date().toISOString())
     for (let i = shot.start; i < shot.end; i++) {
       const action = shot.commands?.get(i)
