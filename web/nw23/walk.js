@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { person } from '../player/profile.js'
+import { movement, walkInput } from '../player/movement.js'
+import { firstPerson } from '../player/view.js'
 import { district, stops, shops, navigation, lookingAt, follow, cameraFor } from './map.js'
 import { surfaces } from './shell.js'
 import { pedestrians } from '../city/pedestrians.js'
@@ -54,6 +57,8 @@ export function walk(canvas, mini, stick, report, callbacks) {
   const pos = camera.position,
     guide = callbacks.journey.guide(follow(pos, open), pos, open),
     held = new Set()
+  const motion = movement(pos, { terrain: map, open, step, report: callbacks.journey.setCruise })
+  const player = firstPerson(world, camera, height)
   const root = new T.Group()
   world.add(root)
   const update = streetscape(
@@ -86,6 +91,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
     stick.firstElementChild.style.transform = ''
   }
   function release() {
+    motion.reset()
     held.clear()
     drag = null
     resetStick()
@@ -94,7 +100,8 @@ export function walk(canvas, mini, stick, report, callbacks) {
     if (!open(x, z)) return
     release()
     guide.stop()
-    pos.set(x, height(x, z) + 1.65, z)
+    pos.set(x, height(x, z) + person.eye, z)
+    player.reset()
     yaw = u
     pitch = v
     lighting = dirty = true
@@ -112,6 +119,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
     callbacks.close()
   }
   function toggle() {
+    motion.reset()
     if (guide.active) guide.stop()
     else if (!guide.start()) return callbacks.journey.entry ? undefined : callbacks.menu(true)
     else pitch = 0.017
@@ -134,7 +142,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
   on(window, 'blur', release)
   on(window, 'keyup', (e) => held.delete(e.key.toLowerCase()))
   on(window, 'keydown', (e) => {
-    if (e.ctrlKey || e.altKey || e.metaKey || paused) return
+    if (e.ctrlKey || e.altKey || e.metaKey || paused || callbacks.journey.browsing || e.isComposing) return
     const k = e.key.toLowerCase()
     if (['w', 's', 'a', 'd', 'shift', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) {
       held.add(k)
@@ -147,7 +155,13 @@ export function walk(canvas, mini, stick, report, callbacks) {
       dirty = true
     }
     if (k === 'e' && current) callbacks.discover(current)
+    if (k === 'g') {
+      guide.stop()
+      motion.toggle(yaw, held)
+      dirty = true
+    }
     if (k === 'v') {
+      motion.reset()
       if (callbacks.journey.entry) guide.stop()
       yaw -= Math.PI / 2
       pitch = 0.019
@@ -168,7 +182,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
   on(canvas, 'pointermove', (e) => {
     if (!drag || drag.id !== e.pointerId || paused) return
     yaw -= (e.clientX - drag.x) * 0.0045
-    pitch = T.MathUtils.clamp(pitch - (e.clientY - drag.y) * 0.0043, -1.24, 1.23)
+    pitch = T.MathUtils.clamp(pitch - (e.clientY - drag.y) * 0.0043, -1.51, 1.23)
     drag.x = e.clientX
     drag.y = e.clientY
     dirty = true
@@ -192,25 +206,11 @@ export function walk(canvas, mini, stick, report, callbacks) {
   })
   on(stick, 'pointermove', steer)
   on(stick, 'lostpointercapture', resetStick)
-  const input = (k) => Number(held.has(k))
   function move(dt) {
-    const dx = input('d') - input('a') + stickX
-    const dz = input('s') + input('arrowdown') - input('w') - input('arrowup') + stickY
-    const turn = input('arrowleft') - input('arrowright')
-    if (turn) {
-      yaw += dt * 1.72 * turn
-      dirty = true
-    }
-    if (dx || dz || (turn && callbacks.journey.entry)) {
-      guide.stop()
-      const stride = (dt * (held.has('shift') ? 5.8 : 2.68)) / Math.max(1, Math.hypot(dx, dz))
-      const steps = Math.max(1, Math.ceil(stride / 0.102))
-      const x = ((Math.cos(yaw) * dx + Math.sin(yaw) * dz) * stride) / steps
-      const z = ((Math.cos(yaw) * dz - Math.sin(yaw) * dx) * stride) / steps
-      for (let i = 0; i < steps; i++) step(pos, x, z)
-      dirty = true
-    } else if (guide.active) {
-      const frame = guide.move(dt * callbacks.journey.speed(3.26))
+    const input = walkInput(held, stickX, stickY)
+    if (input.active && guide.active) guide.stop()
+    if (guide.active) {
+      const frame = guide.move(motion.guidedDistance(dt, input.fast, callbacks.journey.speed(person.walk)))
       if (!guide.active) miniX = Infinity
       if (frame && guide.active) {
         const a = frame.yaw - yaw
@@ -218,8 +218,12 @@ export function walk(canvas, mini, stick, report, callbacks) {
         remain = Math.ceil(frame.remain)
       }
       dirty = true
+    } else {
+      yaw += dt * person.turn * input.turn
+      if (motion.move(dt, yaw, input) || input.turn) dirty = true
     }
-    const dy = height(pos.x, pos.z) + 1.65 - pos.y
+    if (player.track(dt, yaw, { cruising: motion.cruising })) dirty = true
+    const dy = height(pos.x, pos.z) + person.eye - pos.y
     if (Math.abs(dy) > 0.002) {
       pos.y += dy * (1 - Math.exp(-dt * 17))
       dirty = true
@@ -229,7 +233,12 @@ export function walk(canvas, mini, stick, report, callbacks) {
     raf = requestAnimationFrame(draw)
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
-    if (!paused && !callbacks.journey.browsing) {
+    if (callbacks.journey.browsing || document.hidden) {
+      motion.reset()
+      if (held.size || stickX || stickY) release()
+      return
+    }
+    if (!paused) {
       move(dt)
       if (!white && animate(pos, dt)) dirty = true
     }
@@ -244,8 +253,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
       })
       lighting = false
     }
-    camera.rotation.set(pitch, yaw, 0, 'YXZ')
-    renderer.render(world, camera)
+    player.draw(yaw, pitch, !white, () => renderer.render(world, camera))
     // Pedestrians can animate while the map remains completely still.
     if (!focus && (Math.hypot(pos.x - miniX, pos.z - miniZ) > 0.09 || Math.abs(yaw - miniYaw) > 0.012)) {
       paint(mini, pos, yaw, callbacks.journey)

@@ -9,32 +9,39 @@ import { pedestrians } from '../city/pedestrians.js'
 import grade from '../../world/pearl-chinatown/grade.json' with { type: 'json' }
 import { WALK } from '../terrain.js'
 import { map, rise, blocks, collision, track } from './district.js'
+import { plaza } from './plaza.js'
+import { sculpture } from './pod.js'
 import { buildGround } from './ground.js'
 import { lettering } from './lettering.js'
 import { streets } from './streets.js'
-import { bookColumn, cases } from './storefront.js'
+import { bookColumn, cases } from './powells.js'
 import { historicSign, gateway, garden } from './landmarks.js'
 import { facade } from './facades.js'
 import { traffic } from './streetcar.js'
+import { streetPeople } from './people.js'
+import { streetTraffic } from './motors.js'
 import { massing, trail } from './massing.js'
 
 function detailTiles(root, lib, terrain) {
   const cells = new Map(),
     cache = new Map()
   const size = 72
-  function index(x, z, draw) {
+  function index(x, z, draw, high = false) {
     const i = Math.floor(x / size),
       j = Math.floor(z / size),
-      key = i * 1000 + j
-    if (!cells.has(key)) cells.set(key, { x: (i + 0.5) * size, z: (j + 0.5) * size, items: [] })
+      key = (i * 1000 + j) * 2 + Number(high)
+    if (!cells.has(key)) cells.set(key, { x: (i + 0.5) * size, z: (j + 0.5) * size, high, items: [] })
     cells.get(key).items.push(draw)
   }
-  blocks.forEach((b, i) => index(b.x, b.z, (batch, near) => facade(batch, b, map.exposed[i], near)))
+  // Upper windows of the towers stay visible above the retail blocks.
+  // Keep their far cells independent of parked cars and other street props.
+  blocks.forEach((b, i) => index(b.x, b.z, (batch, near) => facade(batch, b, map.exposed[i], near), b.h > 37))
   streets(index, terrain)
   index(...map.gate, gateway)
   index(...map.entrance, garden)
   index(372, -12, historicSign)
   index(-231, 20, bookColumn)
+  index(...map.pod, (batch, near) => plaza(batch, near, terrain))
   index(-77, -49, (batch) => {
     const f = batch.frame(-77.4, -49.5, 1.544, rise(-77.4, -49.5))
     f.box(0x784634, 0, 0.568, 0, 8, 0.863, 0.34)
@@ -49,12 +56,13 @@ function detailTiles(root, lib, terrain) {
     for (const [key, cell] of cells) {
       const d = Math.hypot(x - cell.x, z - cell.z),
         prev = cache.get(key)
+      const range = cell.high ? 338 : 244
       const near = d < (prev?.near ? 106 : 91)
-      if (prev && (prev.near !== near || d > 262)) {
+      if (prev && (prev.near !== near || d > range + 18)) {
         freeBatch(prev.group)
         cache.delete(key)
       }
-      if (cache.has(key) || d > 244) continue
+      if (cache.has(key) || d > range) continue
       const group = new T.Group(),
         batch = lib.batch(group)
       for (const draw of cell.items) draw(batch, near)
@@ -131,6 +139,8 @@ export function environment(renderer, refresh) {
   const cover = buildGround(scene, terrain)
   const detail = new T.Group()
   scene.add(detail)
+  sculpture(detail)
+  sculpture(cover, true)
   const configure = surfaces(scene, detail, randomStream(1482), null, null, grade)
   const display = new T.TextureLoader().load(displayUrl, refresh)
   display.colorSpace = T.SRGBColorSpace
@@ -140,12 +150,36 @@ export function environment(renderer, refresh) {
     detail,
     track.path,
     height,
-    (x, z) => terrain.height(x, z) === WALK && open(x, z),
+    (x, z) => !(x > -245 && x < -141 && z > 0 && z < 141) && terrain.height(x, z) === WALK && open(x, z),
   )
   const trams = traffic(detail, lib)
-  function advance(dt, x, z) {
-    const moving = trams.advance(dt, x, z)
-    return people({ x, z }, dt) || moving
+  const motors = streetTraffic(detail, lib)
+  const occupied = (x, z) => trams.occupied(x, z) || motors.occupied(x, z)
+  const locals = streetPeople(detail, height, open, terrain, occupied)
+  let clock = 0
+  // Continue to simulate all lanes and walkers. Only build animated
+  // matrices within a padded view cone, including for look-around turns.
+  let vx = 0,
+    vz = 0,
+    limit = -1,
+    ox = 0,
+    oz = 0
+  function inView(x, z, radius) {
+    const dx = x - ox,
+      dz = z - oz
+    return dx * vx + dz * vz + radius >= limit * Math.sqrt(dx * dx + dz * dz)
+  }
+  function advance(dt, x, z, yaw, pitch) {
+    ox = x
+    oz = z
+    vx = -Math.sin(yaw)
+    vz = -Math.cos(yaw)
+    limit = Math.abs(pitch) > 0.81 ? -1 : 0.429
+    clock += dt
+    const moving = trams.advance(dt, x, z, clock, motors.cars)
+    const street = motors.advance(dt, clock, x, z, trams.cars, inView)
+    const busy = locals(clock, dt, x, z, inView)
+    return people({ x, z }, dt) || moving || street || busy
   }
   const tiles = detailTiles(detail, lib, terrain),
     books = bookcases(detail, refresh)
@@ -170,7 +204,7 @@ export function environment(renderer, refresh) {
       path.visible = aerial
       const sky = styled ? 0xf0d1ad : aerial ? 0xe4dfd3 : 0xc6e0ee
       scene.background = new T.Color(sky)
-      scene.fog = aerial ? null : new T.Fog(sky, styled ? 40 : 80, styled ? 211 : 340)
+      scene.fog = aerial ? null : new T.Fog(styled ? 0xeddec9 : sky, styled ? 46 : 80, styled ? 303 : 340)
       hemi.color.setHex(styled ? 0xd2e1ff : 0xf5faff)
       hemi.groundColor.setHex(styled ? 0xffbc86 : 0xfff4e9)
       hemi.intensity = styled ? 1.9 : aerial ? 1.94 : 1.24
@@ -207,5 +241,5 @@ export function environment(renderer, refresh) {
     }
     renderer.render(scene, camera)
   }
-  return { render, open, occupied: trams.occupied, advance, height }
+  return { scene, terrain, render, open, occupied, advance, height }
 }

@@ -1,54 +1,8 @@
 import { half, iron, wood, cream, gold, randomStream } from '../city/kit.js'
-import { windows, along, rise } from './district.js'
+import { bays, door } from './district.js'
 
 const covers = [0xa04435, 0xe3b052, 0x37645e, 0x93abb3, 0xc68053, 0xf0e2b7, 0x4e4350, 0xb44d36]
 const light = 0xffcf83
-const bays = (f) => Math.max(2, Math.floor(f.w / 3.02))
-const door = (f) =>
-  f.shop.id === 'powells'
-    ? f.id === 681305114 && f.side === 'S'
-      ? bays(f) - 2
-      : f.id === 681305112 && f.side === 'N'
-        ? bays(f) - 2
-        : -1
-    : f.side === 'W'
-      ? 1
-      : Math.floor(bays(f) / 2)
-
-// Position the baked cases and the procedural books from the same bay measurements.
-export function cases() {
-  const list = []
-  for (const f of windows.filter((f) => f.shop.kind === 'books')) {
-    for (let j = 0; j < bays(f); j++)
-      if (j !== door(f)) {
-        const [x, z] = along(f.x, f.z, f.a, f.w * ((j + 0.5) / bays(f) - 0.5), -2.22)
-        list.push([x, f.base + 0.13, z, f.a])
-      }
-  }
-  return list
-}
-
-function books(f, t, rng) {
-  for (let row = 0; row < 5; row++)
-    for (const side of [-1, 1]) {
-      for (let j = 0; j < 9; j++) {
-        const h = 0.2 + rng() * 0.19,
-          x = t + side * (0.115 + j * 0.132),
-          y = 0.245 + row * 0.45
-        f.box(covers[Math.floor(rng() * covers.length)], x, y + h / 2, -2.19, 0.119, h, 0.239)
-        if (j % 3 === 0) f.box(cream, x, y + h * 0.66, -2.061, 0.105, 0.032, 0.018)
-      }
-    }
-  f.box(wood, t, 0.604, -0.77, 2.2, 0.117, 0.78)
-  for (const s of [-0.93, 0.93]) f.box(iron, t + s, 0.302, -0.77, 0.068, 0.59, 0.63)
-  for (let k = 0; k < 5; k++) {
-    const x = t + (k - 2) * 0.391,
-      c = covers[Math.floor(rng() * covers.length)]
-    f.box(c, x, 0.852, -0.67, 0.28, 0.397, 0.068, 0, -0.23)
-    f.box(0xe5cf9a, x, 0.935, -0.646, 0.215, 0.053, 0.012, 0, -0.23)
-    f.box(cream, x, 0.686, -0.46, 0.19, 0.078, 0.041, 0, -0.22)
-  }
-}
 
 function dining(f, t, kind) {
   const diner = kind === 'diner'
@@ -163,7 +117,7 @@ export function storefront(batch, front, near) {
     const depth = entry ? -0.31 : 0.005
     f.part(
       'bounce',
-      kind === 'books' ? 0xd1a982 : kind === 'arcade' ? 0x303541 : kind === 'gallery' ? 0x868873 : 0xb9906a,
+      kind === 'arcade' ? 0x303541 : kind === 'gallery' ? 0x868873 : 0xb9906a,
       t,
       1.674,
       -2.832,
@@ -200,8 +154,7 @@ export function storefront(batch, front, near) {
       f.box(trim, t, 0.19, 0.03, d, 0.37, 0.14)
       f.box(0x999388, t, 0.353, 0.118, d, 0.074, 0.264)
       if (!near) continue
-      if (kind === 'books') books(f, t, rng)
-      else if (['diner', 'pizza', 'pub', 'cafe'].includes(kind)) dining(f, t, kind)
+      if (['diner', 'pizza', 'pub', 'cafe'].includes(kind)) dining(f, t, kind)
       else if (['goods', 'leather'].includes(kind)) retail(f, t, kind, rng)
       else special(f, t, kind)
     }
@@ -217,18 +170,7 @@ export function storefront(batch, front, near) {
   }
   f.box(trim, w / 2, 1.72, 0.034, 0.12, 3.5, 0.171)
   const doorX = d * (entrance + 0.5) - w / 2
-  if (id === 'powells') {
-    if (front.id === 681305114) {
-      // Align both ends with the outer corner of the L-shaped marquee.
-      const t = side === 'S' ? 11.1 : -10.71
-      // Light box returns on 10th. Content is permanent lettering, never a fake event schedule.
-      f.box(0x392e28, t, 4.04, 1.2, 12.42, 2.61, 2.54)
-      f.brand('marquee', t, 4.704, 2.48, 12.04, 1.34)
-      f.brand('used', t, 3.788, 2.48, 12.04, 0.56)
-      f.brand('books', t, 3.161, 2.48, 12.04, 0.71)
-      for (let k = -10; k <= 10; k++) f.part('bulb', light, t + k * 0.556, 2.707, 2.21, 0.094, 0.095, 0.094)
-    } else if (front.id === 681305112) f.brand('powells', 0, 3.94, 0.177, 8.5, 1.17)
-  } else if (id === 'madehere') {
+  if (id === 'madehere') {
     f.box(iron, doorX, 4.44, 0.66, 0.11, 1.94, 1.18)
     for (const s of [-1, 1]) f.brand(id, doorX + s * 0.062, 4.44, 0.66, 1.14, 1.85, -s * half)
     f.brand(id, doorX, 1.71, -0.204, 0.52, 0.56)
@@ -236,6 +178,7 @@ export function storefront(batch, front, near) {
     f.box(0xdcd7c9, doorX, 4.323, 0.12, 3.62, 1.62, 0.23)
     f.brand(id, doorX, 4.21, 0.249, 2.31, 1.236)
   } else if (id === 'fullers') {
+    f.brand('fullers', 0, 2.76, 1.285, Math.min(5.19, w - 0.22), 0.33)
     f.box(0x252326, 0, 3.16, 0.568, w, 0.171, 1.46, 0, 0.36)
     f.box(0x252326, 0, 2.76, 1.221, w, 0.379, 0.099)
   } else if (id === 'deschutes') {
@@ -271,15 +214,5 @@ export function storefront(batch, front, near) {
     )
   } else {
     f.brand(id, 0, 3.965, 0.184, Math.min(9, w * 0.9), 0.89)
-  }
-}
-
-export function bookColumn(batch) {
-  const f = batch.frame(-231.25, 19.75, 0, rise(-231.25, 19.75) + 0.195)
-  for (let j = 0; j < 8; j++) {
-    const a = Math.sin(j * 2.6) * 0.37
-    f.box(0xb59c78, 0, 0.177 + j * 0.34, 0, 1.08, 0.333, 0.811, a)
-    f.box(0xdacaaa, 0, 0.177 + j * 0.34, 0, 1.09, 0.241, 0.822, a)
-    f.box(0x806d57, 0, 0.31 + j * 0.34, 0, 1.093, 0.017, 0.833, a)
   }
 }

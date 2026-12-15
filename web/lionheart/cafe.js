@@ -23,6 +23,7 @@ import { caseItems, caseStop, trayX, servePastry } from './food.js'
 import { cafeAudio } from './audio.js'
 import { customers } from './customers.js'
 import * as T from 'three'
+import { person } from '../player/profile.js'
 import './cafe.css'
 
 const nameOf = (item) => t(item.name, item.en)
@@ -527,6 +528,8 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
     }
     return {
       locked,
+      handsBusy: !!lifted || !!seat || state === 'carry',
+      seated: !!seat,
       moved,
       yaw,
       pitch,
@@ -630,17 +633,20 @@ export function coffeeShop(scene, eye, keys, refresh, street) {
       }
       return false
     },
+    ground() {
+      if (near && model && (seat || inside(here()))) return floor
+    },
     height() {
       if (!near || !model) return
       if (seat) {
         const blend = transition ? ease(transition.sit ? transition.t : 1 - transition.t) : 1
-        return floor + 1.65 + blend * (seat.eye[2] - 1.65)
+        return floor + person.eye + blend * (seat.eye[2] - person.eye)
       }
-      if (zoom) return floor + 1.65 - 0.27 * ease(zoom)
+      if (zoom) return floor + person.eye - 0.27 * ease(zoom)
       const [x, d] = here()
       if (d >= -1.25 && d < -0.35 && Math.abs(x - 0.96) < 0.882)
-        return floor + 1.65 - 0.16 * clamp((-d - 0.57) / 0.69)
-      if (d >= -0.44 && walkable(x, d)) return floor + 1.65
+        return floor + person.eye - 0.16 * clamp((-d - 0.57) / 0.69)
+      if (d >= -0.44 && walkable(x, d)) return floor + person.eye
     },
   }
 }

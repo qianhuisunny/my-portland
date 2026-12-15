@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { map, rise, shelters, track } from './district.js'
-import { bookColumn } from './storefront.js'
+import { bookColumn } from './powells.js'
 import { gateway, garden, historicSign } from './landmarks.js'
 
 // Keep landmarks and the solids that limit walking visible in the massing study.
@@ -14,11 +14,13 @@ export function massing(cover, lib, terrain) {
     f.rod(0, 0, 2.4, 0, 0.33, 4.8)
     f.part('crown', 0, 0, 6.1, 0, 4.9, 5.3, 4.9)
   }
+  for (const [x, z, a, w, d] of [map.bikeBays.share, map.bikeBays.corral])
+    at(x, z, a).box(0, 0, 0.42, 0, w, 0.84, d)
   for (const [x, z, a] of map.cars) at(x, z, a).box(0, 0, 0.72, 0, 4.29, 1.42, 1.85)
   for (const [x, z, k, a] of map.fixtures) {
     const f = at(x, z, a)
     if (k === 'bench') f.box(0, 0, 0.305, 0, 1.55, 0.61, 0.53)
-    else if (k === 'lamp') f.rod(0, 0, 2.56, 0, 0.16, 5.12)
+    else if (k === 'lamp' || k === 'twin') f.rod(0, 0, 2.56, 0, 0.16, 5.12)
     else f.rod(0, 0, 0.47, 0, k === 'bin' ? 0.48 : 0.28, 0.94)
   }
   for (const [x, z] of map.corners) at(x, z).rod(0, 0, 2.6, 0, 0.19, 5.2)

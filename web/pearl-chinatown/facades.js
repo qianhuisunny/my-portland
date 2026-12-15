@@ -1,7 +1,12 @@
 import { iron, cream } from '../city/kit.js'
 import { rise, along } from './district.js'
 import { gardenRoof } from './landmarks.js'
+import { henry } from './couch.js'
+import { airwair, paintedWalls, pizzaCorner } from './burnside.js'
+import { westEnd } from './west-end.js'
+import { retail } from './retail.js'
 import { storefront } from './storefront.js'
+import { powells } from './powells.js'
 
 function arch(f, t, y, r, color) {
   const p = (j) => [t + Math.cos((j * Math.PI) / 13) * r, y + Math.sin((j * Math.PI) / 13) * r, 0.163]
@@ -30,12 +35,34 @@ function industrial(f, w, b, near) {
 
 export function facade(batch, b, exposed, near) {
   if (b.garden) return gardenRoof(batch, b)
+  paintedWalls(batch, b, near)
   const theater = b.id === 152298037,
     warehouse = b.id === 166904324
   for (const [i, e] of b.sides.entries()) {
     const { x, z, w, a, side } = e
     if (!exposed.includes(i) && !e.openings.length) continue
+    if ((b.id === 681305111 && side === 'E') || (b.id === 681305113 && side === 'S')) continue
     if (w < 2.1) continue
+    if (b.id === 207232889 && e.side !== 'N') {
+      airwair(batch, b, e, near)
+      continue
+    }
+    if (b.id === 248180972) {
+      pizzaCorner(batch, b, e, near)
+      continue
+    }
+    if (e.openings[0]?.book) {
+      powells(batch, b, e.openings[0], near)
+      continue
+    }
+    if (e.lobby) {
+      henry(batch, b, e, near)
+      continue
+    }
+    if (b.id === 321768746) {
+      westEnd(batch, b, e, near)
+      continue
+    }
     const f = batch.frame(x, z, a, b.base)
     const n = Math.max(1, Math.round(w / (warehouse ? 4.32 : theater ? 4.1 : 3.82)))
     const d = w / n
@@ -121,6 +148,9 @@ export function facade(batch, b, exposed, near) {
         f.box(0x87382b, t + s * 6, 0.408, 0.084, 1, 0.721, 0.13)
       }
     }
-    for (const front of e.openings) storefront(batch, front, near)
+    for (const front of e.openings) {
+      if (front.shop.retail) retail(batch, front, near)
+      else storefront(batch, front, near)
+    }
   }
 }

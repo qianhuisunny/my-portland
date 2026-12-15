@@ -78,6 +78,7 @@ export function setupSample(scene, sun, hemi, terrain, refresh) {
     trainAt(x, z) {
       return active && city.trainAt(x, z)
     },
+    obstacles,
     blocked(x, z) {
       return obstacles.blocked(x, z)
     },

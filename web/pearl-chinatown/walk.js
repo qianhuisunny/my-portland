@@ -1,10 +1,14 @@
 import * as T from 'three'
+import { person } from '../player/profile.js'
+import { movement, walkInput } from '../player/movement.js'
+import { firstPerson } from '../player/view.js'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { places, placeById, shops, shopById } from '../../world/pearl-chinatown/places.js'
 import { guidedWalk } from '../city/guide.js'
-import { map, visibleShop, windows, along, track } from './district.js'
+import { map, visibleShop, windows, storefrontView, track } from './district.js'
 import { environment } from './render.js'
 import { minimap } from './minimap.js'
+import { onPlan, surveyPlan } from './survey-plan.js'
 import { profile } from './profile.js'
 
 const el = (id) => document.getElementById(id)
@@ -36,7 +40,7 @@ export function start(journey) {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
-  const eye = new T.PerspectiveCamera(65, 1, 0.105, 400),
+  const eye = new T.PerspectiveCamera(52, 1, 0.105, 400),
     pos = eye.position
   const overview = new T.OrthographicCamera(-1, 1, 1, -1, 1, 4200)
   const controls = new MapControls(overview, canvas)
@@ -55,9 +59,11 @@ export function start(journey) {
   const refresh = () => {
     dirty = true
   }
-  const { height, open, render, advance, occupied } = environment(renderer, refresh)
+  const { scene, terrain, height, open, render, advance, occupied } = environment(renderer, refresh)
   const blocked = (x, z) => mode === 'gold' && occupied(x, z)
   const clear = (x, z) => open(x, z) && !blocked(x, z)
+  const motion = movement(pos, { terrain, open: clear, report: journey.setCruise })
+  const player = firstPerson(scene, eye, height)
   const auto = journey.guide(guidedWalk(pos, open, blocked, track), pos, open, blocked),
     mini = minimap(el('mini'), journey)
   const visited = saved('visits', placeById),
@@ -67,13 +73,22 @@ export function start(journey) {
   const story = el('story'),
     photo = el('postcard'),
     menu = el('stops')
-  const paused = () => photo.open || story.open
+  const survey = el('survey')
+  const showPlan = surveyPlan(survey)
+  el('ruler').onclick = () => {
+    release()
+    choose(false)
+    showPlan()
+  }
+  const paused = () => photo.open || story.open || survey.open
   const mapWidth = () => Math.min(innerWidth, innerHeight * 1.34)
   let reading, nearest
   function resized() {
     renderer.setSize(innerWidth, innerHeight, false)
     eye.aspect = innerWidth / innerHeight
-    eye.fov = eye.aspect < 0.8 ? 80 : 65
+    // Keep the shop across a narrow street at a natural viewing angle,
+    // including on wide desktop monitors. The world scale stays 1 m.
+    eye.fov = T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(0.81 / eye.aspect)), 42, 59)
     eye.updateProjectionMatrix()
     const k = 530 / mapWidth()
     Object.assign(overview, {
@@ -100,6 +115,7 @@ export function start(journey) {
   }
   progress()
   function choose(on) {
+    if (on) release()
     menu.hidden = !on
     el('choose').setAttribute('aria-expanded', String(on))
     if (on)
@@ -117,6 +133,7 @@ export function start(journey) {
     guide()
   }
   el('auto').onclick = () => {
+    motion.reset()
     if (auto.active) return stopGuide()
     if (!auto.start()) {
       if (journey.entry) return
@@ -136,6 +153,7 @@ export function start(journey) {
   for (const b of all('[data-look]')) b.onclick = () => look(b.dataset.look)
   look('gold')
   function release() {
+    motion.reset()
     keys.clear()
     stick.set(0, 0)
     drag = null
@@ -146,6 +164,7 @@ export function start(journey) {
     if (paused()) {
       story.close()
       photo.close()
+      survey.close()
     }
     release()
     stopGuide()
@@ -154,25 +173,28 @@ export function start(journey) {
     main.classList.add('walking')
     main.classList.remove('clean')
     walking = true
-    pos.set(x, height(x, z) + 1.65, z)
+    pos.set(x, height(x, z) + person.eye, z)
     yaw = Math.atan2(-dx, -dz)
     pitch = p
     total = 0
+    player.reset()
     return true
   }
   function land(id) {
     if (id) journey.leave()
     if (id === 'map') return aerial()
     if (placeById.has(id)) return place(...placeById.get(id).view)
+    if (id === 'shop-powells') {
+      look('gold')
+      return place(...placeById.get('powells').view)
+    }
     if (id.startsWith('shop-')) {
-      const w = windows.find((f) => f.shop.id === id.slice(5))
-      if (w) look('gold')
-      if (w)
-        for (const d of [5.8, 4.6, 3.6, 2.6, 6.7, 7.7])
-          for (const t of [0, -1, 1, -2, 2]) {
-            const [x, z] = along(w.x, w.z, w.a, t, d)
-            if (place(x, z, w.x - x, w.z - z, 0.113)) return true
-          }
+      const fronts = windows.filter((f) => f.shop.id === id.slice(5))
+      if (fronts.length) look('gold')
+      for (const w of fronts) {
+        const start = storefrontView(w, open, height)
+        if (start && place(...start)) return true
+      }
     }
     return false
   }
@@ -265,7 +287,7 @@ export function start(journey) {
         pin.style.top = Y + 'px'
       }
     }
-    const scale = (mapWidth() * overview.zoom) / 1060
+    const scale = (canvas.clientWidth * overview.zoom) / (overview.right - overview.left)
     const m = [10, 20, 50, 100, 200, 500].find((m) => m * scale > 42) ?? 500
     document.querySelector('aside').style.width = m * scale + 'px'
     document.querySelector('aside').textContent = m + ' m'
@@ -293,7 +315,7 @@ export function start(journey) {
   el('dismiss').onclick = () => photo.close()
   function snapshot() {
     release()
-    render(eye, mode, pos.x, pos.z)
+    drawStreet()
     el('save').download = 'Portland-' + nearest.id + '.jpg'
     photo.querySelector('img').src = el('save').href = canvas.toDataURL('image/jpeg', 0.94)
     photo.showModal()
@@ -310,6 +332,7 @@ export function start(journey) {
       }
       if (d < 16 && remember(visited, 'visits', place.id)) progress()
     }
+    el('ruler').hidden = !onPlan(x, z)
     const shop = mode === 'gold' && visibleShop(x, z, yaw)
     reading = shop || (distance < 27 ? nearest : null)
     el('info').disabled = !reading
@@ -328,7 +351,7 @@ export function start(journey) {
   canvas.onpointermove = (e) => {
     if (drag?.id !== e.pointerId) return
     yaw -= (e.clientX - drag.x) * 0.005
-    pitch = T.MathUtils.clamp(pitch - (e.clientY - drag.y) * 0.004, -1.32, 1.32)
+    pitch = T.MathUtils.clamp(pitch - (e.clientY - drag.y) * 0.004, -1.51, 1.32)
     drag.x = e.clientX
     drag.y = e.clientY
     refresh()
@@ -356,7 +379,7 @@ export function start(journey) {
   window.addEventListener('blur', release)
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
   window.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.altKey || e.ctrlKey || paused()) return
+    if (e.metaKey || e.altKey || e.ctrlKey || paused() || journey.browsing || e.isComposing) return
     const key = e.key.toLowerCase()
     keys.add(key)
     if (e.repeat) return
@@ -369,12 +392,20 @@ export function start(journey) {
     if (key === 'b') look(mode === 'gold' ? 'white' : 'gold')
     if (key === 'p') snapshot()
     if (key === 'h') main.classList.toggle('clean')
+    if (key === 'g') {
+      stopGuide()
+      motion.toggle(yaw, keys)
+    }
     if (key === 'v') {
+      motion.reset()
       stopGuide()
       yaw -= Math.PI / 2
       pitch = 0.026
     }
   })
+  function drawStreet() {
+    player.draw(yaw, pitch, mode === 'gold', () => render(eye, mode, pos.x, pos.z))
+  }
   const entry = journey.entry
   if (entry && place(entry.x, entry.z, entry.dx, entry.dz, entry.pitch)) el('auto').click()
   else {
@@ -382,13 +413,16 @@ export function start(journey) {
     if (!land(location.hash.slice(1))) land('powells')
   }
   if (!walking) frameMap(...areas.all)
-  const k = (key) => Number(keys.has(key))
   let last = performance.now()
   function draw(now) {
     requestAnimationFrame(draw)
     const dt = Math.min(0.067, (now - last) / 1000)
     last = now
-    if (paused() || journey.browsing) return
+    if (paused() || journey.browsing || document.hidden) {
+      if (keys.size || motion.cruising || stick.lengthSq()) release()
+      else motion.reset()
+      return
+    }
     if (!walking) {
       controls.target.x = T.MathUtils.clamp(controls.target.x, map.limits[0], map.limits[2])
       controls.target.z = T.MathUtils.clamp(controls.target.z, map.limits[1], map.limits[3])
@@ -400,27 +434,11 @@ export function start(journey) {
       }
       return
     }
-    if (mode === 'gold' && advance(dt, pos.x, pos.z)) refresh()
-    const vector = new T.Vector3(
-      k('d') - k('a') + stick.x,
-      0,
-      k('s') - k('w') + k('arrowdown') - k('arrowup') + stick.y,
-    )
-    const turn = k('arrowleft') - k('arrowright')
-    if (turn || vector.lengthSq()) {
-      if (auto.active) stopGuide()
-      yaw += turn * 1.75 * dt
-      vector
-        .clampLength(0, 1)
-        .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
-        .multiplyScalar(dt * (k('shift') ? 4 : 1.48))
-      const { x, z } = pos
-      if (clear(x + vector.x, z)) pos.x += vector.x
-      if (clear(pos.x, z + vector.z)) pos.z += vector.z
-      total += Math.hypot(pos.x - x, pos.z - z)
-      refresh()
-    } else if (auto.active) {
-      const step = auto.move(dt * (k('shift') ? 4 : journey.speed(2.25)))
+    if (mode === 'gold' && advance(dt, pos.x, pos.z, yaw, pitch)) refresh()
+    const input = walkInput(keys, stick.x, stick.y)
+    if (input.active && auto.active) stopGuide()
+    if (auto.active) {
+      const step = auto.move(motion.guidedDistance(dt, input.fast, journey.speed(person.walk)))
       total += step.traveled
       if (auto.active) {
         remain = step.remain
@@ -428,15 +446,20 @@ export function start(journey) {
         yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 5))
       } else guide()
       refresh()
+    } else {
+      yaw += input.turn * person.turn * dt
+      const metres = motion.move(dt, yaw, input)
+      total += metres
+      if (metres || input.turn) refresh()
     }
-    const dy = height(pos.x, pos.z) + 1.65 - pos.y
+    if (player.track(dt, yaw, { cruising: motion.cruising })) refresh()
+    const dy = height(pos.x, pos.z) + person.eye - pos.y
     if (Math.abs(dy) > 0.001) {
       pos.y += dy * (1 - Math.exp(-dt * 17))
       refresh()
     }
     if (dirty) {
-      eye.rotation.set(pitch, yaw, 0, 'YXZ')
-      render(eye, mode, pos.x, pos.z)
+      drawStreet()
       hud()
       measure()
       dirty = false

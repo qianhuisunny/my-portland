@@ -2,6 +2,7 @@ import { rise as sampleGrade } from '../city/grade.js'
 import district from '../../world/nw23/district.json' with { type: 'json' }
 import { catalog } from '../../world/nw23/shops.js'
 import { ground, WALK, ROAD } from '../terrain.js'
+import { person } from '../player/profile.js'
 
 export { district, catalog }
 const { grade, route } = district
@@ -110,7 +111,7 @@ export function navigation() {
   }
   for (const [x, z] of [...district.trees, ...district.bus, ...district.lights]) map.post(x, z, 0.18)
   for (const [, x, z] of district.markers) map.post(x, z, 0.13)
-  for (const [x, z, a] of district.cars) map.rect(x, z, a, 4.29, 1.86)
+  for (const [x, z, a] of district.cars) map.car(x, z, a)
   for (const [x, z, a, w] of district.bikes) map.rect(x, z, a, w - 0.4, 1.92)
   for (const [x, z] of district.masts) map.post(x, z, 0.17)
   for (const [x, z] of district.posts) map.post(x, z, 0.055)
@@ -183,7 +184,7 @@ export function navigation() {
         const along = (x - e.x) * u + (z - e.z) * v
         const across = (z - e.z) * u - (x - e.x) * v
         // Match the 16 cm façade collider and the player radius in ground.rect.
-        if (Math.abs(along) >= e.w / 2 + 0.29 || Math.abs(across) >= 0.08 + 0.29) continue
+        if (Math.abs(along) >= e.w / 2 + person.radius || Math.abs(across) >= 0.08 + person.radius) continue
         const d = dx * u + dz * v
         const tx = pos.x + u * d,
           tz = pos.z + v * d

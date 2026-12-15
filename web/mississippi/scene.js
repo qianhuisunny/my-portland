@@ -83,7 +83,8 @@ export function district(scene, display, fit) {
     index(x, z, (frame, near) => canopy(frame(x, z, row.length > 3 ? 0 : i), row, i, near))
   })
   map.cars.forEach(([x, z, a], i) => {
-    rect(x, z, a, 4.29, 1.86, 1.45)
+    decor.car(x, z, a)
+    solids.push([x, z, a, 4.29, 1.86, 1.45])
     index(x, z, (frame, near, batch) => {
       if (near) batch.cars.push([i, x, height(x, z), z, a])
       else car(frame(x, z, a), i, false)
@@ -231,7 +232,7 @@ export function renderStreet(canvas, path, display, sky, lowPower) {
     }
     materials.pulse.value += dt
     renderer.info.reset()
-    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    camera.rotation.set(pitch, yaw, camera.rotation.z, 'YXZ')
     if (group.visible) glass.reflect(renderer, camera, yaw, changed || renderer.shadowMap.needsUpdate)
     contact.draw(scene, group.visible)
   }
@@ -249,5 +250,5 @@ export function renderStreet(canvas, path, display, sky, lowPower) {
     sun.shadow.dispose()
     renderer.dispose()
   }
-  return { ...model, renderer, pos: camera.position, draw, resize, mode, dispose }
+  return { ...model, renderer, scene, camera, pos: camera.position, draw, resize, mode, dispose }
 }

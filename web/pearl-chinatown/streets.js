@@ -1,6 +1,9 @@
 import { iron, cream, wood, half } from '../city/kit.js'
+import { payStation, portlandCar, sidewalkTree } from './curb.js'
+import { bikeStation } from './bicycles.js'
 import { car, tree } from '../city/props.js'
 import { map, rise, shelters, along } from './district.js'
+import { signalAt, signalStructure } from './signals.js'
 import { lantern } from './landmarks.js'
 
 const chinatown = (x, z) => x > 254 && z < 68 && z > -247 && x < 511
@@ -31,6 +34,8 @@ function pole(f, red, near) {
 }
 
 function fixture(f, kind, near, red) {
+  if (kind === 'meter') return payStation(f)
+  if (kind === 'twin') return pole(f, false, false)
   if (kind === 'lamp') return pole(f, red, near)
   if (kind === 'bench') {
     for (let j = -2; j < 3; j++) f.box(wood, 0, 0.483, j * 0.101, 1.54, 0.066, 0.089)
@@ -46,7 +51,7 @@ function fixture(f, kind, near, red) {
   }
 }
 
-function corner(f, red, near, one, two) {
+function corner(f, red, near, one, two, signals) {
   const c = red ? 0x853b33 : iron
   f.rod(c, 0, 2.616, 0, 0.151, 5.22)
   f.rod(c, 0, 0.415, 0, 0.249, 0.826)
@@ -71,6 +76,7 @@ function corner(f, red, near, one, two) {
         b + (s < 0 ? Math.PI : 0),
       )
   }
+  if (signals) return
   f.box(c, 1.74, 5.119, 0, 3.718, 0.099, 0.088)
   f.box(0x3b3938, 3.429, 4.45, 0, 0.399, 1.269, 0.381)
   for (let i = 0; i < 3; i++)
@@ -105,8 +111,13 @@ function shelter(f, w, name) {
 export function streets(index, terrain) {
   const add = (x, z, a, fn) =>
     index(x, z, (batch, near) => fn(batch.frame(x, z, a, rise(x, z) + terrain.height(x, z)), near))
-  map.trees.forEach(([x, z, fir], i) =>
-    add(x, z, i, (f, near) => {
+  index(...map.bikeBays.share.slice(0, 2), bikeStation)
+  map.trees.forEach(([x, z, fir, diameter, angle], i) =>
+    add(x, z, angle ?? i, (f, near) => {
+      if (diameter) {
+        const side = angle > 1 ? (x < -210 ? 1 : -1) : z < 12 ? 1 : -1
+        return sidewalkTree(f, i, diameter, near, side, z > 96)
+      }
       tree(f, i, fir, near)
       if (near && terrain.height(x, z) > 0.1) {
         f.box(0x463b30, 0, 0.005, 0, 1.155, 0.028, 1.155, -i - 0.026)
@@ -114,10 +125,16 @@ export function streets(index, terrain) {
       }
     }),
   )
-  map.cars.forEach(([x, z, a], i) => add(x, z, a, (f, near) => car(f, i, near)))
+  map.cars.forEach(([x, z, a], i) => {
+    const model = x > -250 && x < -147 && z > 0 && z < 121 ? portlandCar : car
+    add(x, z, a, (f, near) => model(f, i, near))
+  })
   for (const [x, z, k, a] of map.fixtures) add(x, z, a, (f, near) => fixture(f, k, near, chinatown(x, z)))
-  for (const [x, z, a, one, two] of map.corners)
-    add(x, z, a, (f, near) => corner(f, chinatown(x, z), near, one, two))
+  for (const [x, z, a, one, two] of map.corners) {
+    const signals = signalAt(x, z)
+    add(x, z, a, (f, near) => corner(f, chinatown(x, z), near, one, two, signals))
+    if (signals) index(x, z, (batch) => signalStructure(batch, x, z, rise(x, z) + terrain.height(x, z)))
+  }
   for (const { x, z, a, w, name } of shelters) add(x, z, a, (f) => shelter(f, w, name))
   for (const [, , p] of map.rail)
     for (let j = 1; j < p.length; j++) {

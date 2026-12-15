@@ -1,5 +1,7 @@
 // This harness runs only in the recorder's blank, local Chrome page.
 import * as T from 'three'
+import { firstPerson } from '../web/player/view.js'
+import { person } from '../web/player/profile.js'
 import displayUrl from '../world/city/display.png'
 
 export async function prepare({ area, fps, duration, preview }) {
@@ -14,6 +16,7 @@ export async function prepare({ area, fps, duration, preview }) {
   display.colorSpace = T.SRGBColorSpace
   const source = document.createElement('canvas')
   const model = renderStreet(source, trail.path, display, sky, false)
+  const player = firstPerson(model.scene, model.camera, model.height)
   const { width, height } = source
   const output = document.createElement('canvas')
   output.width = width
@@ -22,7 +25,7 @@ export async function prepare({ area, fps, duration, preview }) {
   const frames = Array.from({ length: fps * duration }, (_, i) => {
     const p = camera(i / fps)
     if (!model.open(p.x, p.z)) throw Error('Blocked at frame ' + i)
-    return { ...p, y: model.height(p.x, p.z) + 1.65 }
+    return { ...p, y: model.height(p.x, p.z) + person.eye }
   })
   // Smooth curb-height changes, but never mix two sides of a cut.
   const starts = [0, ...cuts, duration].map((t) => t * fps)
@@ -35,7 +38,9 @@ export async function prepare({ area, fps, duration, preview }) {
       y += (frames[j].y * (6 - Math.abs(k))) / 36
     }
     model.pos.set(x, y, z)
-    model.draw(yaw, pitch, 1 / fps)
+    if (preview || i === starts[shot]) player.reset()
+    player.track(1 / fps, yaw, { cruising: true })
+    player.draw(yaw, pitch, true, () => model.draw(yaw, pitch, 1 / fps))
     // Copy synchronously before WebGL clears the drawing buffer.
     ctx.drawImage(source, 0, 0)
     ctx.save()

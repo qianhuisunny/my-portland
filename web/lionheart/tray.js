@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { part } from './customers.js'
+import { part } from '../player/parts.js'
 
 const v = (...args) => new T.Vector3(...args)
 const skin = 0xc98159,

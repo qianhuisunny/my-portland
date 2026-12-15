@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { cycle } from './flow.js'
+import { contacts, flush } from './dynamic.js'
 import { ROAD } from '../terrain.js'
 import { measure } from '../city/guide.js'
 import { half, iron, glass } from '../city/kit.js'
@@ -43,14 +45,30 @@ function service(points, north) {
     hold = 0
     Object.assign(car, locate(d))
   }
-  car.step = (dt, x, z) => {
+  // The boarding stop is also the holding point for the Couch crossing.
+  // A long car needs the remaining phase to clear both sets of tracks.
+  const gates = [project(north ? 111.5 : 70.9), project(north ? 28.2 : -5.545)]
+  car.step = (dt, x, z, clock, motors = []) => {
     if (hold > 0) {
       hold -= dt
       return false
     }
     const next = stops.find((s) => s > d + 0.001) ?? Infinity
-    const speed = Math.min(6.2, Math.sqrt(2 * 1.24 * (next - d)), v + 1.04 * dt)
-    const move = Math.min(next - d, dt * speed)
+    let room = next - d
+    if (clock !== undefined) {
+      const phase = clock % cycle
+      for (const gate of gates) {
+        const gap = gate - d
+        if (gap < -0.001 || gap > 22) continue
+        const centre = locate(gate)
+        const busy = motors.some(
+          (c) => Math.abs(c.x - centre.x) < 4.5 && Math.abs(c.z - (centre.z + centre.dz * 18)) < 7.1,
+        )
+        if (phase > 12 || busy) room = Math.min(room, Math.max(0, gap))
+      }
+    }
+    const speed = Math.min(6.2, Math.sqrt(2 * 1.24 * room), v + 1.04 * dt)
+    const move = Math.min(room, dt * speed)
     const target = d + move > metres - 11 ? 11 : d + move
     const pose = locate(target)
     // Brake short of the pedestrian. Do not reserve the gap, so they can finish crossing.
@@ -65,7 +83,7 @@ function service(points, north) {
       v = 0
     }
     Object.assign(car, pose)
-    return true
+    return move > 0
   }
   return car
 }
@@ -74,32 +92,78 @@ export function services() {
   return map.rail.filter(([, type]) => type === 'tram').map(([, , p]) => service(p, p[0][1] > p.at(-1)[1]))
 }
 
+// Keep the view across the street through both window rows. The car
+// carries these unanimated riders with it in the same geometry batches.
+function saloon(f, t, s, j, north) {
+  const x = t + j * 1.242,
+    frame = 0x182a33
+  const seed = (north ? 1 : 2) + (s > 0 ? 21 : 0) + (t > 0 ? 6 : t < 0 ? 12 : 0) + (j + 2)
+  const pane = (width, y, h, z) => f.part('pane', 0xc2d6da, x, y, s * z, width, h, 0.019, s < 0 ? Math.PI : 0)
+  pane(1.169, 1.952, 1.281, 1.248)
+  f.box(frame, x - 0.585, 1.95, s * 1.188, 0.079, 1.335, 0.097)
+  f.box(frame, x, 2.375, s * 1.241, 1.212, 0.033, 0.04)
+  f.box(0x607278, x, 2.548, s * 1.236, 1.186, 0.075, 0.031)
+  f.box(0x677581, x, 1.329, s * 1.227, 1.172, 0.038, 0.035)
+  f.box(0x324a57, x, 1.031, s * 0.908, 1.17, 0.66, 0.211)
+  f.box(0x4b697e, x, 1.303, s * 0.922, 1.143, 0.234, 0.154)
+  f.rod(0xc89740, x - 0.547, 1.94, s * 0.777, 0.033, 1.39)
+  f.box(0xdbcdae, x, 2.448, s * 0.766, 1.226, 0.034, 0.045)
+  if (seed % 3 === 0) return
+  const standing = seed % 5 === 1
+  const at = x + (seed % 2 ? -0.181 : 0.139)
+  const face = standing ? 1.99 : 1.57
+  const side = s * (standing ? 0.456 : 0.794)
+  const clothing = [0x786166, 0x22405b, 0x536469, 0x79503a, 0x86523c, 0x355e54][seed % 6]
+  const skin = [0xb2795a, 0xd8a483, 0x915e46, 0x946a59][seed % 4]
+  const hair = seed % 7 === 0 ? 0x908882 : 0x2a2121
+  f.part('rod', clothing, at, face - 0.473, side, 0.425, 0.574, 0.35)
+  f.part('crown', clothing, at, face - 0.252, side, 0.544, 0.254, 0.393)
+  f.rod(skin, at, face - 0.139, side, 0.135, 0.112)
+  f.part('bulb', skin, at, face, side - s * 0.043, 0.236, 0.287, 0.232)
+  f.part('crown', hair, at, face + 0.061, side, 0.299, 0.259, 0.268)
+  if (standing) {
+    f.link(clothing, 0.134, [at - 0.2, face - 0.244, side], [at - 0.31, face - 0.302, side + s * 0.168])
+    f.link(clothing, 0.109, [at - 0.31, face - 0.302, side + s * 0.168], [x - 0.546, face - 0.121, s * 0.76])
+    f.part('crown', skin, x - 0.543, face - 0.105, s * 0.778, 0.128, 0.143, 0.111)
+  }
+}
+
 function vehicle(lib, north) {
   const group = new T.Group(),
     batch = lib.batch(group),
     f = batch.frame(0, 0, 0, 0)
-  const trim = north ? 0xe5ae2b : 0x9c3543,
+  const trim = north ? 0xe5ae2b : 0x75538c,
     silver = 0xcdd1ca,
     dark = 0x1c3038
   const destination = north ? 'NS   NW 23RD' : 'NS   S WATERFRONT'
   for (const t of [-6.91, 0, 6.91]) {
-    f.box(silver, t, 1.68, 0, 6.39, 2.78, 2.37)
+    f.box(silver, t, 0.786, 0, 6.39, 1.006, 2.37)
+    f.box(silver, t, 2.842, 0, 6.39, 0.456, 2.37)
+    for (const k of [-1, 1]) {
+      f.box(dark, t + k * 3.141, 1.944, 0, 0.117, 1.353, 2.424)
+      f.part('lit', 0xece1c9, t, 2.595, k * 0.535, 6.137, 0.027, 0.117)
+    }
     f.box(trim, t, 3.138, 0, 6.42, 0.185, 2.41)
     f.box(iron, t, 3.39, 0, 4.78, 0.329, 1.63)
     for (const s of [-1, 1]) {
       f.box(trim, t, 0.758, s * 1.192, 6.4, 0.86, 0.057)
       f.box(iron, t, 0.346, s * 1.177, 6.423, 0.156, 0.102)
       f.box(silver, t, 1.147, s * 1.229, 6.411, 0.048, 0.019)
-      f.box(dark, t, 2.036, s * 1.2, 6.41, 1.594, 0.058)
+      f.box(dark, t, 1.257, s * 1.191, 6.41, 0.145, 0.091)
+      f.box(dark, t, 2.701, s * 1.191, 6.41, 0.315, 0.091)
+      for (const k of [-1, 1]) f.box(dark, t + k * 3.105, 1.931, s * 1.193, 0.197, 1.383, 0.082)
       for (let j = -2; j <= 2; j++) {
         const door = t === 0 ? Math.abs(j) === 2 : j === -2 * Math.sign(t)
         const x = t + j * 1.242
         if (door) {
           f.box(silver, x, 1.541, s * 1.235, 1.236, 2.36, 0.044)
+          f.box(dark, x, 1.55, s * 1.262, 0.038, 2.321, 0.038)
+          f.part('tire', iron, x + 0.441, 1.251, s * 1.293, 0.105, 0.105, 0.025)
+          f.part('tire', 0xe9d15c, x + 0.441, 1.251, s * 1.308, 0.081, 0.081, 0.015)
+          f.box(0xe3c477, x, 0.377, s * 1.253, 1.201, 0.044, 0.038)
           for (const k of [-1, 1]) f.box(glass, x + k * 0.283, 1.652, s * 1.266, 0.48, 1.961, 0.036)
         } else {
-          f.box(glass, x, 1.981, s * 1.232, 1.173, 1.249, 0.029)
-          f.box(0x59757b, x, 2.354, s * 1.254, 1.176, 0.332, 0.03)
+          saloon(f, t, s, j, north)
         }
       }
       if (!t) f.sign(destination, 0, 0.78, s * 1.236, 2.71, 0.333, '#273941', '#ffce6b', s < 0 ? Math.PI : 0)
@@ -123,6 +187,9 @@ function vehicle(lib, north) {
       f.box(0x63818b, s * 10.248, 2.38, j * 0.529, 0.017, 0.238, 1.039)
       f.link(iron, 0.031, [s * 10.258, 1.439, j * 0.229], [s * 10.258, 1.816, j * 0.802])
       f.box(iron, s * 10.142, 1.9, j * 1.117, 0.177, 1.22, 0.049)
+      f.link(iron, 0.045, [s * 10.036, 2.432, j * 1.133], [s * 10.144, 2.37, j * 1.307])
+      f.box(dark, s * 10.14, 2.258, j * 1.315, 0.126, 0.295, 0.084)
+      f.box(0xb8c4be, s * 10.059, 2.258, j * 1.315, 0.04, 0.237, 0.076)
     }
     f.sign(destination, s * 10.212, 2.75, 0, 1.956, 0.294, '#142629', '#ffc555', -s * half)
     f.link(iron, 0.064, [0.544, 3.47, s * 0.44], [-0.96, 4.47, s * 0.44])
@@ -130,6 +197,12 @@ function vehicle(lib, north) {
   }
   f.box(iron, 0.37, 5.668, 0, 0.083, 0.064, 1.73)
   batch.finish()
+  // Short, overlapping contact patches sit just above the rail bed.
+  const shade = contacts(group, 3, 0.68)
+  for (const t of [-6.46, 0, 6.46]) {
+    shade.setMatrixAt(shade.count++, new T.Matrix4().makeScale(11.448, 1, 3.935).setPosition(t, 0.012, 0))
+  }
+  flush(shade)
   // The scenery uses a cached static shadow map.
   for (const mesh of group.children) mesh.castShadow = false
   return group
@@ -144,11 +217,11 @@ export function traffic(root, lib) {
   function occupied(x, z) {
     return cars.some(({ car }) => car.contains(x, z))
   }
-  function advance(dt, x, z) {
+  function advance(dt, x, z, clock, motors) {
     let dirty = false
     for (const { car, mesh } of cars) {
       if (car.contains(x, z)) car.restart()
-      const moved = car.step(dt, x, z)
+      const moved = car.step(dt, x, z, clock, motors)
       const visible = Math.hypot(x - car.x, z - car.z) < 222
       dirty ||= visible !== mesh.visible || (visible && moved)
       mesh.visible = visible
@@ -161,5 +234,5 @@ export function traffic(root, lib) {
     }
     return dirty
   }
-  return { occupied, advance }
+  return { occupied, advance, cars: cars.map(({ car }) => car) }
 }

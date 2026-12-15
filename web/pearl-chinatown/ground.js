@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { ROAD, WALK, PLATFORM } from '../terrain.js'
+import { marking, crosswalk } from '../city/pbot.js'
 import { drape } from '../city/grade.js'
 import { along, blocks, map, rise } from './district.js'
 
@@ -72,6 +73,29 @@ export function buildGround(scene, terrain) {
   }
   for (const p of map.asphalt) pad(p, ROAD, 0x757f88)
   for (const p of map.walk) pad(p, WALK, 0xd9d6cc, true)
+  // The closed slip runs below the island, between two intact curbs.
+  for (const rings of map.podWalk)
+    triangles(rings, (...pts) => face(0xaba499, ...pts.map((p) => [p.x, ROAD + 0.009, p.y])))
+  triangles([map.patio], (...pts) => face(0xc1ab91, ...pts.map((p) => [p.x, WALK + 0.008, p.y])))
+  function curbFace(a, b) {
+    face(0xa39d94, a, b, [b[0], 0, b[2]], [a[0], 0, a[2]])
+  }
+  for (const [, , triangles] of map.aprons) {
+    const rim = new Map()
+    for (const [warning, ...vertices] of triangles) {
+      const points = vertices.map(([x, z, t]) => [x, ROAD + t * (WALK - ROAD), z])
+      terrain.triangle(...points)
+      face(warning ? 0xe5ac42 : 0xcfc6b7, ...points)
+      for (let i = 0; i < 3; i++) {
+        const a = points[i],
+          b = points[(i + 1) % 3]
+        const id = [a.join(','), b.join(',')].sort().join('/')
+        if (rim.has(id)) rim.delete(id)
+        else rim.set(id, [a, b])
+      }
+    }
+    for (const [a, b] of rim.values()) if (Math.min(a[1], b[1]) < WALK - 0.002) curbFace(a, b)
+  }
   for (const p of map.lot) pad(p, 0.018, 0x99a2a6)
   for (const p of map.green) pad(p, 0.024, 0x92b187)
   for (const [, ring] of map.platforms) pad([ring], PLATFORM, 0xafa89a, true)
@@ -91,14 +115,10 @@ export function buildGround(scene, terrain) {
       if (w > 0.005) fn(x, z, Math.atan2(v - z, u - x), w)
     }
   }
+  const centered = (x, z, a, w, d, s, c, y) => stripe(...along(x, z, a, -w / 2), a, w, d, y, c, s)
   for (const [type, start, end] of map.cross)
-    segments([start, end], (x, z, a, w) => {
-      if (type === 'lines' || type === 'ladder')
-        for (const side of [-1, 1]) stripe(x, z, a, w, 0.14, 0.054, 0xeeeae2, side * 1.45)
-      if (type !== 'lines')
-        for (let t = 0.23; t < w - 0.4; t += 0.82)
-          stripe(...along(x, z, a, t), a, 0.39, 2.65, 0.054, 0xf8f3db)
-    })
+    segments([start, end], (x, z, a, w) => crosswalk(centered, [...along(x, z, a, w / 2), a, w, type]))
+  for (const [code, path] of map.paint) marking(centered, code, path)
   // The central slope and triangular wings replace the pavement, including in collision.
   for (const [x, z, u, v] of map.ramps) {
     const point = (t, s, y = ROAD + ((WALK - ROAD) * t) / 1.8) => [x + t * u - s * v, y, z + t * v + s * u]
@@ -112,6 +132,11 @@ export function buildGround(scene, terrain) {
     ramp(back[0], lip[1], back[1])
     ramp(point(0, -1.65, WALK), lip[0], back[0])
     ramp(point(0, 1.65, WALK), back[1], lip[1])
+    // Close the triangular curb faces under the two sloping wings.
+    // Otherwise the sky is visible beneath the ramp at pedestrian height.
+    curbFace(point(0, -1.65, WALK), lip[0])
+    curbFace(lip[1], point(0, 1.65, WALK))
+    curbFace(...lip)
     for (let j = 0; j < 6; j++) {
       const start = 0.18 + j * 0.074
       const marker = (t, s) => point(t, s, ROAD + ((WALK - ROAD) * t) / 1.8 + 0.006)
@@ -124,13 +149,6 @@ export function buildGround(scene, terrain) {
       )
     }
   }
-  for (const [style, p] of map.paint)
-    segments(p, (x, z, a, w) => {
-      if (style === 'dash') {
-        for (let t = 0; t < w; t += 6.3)
-          stripe(...along(x, z, a, t), a, Math.min(2.2, w - t), 0.105, 0.051, 0xf7f6eb)
-      } else for (const s of [-0.12, 0.12]) stripe(x, z, a, w, 0.092, 0.052, 0xe8b342, s)
-    })
   for (const [x, z] of map.stalls) {
     for (const side of [-1, 1]) stripe(x + side * 1.32, z - 2.6, Math.PI / 2, 5.2, 0.063, 0.023, 0xeae5d6)
   }
@@ -156,12 +174,12 @@ export function buildGround(scene, terrain) {
         batch.wall(b, pt(left, low), pt(right, low), pt(right, high), pt(left, high))
       }
       let left = -w / 2
-      for (const f of e.openings) {
+      for (const f of e.reveals ?? e.openings) {
         const from = f.t - f.w / 2,
           to = f.t + f.w / 2
         segment(walls, left, from, null, roof)
-        segment(walls, from, to, f.base + 3.54, roof)
-        segment(plugs, from, to, null, f.base + 3.54)
+        segment(walls, from, to, f.base + (f.lintel ?? 3.54), roof)
+        segment(plugs, from, to, null, f.base + (f.lintel ?? 3.54))
         left = to
       }
       segment(walls, left, w / 2, null, roof)

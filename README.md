@@ -8,7 +8,8 @@
 
 从 [City Library](https://qianhuisunny.github.io/my-portland/#library) 选「沿线漫步」，走约 2.96 公里，穿过市立公园、农贸市场、[Watson × 1st](https://qianhuisunny.github.io/my-portland/#watson)、Broadway、餐车区、[MAX Central](https://qianhuisunny.github.io/my-portland/#max)、The Reser、换乘中心，最后到 [Canyon Place](https://qianhuisunny.github.io/my-portland/#plaza)。从 [Petco](https://qianhuisunny.github.io/my-portland/#petco) 可以反向走。路线为游戏内设计。
 
-- 双击地图选点或在「探索街区」选择步行起点。在桌面浏览器用 WASD 步行，鼠标拖动转头，Shift 快走，Esc 返回。手动移动会接管自动漫步。
+- 双击地图选点或在「探索街区」选择步行起点。五个街区都支持 `WASD`，按住 `Shift + W` 快跑，松开 Shift 恢复步行。鼠标拖动转头，往下看可以看到自己的手、衣袖和脚。按 Esc 返回。
+- 按 `G` 沿当前方向直走。也可以按住 W 时按 G 再松开 W。此时转头看店不会改变行进方向，按住 Shift 能加速。再按 G 停下，按方向键或 WASD 接手。靠近停放的汽车或细杆时，有空间就稍微侧移。遇到死路需要自己转向。进 Lionheart 后改用店内步速，端盘时自动放慢。
 - 点带 ⓘ 的地名或按 E 阅读地点手记。走近商店，对准橱窗按 E 或点店名查看地址并记录发现。试试 [Lionheart](https://qianhuisunny.github.io/my-portland/#shop-lionheart-coffee-company) 和 [Clockwork Rose](https://qianhuisunny.github.io/my-portland/#shop-clockwork-rose-tea-emporium)。浏览器在本地保存到访记录。P 预览相机照片，H 收起界面，V 切换附近机位。Beaverton 步行固定为雨后暖光。地图、街上和点单时都能切换中文或英文，浏览器会记住语言。
 - [场景研究、估算边界、重建和验收](docs/beaverton.md)
 

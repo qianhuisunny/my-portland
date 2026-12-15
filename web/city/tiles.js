@@ -71,7 +71,7 @@ export function streetscape(root, terrain, obstacles, display) {
     index(x, z, (batch, near) => tree(batch.frame(x, z, i, y), i, fir, near))
   })
   district.cars.forEach(([x, z, a], i) => {
-    obstacles.rect(x, z, a, 4.29, 1.86)
+    obstacles.car(x, z, a)
     index(x, z, (batch, near) => car(batch.frame(x, z, a, rise(x, z) + 0.02), i, near))
   })
   district.bus.forEach(([x, z, a], i) => {

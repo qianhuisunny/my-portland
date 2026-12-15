@@ -1,3 +1,5 @@
+import { person } from './player/profile.js'
+
 // Small spatial buckets keep each footstep independent of the city size.
 function index() {
   const buckets = new Map()
@@ -31,6 +33,23 @@ export const stops = {
 export function ground() {
   const surfaces = index(),
     obstacles = index()
+  function intersects(x, z, softOnly) {
+    for (const [a, b, r, u, v, w, d, car] of obstacles.at(x, z)) {
+      if (softOnly && u !== undefined && !car) continue
+      const X = x - a,
+        Z = z - b
+      if (
+        u === undefined ? X * X + Z * Z < r * r : Math.abs(X * u + Z * v) < w && Math.abs(Z * u - X * v) < d
+      )
+        return true
+    }
+    return false
+  }
+  function height(x, z) {
+    let h = 0
+    for (const f of surfaces.at(x, z)) h = Math.max(h, f(x, z))
+    return h
+  }
   return {
     triangle(a, b, c) {
       const u = b[0] - a[0],
@@ -52,27 +71,26 @@ export function ground() {
         Math.max(a[2], b[2], c[2]),
       )
     },
-    height(x, z) {
-      let h = 0
-      for (const f of surfaces.at(x, z)) h = Math.max(h, f(x, z))
-      return h
-    },
+    height,
+    onWalk: (x, z) => height(x, z) >= WALK - 0.015,
     post(x, z, radius) {
-      const r = radius + 0.29
+      const r = radius + person.radius
       obstacles.add([x, z, r], x - r, z - r, x + r, z + r)
     },
-    rect(x, z, a, w, d) {
-      const r = Math.hypot(w, d) / 2 + 0.29
-      obstacles.add([x, z, r, Math.cos(a), Math.sin(a), w / 2 + 0.29, d / 2 + 0.29], x - r, z - r, x + r, z + r)
+    car(x, z, a, depth = 1.86) {
+      this.rect(x, z, a, 4.29, depth, true)
     },
-    blocked(x, z) {
-      return obstacles.at(x, z).some(([a, b, r, u, v, w, d]) => {
-        const X = x - a,
-          Z = z - b
-        return u === undefined
-          ? X * X + Z * Z < r * r
-          : Math.abs(X * u + Z * v) < w && Math.abs(Z * u - X * v) < d
-      })
+    rect(x, z, a, w, d, car = false) {
+      const r = Math.hypot(w / 2 + person.radius, d / 2 + person.radius)
+      obstacles.add(
+        [x, z, r, Math.cos(a), Math.sin(a), w / 2 + person.radius, d / 2 + person.radius, car],
+        x - r,
+        z - r,
+        x + r,
+        z + r,
+      )
     },
+    blocked: (x, z) => intersects(x, z, false),
+    avoidable: (x, z) => intersects(x, z, true),
   }
 }

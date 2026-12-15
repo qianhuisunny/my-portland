@@ -248,6 +248,7 @@ function StopCard({ journey, toggle }) {
 export function WalkMenu({ journey, toggle, children }) {
   useSyncExternalStore(onLanguageChange, getLanguage)
   const route = useSyncExternalStore(journey.subscribe, () => journey.read().route)
+  const straight = useSyncExternalStore(journey.subscribe, () => journey.read().straight)
   const [expanded, setExpanded] = useState(false)
   const [panel, setPanel] = useState('')
   const dialog = useRef()
@@ -295,6 +296,12 @@ export function WalkMenu({ journey, toggle, children }) {
         <span>N</span>
         <b>{districts[area]}</b>
       </button>
+      {straight && (
+        <div role="status" className="mp-straight">
+          <Icon name="arrow" />
+          {t('自动直走 · 按 G 停下', 'Walking straight · G to stop')}
+        </div>
+      )}
       {route && <StopCard journey={journey} toggle={toggle} />}
       <dialog
         className="mp-panel"

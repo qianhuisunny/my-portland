@@ -1,3 +1,6 @@
+import { bookFronts } from './powells.js'
+import retail from './retail.json' with { type: 'json' }
+
 // Center of each street-facing opening, projected onto the corresponding OSM wall.
 // The two sides of a corner share one journal entry.
 export const shops = [
@@ -7,14 +10,7 @@ export const shops = [
     '1005 W Burnside St',
     'books',
     '从 10th 和 Burnside 交界的灯箱下出发，沿玻璃窗向西看，灰色的一层门面接上了更高的砖楼。绕到 11th 和 Couch，还能找到另一扇门前的石刻书柱。',
-    [
-      [681305114, 'S', -183, 28],
-      [681305114, 'E', 66, 26],
-      [681305112, 'N', -218, 20],
-      [681305112, 'W', 32, 18],
-      [681305113, 'E', 34, 24],
-      [681305111, 'S', -213, 24],
-    ],
+    bookFronts.map(({ id, side }) => (side === 'W' ? [id, side, 32, 18] : [id, side])),
   ],
   [
     'madehere',
@@ -115,6 +111,16 @@ export const shops = [
   ],
 ].map(([id, name, address, kind, note, faces]) => ({ id, name, address, kind, note, faces }))
 
+for (const store of retail) {
+  const label = { E: '东', W: '西', N: '北', S: '南' }
+  const faces = store.faces.map(([, side]) => label[side]).join('、')
+  shops.push({
+    ...store,
+    retail: true,
+    note: store.note ?? `从街上看，${store.name} 的招牌朝${faces}。沿玻璃橱窗走，看看前排和后排的陈列。`,
+  })
+}
+
 export const places = [
   [
     'warehouse',
@@ -129,15 +135,29 @@ export const places = [
     'couch',
     'Pillar of Books',
     '11th × Couch',
-    [-238.45, 10, 1, 1, 0.12],
+    [-232.51, 6.43, 0.355, 1, 0.087],
     '书柱标出 Powell’s 的西北入口。背后是较高的书店楼体，南向街车从 11th 经过。沿 Couch 向东走到另一条街车轨道就到了 10th。',
   ],
-  ['powells', 'Powell’s City of Books', '10th × Burnside', [-154, 99.1, -0.9, -1, 0.09], 'powells'],
+  [
+    'biketown',
+    'BIKETOWN · NW Couch',
+    '11th × Couch · 共享单车站',
+    [-230.85, 4.906, 1, -0.04, 0.037],
+    '从橙色车站沿树荫往东走。左手边依次是 bluemercury、7th Avenue、The Henry 的入口和 Reformation。马路对面是一整排书店橱窗。',
+  ],
+  [
+    'burnside',
+    'W Burnside · 从书店看对街',
+    'Powell’s 主入口外 · 面朝 Shake Shack',
+    [-173.52, 82, -0.762, 1, 0.067],
+    '背后是 Powell’s 的主入口。左手的钢雕塑旁是 Pod Plaza，顺着露台往右看，绿色汉堡招牌旁边就是 Union Way。从左侧 10th 路口过街，再走过广场到店门口。',
+  ],
+  ['powells', 'Powell’s City of Books', '10th × Burnside', [-150.1, 99.1, -0.94, -1, 0.083], 'powells'],
   [
     'streetcar',
     'NW 10th & Couch',
     '北行街车 · MadeHere',
-    [-164, 20.5, 1, 0.48, 0.02],
+    [-167.32, 20.5, 1, 0.48, 0.02],
     '面对 MadeHere，向左是北。这里的街车沿 10th 向北，返程轨道在西面一个街区的 11th。站台旁就是书店的长窗。',
   ],
   ['diner', 'Fuller’s Coffee Shop', '9th × Davis', [-84, -64, 1, 1, 0.04], 'fullers'],

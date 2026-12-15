@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { person } from '../player/profile.js'
+import { movement, walkInput } from '../player/movement.js'
+import { firstPerson } from '../player/view.js'
 import displayUrl from '../../world/city/display.png'
 
 const keysForMovement = new Set([
@@ -13,7 +16,7 @@ const keysForMovement = new Set([
   'shift',
 ])
 export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, start }) {
-  const { trail, guide, startFor, locate, movePlayer } = navigation
+  const { trail, guide, startFor, locate } = navigation
   const { mapSheet, miniMap, fullMap } = maps
   return async function startTour(canvas, mini, stick, events) {
     const { journey } = events
@@ -26,7 +29,13 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       auto = journey.guide(guide(pos, open), pos, open),
       sheet = mapSheet()
     const keys = new Set()
-    const direction = new T.Vector3()
+    const motion = movement(pos, {
+      open,
+      terrain: model.terrain,
+      decor: model.decor,
+      report: journey.setCruise,
+    })
+    const player = firstPerson(model.scene, model.camera, model.height)
     let yaw = 0,
       pitch = 0,
       metres = 0,
@@ -47,6 +56,7 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       changed = true
     }
     function release() {
+      motion.reset()
       keys.clear()
       pad = [0, 0]
       pointer = null
@@ -57,7 +67,8 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       halt()
       release()
       const { x, z, dx, dz } = target
-      pos.set(x, model.height(x, z) + 1.65, z)
+      pos.set(x, model.height(x, z) + person.eye, z)
+      player.reset()
       yaw = Math.atan2(-dx, -dz)
       pitch = target.pitch ?? 0.038
       metres = 0
@@ -94,7 +105,7 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
     listen(canvas, 'pointermove', (e) => {
       if (pointer?.id !== e.pointerId) return
       yaw -= (e.clientX - pointer.x) * 0.005
-      pitch = T.MathUtils.clamp(pitch - (e.clientY - pointer.y) * 0.004, -1.35, 1.35)
+      pitch = T.MathUtils.clamp(pitch - (e.clientY - pointer.y) * 0.004, -1.51, 1.35)
       pointer.x = e.clientX
       pointer.y = e.clientY
       changed = true
@@ -122,6 +133,7 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       stick.firstElementChild.style.transform = ''
     })
     function toggle() {
+      motion.reset()
       if (auto.active) return halt()
       if (!auto.start()) return journey.entry ? undefined : events.offRoute()
       pitch = 0.018
@@ -134,7 +146,7 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       changed = true
     }
     listen(window, 'keydown', (e) => {
-      if (paused || e.metaKey || e.ctrlKey || e.altKey) return
+      if (paused || journey.browsing || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
       const key = e.key.toLowerCase()
       if (keysForMovement.has(key)) {
         keys.add(key)
@@ -147,15 +159,18 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       if (key === 'h') events.clean()
       if (key === 'p') events.photo()
       if (key === 'escape' || key === 'm') events.places()
+      if (key === 'g') {
+        halt()
+        motion.toggle(yaw, keys)
+      }
       if (key === 'v') {
+        motion.reset()
         halt()
         yaw -= Math.PI / 2
         pitch = 0.025
       }
     })
     listen(window, 'keyup', (e) => keys.delete(e.key.toLowerCase()))
-    const k = (key) => +keys.has(key)
-    const up = new T.Vector3(0, 1, 0)
     let previous = performance.now(),
       frames = 0,
       begin = previous,
@@ -167,12 +182,16 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       const dt = Math.min(0.065, Math.max(0, (now - previous) / 1000))
       previous = now
       if (paused || journey.browsing || document.hidden) {
+        motion.reset()
+        if (keys.size || pad[0] || pad[1]) release()
         begin = now
         frames = 0
         return
       }
+      const input = walkInput(keys, pad[0], pad[1])
+      if (input.active && auto.active) halt()
       if (auto.active) {
-        const step = auto.move(dt * (keys.has('shift') ? 4 : journey.speed(2.25)))
+        const step = auto.move(motion.guidedDistance(dt, input.fast, journey.speed(person.walk)))
         metres += step.traveled
         if (auto.active) {
           const a = step.yaw - yaw
@@ -180,18 +199,15 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
           remain = step.remain
         } else halt()
         changed = true
-      } else if (keys.size || pad[0] || pad[1]) {
-        yaw += dt * 1.75 * (k('arrowleft') - k('arrowright'))
-        direction.set(k('d') - k('a') + pad[0], 0, k('s') - k('w') + k('arrowdown') - k('arrowup') + pad[1])
-        direction
-          .clampLength(0, 1)
-          .applyAxisAngle(up, yaw)
-          .multiplyScalar(dt * (k('shift') ? 4 : mobile ? 2 : 1.5))
-        metres += movePlayer(pos, direction.x, direction.z, open)
-        changed = true
+      } else {
+        yaw += dt * person.turn * input.turn
+        const distance = motion.move(dt, yaw, input)
+        metres += distance
+        if (distance || input.turn) changed = true
       }
-      pos.y += (model.height(pos.x, pos.z) + 1.65 - pos.y) * (1 - Math.exp(-dt * 18))
-      model.draw(yaw, pitch, dt)
+      pos.y += (model.height(pos.x, pos.z) + person.eye - pos.y) * (1 - Math.exp(-dt * 17))
+      player.track(dt, yaw, { cruising: motion.cruising })
+      player.draw(yaw, pitch, day, () => model.draw(yaw, pitch, dt))
       if (changed) {
         const place = locate(pos.x, pos.z)
         const shop = day && lookingAt(pos.x, pos.z, yaw, model.clear)
@@ -240,10 +256,11 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
         changed = true
       },
       photo() {
-        model.draw(yaw, pitch, 0)
+        player.draw(yaw, pitch, day, () => model.draw(yaw, pitch, 0))
         return canvas.toDataURL('image/jpeg', 0.95)
       },
       dispose() {
+        player.dispose()
         controller.abort()
         cancelAnimationFrame(raf)
         halt()

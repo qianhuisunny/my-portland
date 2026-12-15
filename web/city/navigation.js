@@ -67,10 +67,4 @@ export function createNavigation({ map, shops, lookingAt, stops, path }) {
   return { trail, kilometres, guide, locate, shopView, startFor }
 }
 
-export function movePlayer(pos, dx, dz, open) {
-  const x = pos.x,
-    z = pos.z
-  if (open(x + dx, z)) pos.x += dx
-  if (open(pos.x, z + dz)) pos.z += dz
-  return Math.hypot(pos.x - x, pos.z - z)
-}
+export { movePlayer } from '../player/movement.js'

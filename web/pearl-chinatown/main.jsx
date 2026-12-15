@@ -50,6 +50,30 @@ function App() {
       <footer>双击选点步行 · 右键旋转 · 滚轮缩放</footer>
       <div id="tour">
         <button id="back">街区地图</button>
+        <button id="ruler" aria-haspopup="dialog" aria-controls="survey">
+          街口标尺
+        </button>
+        <dialog id="survey" aria-labelledby="surveyTitle">
+          <form method="dialog">
+            <strong id="surveyTitle">Powell’s · 街口标尺</strong>
+            <output aria-live="polite" />
+            <button
+              type="button"
+              id="measure-doors"
+              title="量取 Powell’s 主入口和 Shake Shack 入口间的直线距离"
+            >
+              量两店间距
+            </button>
+            <button type="button" id="clear-ruler">
+              清除
+            </button>
+            <button>关闭</button>
+          </form>
+          <canvas aria-label="Powell’s 街块平面图，正北朝上，点选两点查看直线距离" />
+          <p>
+            街长按路口中心距计算。<b>绿色</b>为路缘间距，黑线为两排车架区之间的净宽。红点为估算门位。
+          </p>
+        </dialog>
         <button id="info" title="阅读手记 (E)" aria-haspopup="dialog">
           <strong id="where" />
           <span id="meters" />
@@ -86,7 +110,7 @@ function App() {
             ))}
           </div>
         </div>
-        <div id="controls">WASD 步行 · 拖动转头 · Shift 快走 · E 手记 · P 照片</div>
+        <div id="controls">WASD 步行 · Shift + W 冲刺 · G 直走 · 拖动转头 · E 手记 · P 照片</div>
         <dialog id="story" aria-labelledby="story-title">
           <small />
           <h2 id="story-title" />
@@ -112,6 +136,10 @@ function App() {
         <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
         {' · '}
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">USGS / Mapzen</a>
+        {' · '}
+        <a href="https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer">
+          City of Portland
+        </a>
       </div>
     </main>
   )
