@@ -1,0 +1,199 @@
+#street {
+  touch-action: none;
+}
+#tour #back {
+  text-align: left;
+  font:
+    bold 22px Georgia,
+    serif;
+  padding: 11px 16px;
+}
+#back small {
+  display: block;
+  color: #f6cf90;
+  font: bold 9px monospace;
+  letter-spacing: 2px;
+  margin-bottom: 2px;
+}
+#back span {
+  margin-left: 9px;
+  color: #f6cf90;
+}
+#tour #keys {
+  position: absolute;
+  right: 12px;
+  bottom: 32px;
+  color: white;
+  font-size: 11px;
+  background: #142a28ae;
+  padding: 8px 10px;
+}
+#tour #plan {
+  position: fixed;
+  border: 0;
+  color: #173738;
+  padding: 14px;
+  background: #fffdf7;
+  max-width: 88vw;
+}
+#plan::backdrop {
+  background: #142a2b99;
+}
+#plan form {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 9px;
+}
+#plan b {
+  font:
+    bold 23px Georgia,
+    serif;
+}
+#plan button {
+  background: #184343;
+  color: white;
+  padding: 9px 12px;
+  border-radius: 8px;
+}
+#area {
+  height: min(69dvh, 110vw);
+  width: auto;
+  max-width: 86vw;
+  cursor: crosshair;
+  border-radius: 9px;
+}
+#plan p {
+  margin: 9px 0 0;
+  font-size: 13px;
+}
+#source {
+  margin-left: 18px;
+  font-size: 14px;
+  color: #235250;
+}
+#tour #sample {
+  top: 16px;
+}
+#credit {
+  font-size: 10px;
+  bottom: 8px;
+  right: 12px;
+}
+.clean #credit {
+  display: none;
+}
+#tour #guide {
+  z-index: 1;
+}
+#tour #mini {
+  cursor: pointer;
+  pointer-events: auto;
+}
+#tour #info:not(:disabled) {
+  border-left: 4px solid #cb602e;
+}
+@media (max-width: 1120px) {
+  #tour #keys {
+    display: none;
+  }
+}
+@media (max-width: 840px), (pointer: coarse) {
+  #tour #back {
+    left: 10px;
+    top: 10px;
+    font-size: 16px;
+    padding: 10px;
+  }
+  #back small {
+    font-size: 8px;
+    letter-spacing: 0.8px;
+  }
+  #tour #sample {
+    left: 10px;
+    top: 72px;
+    transform: none;
+  }
+  #tour #info {
+    left: 52%;
+    top: 10px;
+    bottom: auto;
+    max-width: 38vw;
+    padding: 10px;
+    transform: translateX(-50%);
+  }
+  #tour #where {
+    max-width: 33vw;
+  }
+  #tour #pad {
+    bottom: 34px;
+    left: 10px;
+    width: 80px;
+    height: 80px;
+  }
+  #tour #mini {
+    right: 9px;
+    top: 9px;
+    max-width: 18vw;
+  }
+  #tour #guide {
+    left: auto;
+    right: 10px;
+    transform: none;
+  }
+  #credit {
+    font-size: 9px;
+    right: 8px;
+  }
+  #tour #stops:not([hidden]) {
+    position: fixed;
+    left: 50%;
+    bottom: 130px;
+    top: auto;
+    max-height: calc(100dvh - 239px);
+    white-space: normal;
+  }
+}
+@media (max-height: 480px) {
+  #tour #stops:not([hidden]) {
+    top: 12px;
+    bottom: 85px;
+    max-height: none;
+  }
+}
+@media (max-width: 370px) {
+  #tour #guide {
+    bottom: 119px;
+  }
+  #tour #stops:not([hidden]) {
+    bottom: 170px;
+    max-height: calc(100dvh - 282px);
+  }
+}
+@media (max-width: 520px) {
+  #tour #back span {
+    display: none;
+  }
+  #tour #back {
+    font-size: 15px;
+    padding: 10px 8px;
+  }
+  #tour #info {
+    left: 51.5%;
+    max-width: 39vw;
+    padding: 9px 7px;
+  }
+}
+@media (max-width: 345px) {
+  #tour #back {
+    font-size: 13px;
+    padding: 10px 6px;
+    left: 6px;
+  }
+  #tour #back small {
+    letter-spacing: 0;
+  }
+  #tour #info {
+    left: 52%;
+  }
+}
