@@ -18,7 +18,7 @@ export const walkTitle = () =>
 
 // Test a connector before starting so tapping "walk" never teleports across
 // a building, table or car. Explicit steering always returns control.
-export function guidedWalk(pos, open, occupied = () => false, { path, lengths, metres } = route) {
+export function guidedWalk(pos, open, occupied = () => false, { path, lengths, metres, oneWay } = route) {
   let next = 0,
     dir = 1,
     active = false
@@ -47,7 +47,7 @@ export function guidedWalk(pos, open, occupied = () => false, { path, lengths, m
   function start() {
     next = closest()
     if (next < 0) return false
-    dir = next >= path.length - 2 ? -1 : 1
+    dir = !oneWay && next >= path.length - 2 ? -1 : 1
     active = true
     return true
   }
