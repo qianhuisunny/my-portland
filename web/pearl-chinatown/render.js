@@ -9,6 +9,8 @@ import { pedestrians } from '../city/pedestrians.js'
 import grade from '../../world/pearl-chinatown/grade.json' with { type: 'json' }
 import { WALK } from '../terrain.js'
 import { map, rise, blocks, collision, track } from './district.js'
+import { plaza } from './plaza.js'
+import { sculpture } from './pod.js'
 import { buildGround } from './ground.js'
 import { lettering } from './lettering.js'
 import { streets } from './streets.js'
@@ -35,6 +37,7 @@ function detailTiles(root, lib, terrain) {
   index(...map.entrance, garden)
   index(372, -12, historicSign)
   index(-231, 20, bookColumn)
+  index(...map.pod, plaza)
   index(-77, -49, (batch) => {
     const f = batch.frame(-77.4, -49.5, 1.544, rise(-77.4, -49.5))
     f.box(0x784634, 0, 0.568, 0, 8, 0.863, 0.34)
@@ -131,6 +134,8 @@ export function environment(renderer, refresh) {
   const cover = buildGround(scene, terrain)
   const detail = new T.Group()
   scene.add(detail)
+  sculpture(detail)
+  sculpture(cover, true)
   const configure = surfaces(scene, detail, randomStream(1482), null, null, grade)
   const display = new T.TextureLoader().load(displayUrl, refresh)
   display.colorSpace = T.SRGBColorSpace

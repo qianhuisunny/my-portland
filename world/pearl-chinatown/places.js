@@ -1,3 +1,5 @@
+import retail from './retail.json' with { type: 'json' }
+
 // Center of each street-facing opening, projected onto the corresponding OSM wall.
 // The two sides of a corner share one journal entry.
 export const shops = [
@@ -115,6 +117,16 @@ export const shops = [
   ],
 ].map(([id, name, address, kind, note, faces]) => ({ id, name, address, kind, note, faces }))
 
+for (const store of retail) {
+  const label = { E: '东', W: '西', N: '北', S: '南' }
+  const faces = store.faces.map(([, side]) => label[side]).join('、')
+  shops.push({
+    ...store,
+    retail: true,
+    note: store.note ?? `从街上看，${store.name} 的招牌朝${faces}。沿玻璃橱窗走，看看前排和后排的陈列。`,
+  })
+}
+
 export const places = [
   [
     'warehouse',
@@ -132,12 +144,12 @@ export const places = [
     [-238.45, 10, 1, 1, 0.12],
     '书柱标出 Powell’s 的西北入口。背后是较高的书店楼体，南向街车从 11th 经过。沿 Couch 向东走到另一条街车轨道就到了 10th。',
   ],
-  ['powells', 'Powell’s City of Books', '10th × Burnside', [-154, 99.1, -0.9, -1, 0.09], 'powells'],
+  ['powells', 'Powell’s City of Books', '10th × Burnside', [-150.1, 99.1, -0.94, -1, 0.083], 'powells'],
   [
     'streetcar',
     'NW 10th & Couch',
     '北行街车 · MadeHere',
-    [-164, 20.5, 1, 0.48, 0.02],
+    [-167.32, 20.5, 1, 0.48, 0.02],
     '面对 MadeHere，向左是北。这里的街车沿 10th 向北，返程轨道在西面一个街区的 11th。站台旁就是书店的长窗。',
   ],
   ['diner', 'Fuller’s Coffee Shop', '9th × Davis', [-84, -64, 1, 1, 0.04], 'fullers'],

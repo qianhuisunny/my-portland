@@ -8,6 +8,7 @@ import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
+import survey
 import numpy as np
 from PIL import Image
 from shapely import STRtree, Point, Polygon, LineString, box, union_all, prepare
@@ -101,7 +102,7 @@ def width(way, t, name):
 
 
 calibrated = {int(k): v for k, v in curb_widths(root, tags, points).items()}
-buildings, roads, paths, parks, lots, tracks, pads, crossing = [], [], [], [], [], [], [], []
+buildings, roads, paths, parks, lots, tracks, pads = [], [], [], [], [], [], []
 streets = []
 junctions = defaultdict(dict)
 # Heights at landmarks without a mapped height are facade estimates in metres.
@@ -128,6 +129,10 @@ for w in root.findall("way"):
         data["garden"] = clean(garden)
     if line.is_ring:
         poly = Polygon(p)
+        if i == 139211300:
+            data["plaza"] = clean(poly)
+        if i == 1510170463:
+            data["patio"] = clean(poly)
         if t.get("building") not in (None, "no", "roof", "carport") and poly.area > 7:
             if not poly.is_valid or not bounds.contains(poly.centroid):
                 continue
@@ -136,6 +141,10 @@ for w in root.findall("way"):
             h = float(height) if height.replace(".", "", 1).isdigit() else heights.get(i, 1.6 + floors * 3.43)
             if 249845158 <= i <= 249845167:
                 h = 6.9 if i == 249845164 else 3.7
+            if i in survey.FOOTPRINTS:
+                poly, record = survey.footprint(i)
+                h = record["AVG_HEIGHT"] * 0.3048
+                floors = record["NUM_STORY"] or max(1, round(h / 4))
             buildings.append(poly)
             data["blocks"].append([i, h, floors, clean(poly)])
         elif t.get("railway") == "platform" and name:
@@ -151,9 +160,7 @@ for w in root.findall("way"):
             data["rail"].append([i, t["railway"], list(seg.simplify(0.06).coords)])
     if t.get("area") or t.get("tunnel") or t.get("indoor"):
         continue
-    if t.get("footway") == "crossing":
-        crossing.append((t, line))
-    elif t.get("highway") in ("footway", "pedestrian", "path"):
+    if t.get("highway") in ("footway", "pedestrian", "path"):
         paths.append(line.buffer(1.18, quad_segs=2))
     elif t.get("highway") in (
         "primary",
@@ -173,14 +180,15 @@ for w in root.findall("way"):
             if not main:
                 continue
             streets.append((seg, size, name, t))
-            data["roads"].append([name, size, list(seg.simplify(0.22).coords)])
         if main and name:
             for k, xy in enumerate(p):
                 a, b = p[max(k - 1, 0)], p[min(k + 1, len(p) - 1)]
                 junctions[xy][name] = (math.atan2(b[1] - a[1], b[0] - a[0]), size)
 
+data["pod"] = nodes["323588255"]
 walls = union_all(buildings)
 asphalt = union_all(roads).difference(walls).intersection(bounds).simplify(0.075)
+asphalt = survey.paving(data, bounds, asphalt, walls)
 rail = union_all(tracks)
 platform = union_all(pads)
 lawn = union_all(parks).difference(union_all(paths)).difference(asphalt).difference(walls)
@@ -188,15 +196,7 @@ parking = union_all(lots).difference(walls).difference(asphalt).difference(lawn)
 # Continuous pavement right up to the shops. Round curb returns, keep actual park paths.
 pavement = bounds.difference(union_all([asphalt, parking, lawn, platform])).simplify(0.055)
 
-crossings = []
-for t, line in crossing:
-    for edge in lines(line.intersection(asphalt)):
-        if edge.length < 1.75:
-            continue
-        crossings.append(edge)
-        if t.get("crossing") not in ("no", "unmarked") and t.get("crossing:markings") != "no":
-            data["cross"].append([t.get("crossing:markings", "zebra"), edge.coords[0], edge.coords[-1]])
-
+crossings = survey.markings(data, bounds, asphalt, lines)
 intersections = {p: m for p, m in junctions.items() if len(m) >= 2 and bounds.contains(Point(p))}
 blank = union_all(
     [
@@ -204,16 +204,6 @@ blank = union_all(
         *(s.buffer(2.4, quad_segs=2) for s in crossings),
     ]
 )
-for line, size, name, t in streets:
-    one = t.get("oneway") == "yes"
-    n = int(t["lanes"]) if t.get("lanes", "").isdigit() else (1 if one else 2)
-    if t.get("lane_markings") == "no" or not name:
-        continue
-    for seg in lines(line.difference(blank)):
-        for k in range(1, n):
-            off = (k / n - 0.5) * size
-            for part in lines(seg.offset_curve(off) if off else seg):
-                data["paint"].append(["yellow" if not one and k == n // 2 else "dash", list(part.coords)])
 
 route = LineString(json.loads((HERE / "route.json").read_text()))
 for i in range(math.ceil(route.length * 5)):
@@ -241,6 +231,10 @@ avoid = union_all(
         garden,
         platform,
         route.buffer(0.97),
+        # Preserve access to the two directed short walks and the curb at the marquee.
+        Polygon(data["plaza"]),
+        Polygon(data["patio"]),
+        LineString([(-122.9, -62.6), (-90.4, -63.5), (-76.93, -64.05), (-75.8, -53)]).buffer(1.05),
         blank.intersection(asphalt),
         *(q.buffer(2.2) for q in reserved),
     ]
@@ -269,6 +263,12 @@ def place(key, x, z, *values, gap=2, mapped=False):
     return True
 
 
+# Keep the street blades on their inventoried poles even in areas
+# reserved from procedural street furniture.
+for x, z, a, one, two in survey.corner_signs():
+    data["corners"].append([x, z, a, one, two])
+    posts[int(x // 9), int(z // 9)].append((x, z))
+
 for node in root.findall("node"):
     t = tags(node)
     if t.get("natural") == "tree":
@@ -276,6 +276,8 @@ for node in root.findall("node"):
 data["mappedTrees"] = len(data["trees"])
 for (x, z), m in intersections.items():
     (first, (a, w)), (second, (b, h)) = list(m.items())[:2]
+    if math.hypot(x + 159.39, z - 89.27) < 12:
+        continue
     if abs(math.sin(a - b)) < 0.7:
         continue
     for u, v in [(1, 1), (-1, -1), (-1, 1), (1, -1)]:
@@ -302,6 +304,7 @@ excluded = union_all(
     [
         blank,
         route.buffer(1),
+        LineString([(-122.9, -62.6), (-90.4, -63.5), (-76.93, -64.05), (-75.8, -53)]).buffer(1.05),
         walls,
         platform,
         rail.buffer(1.7),
@@ -321,7 +324,7 @@ for line, size, name, t in streets:
             a = math.atan2(q.y - p.y, q.x - p.x)
             dx, dz = -math.sin(a) * side, math.cos(a) * side
             x, z = p.x + dx * (size / 2 + 0.85), p.y + dz * (size / 2 + 0.85)
-            if not blank.intersects(p) and rng.random() < 0.8:
+            if not blank.intersects(p) and rng.random() < 0.8 and not (-247 < x < -140 and 0 < z < 122):
                 if j % 60 == 16:
                     place("fixtures", x, z, "lamp", a, gap=2.5)
                 else:
@@ -378,16 +381,23 @@ for poly in rings(pavement):
                 curbs.append(edge)
 curb_index = STRtree(curbs)
 fixtures = STRtree([Point(x, z) for group in posts.values() for x, z in group])
-cuts = []
+cuts = survey.corner_aprons(data, pavement, asphalt)
+data["turf"] = list(rings(Polygon(data["plaza"]).intersection(pavement).difference(union_all(cuts))))
 prepare(asphalt)
+ramp_survey = STRtree([p for p, _ in survey.features(61)])
 for _, a, b in data["cross"]:
     for start, end in [(a, b), (b, a)]:
         origin = Point(start)
+        if origin.distance(Point(-159.39, 89.27)) < 15:
+            continue
+        surveyed = ramp_survey.geometries[ramp_survey.nearest(origin)]
+        if surveyed.distance(origin) < 2.7:
+            origin = surveyed
         edge = curbs[curb_index.nearest(origin)]
-        if edge.distance(origin) > 0.17:
+        if edge.distance(origin) > 1.65:
             continue
         base = edge.interpolate(max(1.66, min(edge.length - 1.66, edge.project(origin))))
-        if base.distance(origin) > 1.05:
+        if base.distance(origin) > 1.85:
             continue
         (x0, z0), (x1, z1) = edge.coords
         u, v = (z1 - z0) / edge.length, (x0 - x1) / edge.length

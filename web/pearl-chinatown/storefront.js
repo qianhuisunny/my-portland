@@ -1,5 +1,5 @@
 import { half, iron, wood, cream, gold, randomStream } from '../city/kit.js'
-import { windows, along, rise } from './district.js'
+import { blocks, windows, along, rise } from './district.js'
 
 const covers = [0xa04435, 0xe3b052, 0x37645e, 0x93abb3, 0xc68053, 0xf0e2b7, 0x4e4350, 0xb44d36]
 const light = 0xffcf83
@@ -44,9 +44,16 @@ function books(f, t, rng) {
   for (let k = 0; k < 5; k++) {
     const x = t + (k - 2) * 0.391,
       c = covers[Math.floor(rng() * covers.length)]
-    f.box(c, x, 0.852, -0.67, 0.28, 0.397, 0.068, 0, -0.23)
-    f.box(0xe5cf9a, x, 0.935, -0.646, 0.215, 0.053, 0.012, 0, -0.23)
+    const cover = (k + Math.abs(Math.floor(t))) % 5
+    f.box(0xf0e7d1, x, 0.862, -0.712, 0.264, 0.38, 0.053)
+    f.box(c, x - 0.134, 0.862, -0.71, 0.017, 0.391, 0.076)
+    f.brand('cover' + cover, x, 0.862, -0.679, 0.278, 0.393)
     f.box(cream, x, 0.686, -0.46, 0.19, 0.078, 0.041, 0, -0.22)
+    for (let j = 0; j < 3; j++) f.box(0x4c4337, x, 0.67 + j * 0.016, -0.436, 0.113 - j * 0.014, 0.004, 0.006)
+    for (let j = 0; j < k % 3; j++) {
+      f.box(c, x + 0.094, 0.68 + j * 0.046, -0.97, 0.252, 0.043, 0.309, 0.06 * j)
+      f.box(cream, x + 0.094, 0.68 + j * 0.046, -0.814, 0.225, 0.029, 0.012, 0.06 * j)
+    }
   }
 }
 
@@ -126,6 +133,53 @@ function special(f, t, kind) {
   }
 }
 
+// The south and east signs meet at the same building corner and datum.
+// Project along the two actual walls. The soffit turns the corner once.
+function marquee(batch, near) {
+  const b = blocks.find((o) => o.id === 681305114)
+  const south = b.sides.find((e) => e.side === 'S')
+  const east = b.sides.find((e) => e.side === 'E')
+  const [x, z] = along(south.x, south.z, south.a, south.w / 2)
+  const y = rise(x, z) + 0.195,
+    depth = 2.36,
+    length = 12.42
+  const steel = 0x3f4243,
+    lip = 0x77726d
+  for (const [e, sign] of [
+    [south, -1],
+    [east, 1],
+  ]) {
+    const f = batch.frame(x, z, e.a, y)
+    const t = sign * (length / 2 - depth)
+    const w = sign > 0 ? length - depth : length
+    const mid = sign > 0 ? w / 2 : t
+    f.box(steel, mid, 4.15, depth / 2, w, 2.82, depth)
+    f.box(0xe3d9c3, mid, 2.731, depth / 2, w - 0.01, 0.048, depth - 0.05)
+    for (const [id, h, cy] of [
+      ['marquee', 1.244, 4.865],
+      ['used', 0.525, 3.968],
+      ['books', 0.811, 3.278],
+    ])
+      f.brand(id, t, cy, depth + 0.026, length - 0.174, h)
+    for (const h of [2.822, 3.693, 4.232, 5.539]) f.box(steel, t, h, depth + 0.041, length, 0.061, 0.101)
+    for (const k of [-1, 1])
+      f.box(steel, t + k * (length / 2 - 0.041), 4.171, depth + 0.04, 0.087, 2.707, 0.102)
+    if (!near) continue
+    f.box(lip, t, 5.587, depth + 0.001, length + 0.03, 0.052, 0.162)
+    for (let i = 0; i < Math.round(w / 0.55); i++) {
+      const u = mid + w * ((i + 0.5) / Math.round(w / 0.55) - 0.5)
+      f.rod(steel, u, 2.687, depth - 0.217, 0.138, 0.04)
+      f.part('bulb', 0xffeab2, u, 2.643, depth - 0.217, 0.098, 0.089, 0.098)
+      if (i % 2 === 0) f.box(lip, u, 2.699, depth / 2, 0.028, 0.019, depth - 0.16)
+    }
+    for (let i = 0; i < 5; i++) {
+      f.box(lip, t, 2.905 + i * 0.181, depth + 0.033, length - 0.168, 0.011, 0.016)
+    }
+    for (const offset of [-0.36, 0.36])
+      f.box(steel, t + offset * length, 5.57, depth * 0.48, 0.104, 0.086, depth)
+  }
+}
+
 export function storefront(batch, front, near) {
   const {
     x,
@@ -156,7 +210,10 @@ export function storefront(batch, front, near) {
   f.box(0x34302d, 0, 3.44, -1.431, w, 0.19, 2.96)
   f.box(trim, 0, 3.483, 0.028, w, 0.17, 0.23)
   f.box(0x4a4239, 0, -0.383, 0.027, w, 0.813, 0.192)
-  for (const s of [-1, 1]) f.box(0x704c38, s * (w / 2 - 0.05), 1.58, -1.41, 0.1, 3.83, 2.91)
+  for (const s of [-1, 1]) {
+    const corner = front.id === 681305114 && s === (side === 'E' ? -1 : 1)
+    if (!corner) f.box(0x704c38, s * (w / 2 - 0.05), 1.58, -1.41, 0.1, 3.83, 2.91)
+  }
   for (let j = 0; j < n; j++) {
     const t = d * (j + 0.5) - w / 2
     const entry = j === entrance
@@ -187,7 +244,9 @@ export function storefront(batch, front, near) {
         f.box(0x91633b, t + s * 0.66, 1.375, -2.504, 0.116, 2.731, 0.17)
         f.box(0x463835, t + s * 0.389, 1.077, -2.433, 0.414, 1.532, 0.154)
       }
-      f.box(cream, t, 2.32, -0.177, 0.43, 0.24, 0.03)
+      if (id === 'powells' && front.id === 681305114)
+        f.sign('1005', t, 2.357, -0.14, 0.534, 0.23, '#292826', '#fff8e3')
+      else f.box(cream, t, 2.32, -0.177, 0.43, 0.24, 0.03)
       f.box(0x744d33, t, 0.534, -1.71, d * 0.76, 0.94, 0.488)
       f.box(wood, t, 1.013, -1.71, d * 0.82, 0.076, 0.529)
       if (near) {
@@ -200,8 +259,14 @@ export function storefront(batch, front, near) {
       f.box(trim, t, 0.19, 0.03, d, 0.37, 0.14)
       f.box(0x999388, t, 0.353, 0.118, d, 0.074, 0.264)
       if (!near) continue
-      if (kind === 'books') books(f, t, rng)
-      else if (['diner', 'pizza', 'pub', 'cafe'].includes(kind)) dining(f, t, kind)
+      if (kind === 'books') {
+        books(f, t, rng)
+        if (j % 3 === 1) {
+          const title = ['FICTION', 'TRAVEL', 'ART', 'POETRY'][j % 4]
+          f.box(0x312e26, t, 2.539, -2.117, 1.18, 0.226, 0.081)
+          f.sign(title, t, 2.539, -2.065, 1.09, 0.184, '#302924', '#fff0d7')
+        }
+      } else if (['diner', 'pizza', 'pub', 'cafe'].includes(kind)) dining(f, t, kind)
       else if (['goods', 'leather'].includes(kind)) retail(f, t, kind, rng)
       else special(f, t, kind)
     }
@@ -219,14 +284,7 @@ export function storefront(batch, front, near) {
   const doorX = d * (entrance + 0.5) - w / 2
   if (id === 'powells') {
     if (front.id === 681305114) {
-      // Align both ends with the outer corner of the L-shaped marquee.
-      const t = side === 'S' ? 11.1 : -10.71
-      // Light box returns on 10th. Content is permanent lettering, never a fake event schedule.
-      f.box(0x392e28, t, 4.04, 1.2, 12.42, 2.61, 2.54)
-      f.brand('marquee', t, 4.704, 2.48, 12.04, 1.34)
-      f.brand('used', t, 3.788, 2.48, 12.04, 0.56)
-      f.brand('books', t, 3.161, 2.48, 12.04, 0.71)
-      for (let k = -10; k <= 10; k++) f.part('bulb', light, t + k * 0.556, 2.707, 2.21, 0.094, 0.095, 0.094)
+      if (side === 'S') marquee(batch, near)
     } else if (front.id === 681305112) f.brand('powells', 0, 3.94, 0.177, 8.5, 1.17)
   } else if (id === 'madehere') {
     f.box(iron, doorX, 4.44, 0.66, 0.11, 1.94, 1.18)
@@ -236,6 +294,7 @@ export function storefront(batch, front, near) {
     f.box(0xdcd7c9, doorX, 4.323, 0.12, 3.62, 1.62, 0.23)
     f.brand(id, doorX, 4.21, 0.249, 2.31, 1.236)
   } else if (id === 'fullers') {
+    f.brand('fullers', 0, 2.76, 1.285, Math.min(5.19, w - 0.22), 0.33)
     f.box(0x252326, 0, 3.16, 0.568, w, 0.171, 1.46, 0, 0.36)
     f.box(0x252326, 0, 2.76, 1.221, w, 0.379, 0.099)
   } else if (id === 'deschutes') {
@@ -275,7 +334,7 @@ export function storefront(batch, front, near) {
 }
 
 export function bookColumn(batch) {
-  const f = batch.frame(-231.25, 19.75, 0, rise(-231.25, 19.75) + 0.195)
+  const f = batch.frame(-232.15, 18.8, 0, rise(-232.15, 18.8) + 0.195)
   for (let j = 0; j < 8; j++) {
     const a = Math.sin(j * 2.6) * 0.37
     f.box(0xb59c78, 0, 0.177 + j * 0.34, 0, 1.08, 0.333, 0.811, a)

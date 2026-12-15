@@ -6,21 +6,44 @@
 
 ## 步行
 
-默认在 10th 与 Burnside 看 Powell’s。选择「探索街区」可直达 14 个起点或 12 家店的橱窗。全程按 `route.json` 折线长 1,988.2 米，从 13th 装卸台经 Everett、11th、Couch、Burnside、10th、9th、North Park Blocks、MAX 站台，走到 4th 的牌楼，再经老霓虹招牌、餐馆和博物馆到兰苏园。书店只是中途一站。从兰苏园选「沿线漫步」会回走。
+默认在 10th 与 Burnside 看 Powell’s。从本区足迹可选 14 个起点或 89 个商铺和场所，合计 100 面临街开口。点「街口标尺」查看书店街块或自选两点量距。全程按 `route.json` 折线长 1,986.0 米，从 13th 装卸台经 Everett、11th、Couch、Burnside、10th、9th、North Park Blocks、MAX 站台，走到 4th 的牌楼，再经老霓虹招牌、餐馆和博物馆到兰苏园。书店只是中途一站。从兰苏园选「沿线漫步」会回走。
 
 - WASD 或左下摇杆步行，拖动画面转头，Shift 加速，V 右转，B 同机位切换白模和雨后暖光。接管方向会结束自动漫步。离路线太远时可另选起点。
-- 面对 12 米内的店面，按 E 或点店名阅读手记。到访和读过的店分别保存在当前域名的 `my-portland.pearl-chinatown.visits` 和 `my-portland.pearl-chinatown.shops`。P 拍照，H 隐藏操作栏，Esc 回到街区地图。地图可平移、缩放、转向和双击落地。
+- 面对 12 米内的店面，或从四处指定的对街观景点看向目标店，按 E 或点店名阅读手记。到访和读过的店分别保存在当前域名的 `my-portland.pearl-chinatown.visits` 和 `my-portland.pearl-chinatown.shops`。P 拍照，H 隐藏操作栏，Esc 回到街区地图。地图可平移、缩放、转向和双击落地。
 - 本版可在门外观察、读手记并查看地图地址。楼体、橱窗、兰苏园围墙和入口有碰撞。未开放室内、园内或点餐。街车为运行示意，未接时刻表，不能乘车。MAX 只做轨道和站台。步行路线服务于模型探索，不用于实地导航。
 
 ## 地图、坐标与许可
 
-2026-12-13 取数并核对。地图、网页参考与模型推断分开处理。
+2026-12-13 取得 OSM 和地形资料，12 月 14 日叠加 PortlandMaps 资料。地图、网页参考与模型推断分开处理。
 
 - **© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)**。依据 [OSM API 截取范围](https://api.openstreetmap.org/api/0.6/map?bbox=-122.6875,45.5208,-122.668,45.5288) 的道路、封闭建筑 way、站台、轨道、绿地、车位及节点生成。派生数据库 [map.json](map.json) 以及依其定位的 [route.json](route.json)、[门面坐标](places.js) 按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。原始 XML 的 SHA-256 为 `c6c061bae3198a8222de85774d392db4ad48b157c5f813d00f5d7b6ba9b26bf6`。重新请求可能得到不同版本。
 - [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium 14 级瓦片，列 2608–2609、行 5859–5860。[Mapzen 来源及许可说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) 列出美国 3DEP 等数据来自 USGS。采用与 Beaverton 一致的高斯平滑、96 米网格和三角插值。仅表达街区坡度，不能当作门槛测高。
 - WGS84 共用原点 45.486° N、122.807° W。1 单位 = 1 米。与原项目一致的近似换算为 `X = (lon + 122.807) × 78180` 向东，`Z = (45.486 − lat) × 111140` 向南，Y 向上。局部 `x = X − 10000`、`z = Z + 4200`，`y = 海拔 − 11.197`。网页的 `toShared` 将局部点加上 `(10000, 11.197 − 60.612, −4200)`。可行走范围为局部 x −440 至 555、z −338 至 151，向外保留背景。
 - 442 个建筑轮廓、368 段道路、33 段钢轨中心线、12 个站台。10th 北向街车沿 [180639435](https://www.openstreetmap.org/way/180639435)，11th 南向沿 [326874782](https://www.openstreetmap.org/way/326874782)。参考 [Portland Streetcar](https://portlandstreetcar.org/ride-guide/pearl-district-by-streetcar)、[MAX 站名](https://www.trimet.org/max/stations.htm) 和 [Powell’s 路口照片](https://transpressnz.blogspot.com/2019/04/portland-oregon-streetcar.html)。车身、站棚、架空线、车速和停靠时间为示意。
-- 只有 2 个道路 way 可用成对路缘节点估宽。其余道路按名称、车道数或道路类型估宽。简化建筑轮廓，不含所有多边形关系和内院。缺失的楼高由层数或立面比例推算。2,070 棵树中 191 棵保留地图点位，其余树木、部分街灯、车位、路边停放车辆、标线和人行道边界按间距和避让规则补足。铺装与碰撞共用三角面。斑马线端点附近有足够直线段和退距时，切出 1.8 米长的路缘坡道，共 381 处。位置、宽度和坡度为模型推断，未逐处实测。没有实测路口、轮廓及入口误差。
+
+### 2026-12-14 街道与招牌校准
+
+先核路缘、路口中心距和建筑落位，再核店名、文字方向与邻店顺序。只有影响通行或遮挡店招时才调整植被。
+
+- 市政数据来自 [PBOT 道路数据](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer) 的 68 街道中心线、74 路缘、77 人行道、78 街角、61 坡道、201 标线和 224 杆位，以及 [BPS 建筑轮廓 48](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/48)。按[市府条款第六条](https://www.portlandmaps.com/bps/arpa/tos.pdf#page=3)，文件或元数据另有规定时从其规定，其余适用 [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/)。下载时请求 EPSG:3857，逆投影到 WGS84，再转上面的局部米制网格。中心线属性 LENGTH 和楼高 AVG_HEIGHT 从英尺乘 0.3048。
+- 道路优先使用闭合路缘和人行道边界，路缘资料不全处保留 OSM 路网、车道数和道路类别估宽。374 组过街标线沿市府线段绘制，线宽和间距沿用 NW 23rd 的绘制规则。路面、碰撞、小地图和街口标尺共用同一批多边形。10th 与 Burnside 的六处坡道贴合街角曲线，另有 112 处直边坡道。点位有公开记录，坡宽、坡度和展开方式为近似。路灯、停放车辆和树木仍有程序补位。
+- 标尺以水平平面为准。带街名的数值是两路口中心间的街段长度，绿色短线是垂直于中心线的路缘间宽度。数字来自 GIS 在游戏坐标系内的换算，保留两位小数便于回归比较，精度不代表现场误差。街口拐角和临街退界没有现场测量。
+
+| 街段 | PBOT LOCALID | 街长（米） | 部分断面宽度（米） |
+| --- | --- | ---: | --- |
+| NW 10th，Burnside 至 Couch | 114076 | 78.86 | 向北 14、35、55 米处依次为 10.94、12.81、9.14 |
+| NW 11th，Burnside 至 Couch | 138081 | 78.61 | 向北 30、60 米处为 10.95、10.98 |
+| NW Couch，10th 至 11th | 138004 | 78.17 | 向西 19、44 米处为 11.02、11.00 |
+| W Burnside，10th 至 11th | 138084、138083 | 78.62 | 西行 18 米处 13.37，靠近 11th 处 13.38 |
+
+[生成脚本](survey.py) 记录 8 个街段的 14 个断面，保留路缘对象号和两端坐标。Burnside 靠近 11th 的模块式分隔缘不计为街边，10th 南端的 [Pod Plaza](https://www.portland.gov/transportation/planning/plazas/2023-plaza-report) 保留为步行岛。Powell’s 四栋相连建筑分别对照市府轮廓。北侧 Couch 店排、MadeHere、Dr. Martens、Shake Shack、Union Way 和 Buffalo Exchange 也按市府轮廓放置。Shake Shack 层数缺失，根据平均高度按一层显示。
+
+[新增门面表](retail.json) 保留 77 个地点的门牌、公开参考、朝向、字样与建筑关联。沿用 Pearl 片区已整理的店铺和橱窗资料，只采用当前地图有对应街墙的门面。门牌和店名依据公开资料，具体开间、字号、颜色、字体和商品陈列为手工近似。未逐家核实最新营业状态，也没有把店面当成可进入的商店。字形和陈列均由程序绘制，网页不载入参考照片。
+
+- 书店东南角采用[两面灯箱与红底副标题](https://beconfused.com/2026/powells-books-and-pdx/)，下层用常设欢迎语代替会变化的活动日期。[两处入口](https://www.travelportland.com/attractions/powells/)分别朝 Burnside 和 Couch。
+- Burnside 南侧由西向东为 [Buffalo Exchange](https://buffaloexchange.com/location/downtown-portland/)、[Union Way](https://images1.showcase.com/d2/dnxacgKasduk2aOaBiaaG8rU12-Labz6eZzFp5hNTtQ/document.pdf#page=1) 和 [Shake Shack](https://prod.shakeshack.com/location/west-end-portland-or)。商廊门头使用炭灰底和白色衬线字，入口下做凹进的木饰面。
+- [Brewery Blocks](https://www.envisionrealtyadvisorswest.com/copy-of-brewery-blocks) 的 Couch 北侧由西向东排列 Starbucks、bluemercury、7th Avenue、Reformation 和 Athleta。地图不把街区招商平面图当作精确的门宽测量。
+
 
 ## 门面核对记录
 
@@ -50,7 +73,7 @@
 
 ```sh
 uv venv --python 3.11
-uv pip install 'numpy==1.26.4' 'shapely==2.1.2' 'pillow==13.0.0' 'bpy==4.3.0'
+uv pip install 'numpy==1.26.4' 'shapely==2.1.2' 'pillow==13.0.0' 'requests>=2.32,<3' 'bpy==4.3.0'
 p=world/pearl-chinatown
 mkdir -p "$p/references"
 curl -fL 'https://api.openstreetmap.org/api/0.6/map?bbox=-122.6875,45.5208,-122.668,45.5288' -o "$p/references/map.osm"
@@ -59,6 +82,7 @@ for x in 2608 2609; do
     curl -fL "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/$x/$y.png" -o "$p/references/$x-$y.png"
   done
 done
+.venv/bin/python "$p/survey.py" --download
 .venv/bin/python "$p/build.py"
 .venv/bin/python "$p/shelf.py"
 npm run check
@@ -69,6 +93,8 @@ npm run check
 - `shelf.py` 保留压缩的 `shelf.blend`，生成带倒角的橡木展架、`shelf.glb` 和 512 × 512 的 `shelf.png`。Blender 中 +Y 向店内，glTF 中 +Y 向上，+Z 朝街。Cycles 32 采样只计算两盏室内灯的直接及间接漫反射，不加入太阳或天空。独立 Light UV 用 Smart Project 展开，Three.js 绑定 `TEXCOORD_1`、`channel = 1`、sRGB、`flipY = false`。室外用实时太阳、天空、反射和局部阴影。距书店中心约 109 米内才加载展架，134 米外释放。其他店复用原街区的橱窗光照素材。只对书架模块做了预览烘焙，未做全街生产级烘焙、逐像素 UV 重叠检查和整街同机位 Cycles 对照。
 
 ## 验收记录
+
+2026-12-14 的专项测试覆盖各街段衔接、14 个断面中间及两侧地表、街角坡道、所有门面透视、街边落点、招牌顺序和图集重叠。以下为旧版本验收记录。
 
 2026-12-13，Apple M2、macOS 26.5.1、Codex 内置浏览器。生产预览运行 `npm run preview -- --host 127.0.0.1 --port 5293 --strictPort`，入口末尾加 `?profile#powells` 或 `?profile#gateway`。数据仅显示在本页，不向服务器上报。
 

@@ -1,6 +1,7 @@
 import map from '../../world/pearl-chinatown/map.json' with { type: 'json' }
 import grade from '../../world/pearl-chinatown/grade.json' with { type: 'json' }
 import anchors from '../../world/pearl-chinatown/route.json' with { type: 'json' }
+import { streetFurniture, poles, podLegs } from '../../world/pearl-chinatown/furniture.js'
 import { shops } from '../../world/pearl-chinatown/places.js'
 import { rise as sample } from '../city/grade.js'
 import { measure } from '../city/guide.js'
@@ -46,6 +47,9 @@ const brick = [0x914f37, 0x90533f, 0xa2755a, 0x7b4635, 0xbfa989, 0x916455]
 const stone = [0x787577, 0xaba69c, 0xb7acab, 0x8f8681, 0x8f9693]
 const finishes = new Map([
   [681305114, 0x494749],
+  [365949578, 0x353638],
+  [321768746, 0xe5dfcf],
+  [207232889, 0x9e5242],
   [681305111, 0x8a5447],
   [681305112, 0x925539],
   [681305113, 0x966350],
@@ -97,9 +101,13 @@ export const blocks = map.blocks.map(([id, h, floors, ring]) => {
 
 export const windows = []
 for (const shop of shops)
-  for (const [id, side, coordinate, w] of shop.faces) {
+  for (const [id, side, coordinate, w, index] of shop.faces) {
     const block = blocks.find((b) => b.id === id)
-    const edge = block.sides.filter((e) => e.side === side).sort((a, b) => b.w - a.w)[0]
+    const edge =
+      index !== undefined
+        ? block.sides[index]
+        : block.sides.filter((e) => e.side === side).sort((a, b) => b.w - a.w)[0]
+    if (edge.side !== side) throw Error(shop.id + ' storefront reversed')
     const t = /[NS]/.test(side)
       ? (coordinate - edge.x) / Math.cos(edge.a)
       : (coordinate - edge.z) / Math.sin(edge.a)
@@ -111,6 +119,15 @@ for (const shop of shops)
     windows.push(window)
   }
 
+// Across the roadway the full sign is visible, even on a narrow
+// sidewalk. Only extend picking distance at these specific viewpoints.
+const views = {
+  'dr-martens': [-165.35, 77.4],
+  'union-way': [-199, 82],
+  'buffalo-exchange': [-220.3, 82],
+  'shake-shack': [-182.65, 100.39],
+}
+
 export function visibleShop(x, z, yaw) {
   let best = Infinity,
     result
@@ -119,13 +136,40 @@ export function visibleShop(x, z, yaw) {
     const across = (x - u) * Math.cos(a) + (z - v) * Math.sin(a)
     const distance = (z - v) * Math.cos(a) - (x - u) * Math.sin(a)
     const cos = Math.cos(yaw + a)
-    if (distance < 0.2 || distance > 12 || cos < 0.39) continue
+    const view = views[shop.id]
+    const range = view && Math.hypot(x - view[0], z - view[1]) < 1.5 ? 24 : 12
+    if (distance < 0.2 || distance > range || cos < 0.39) continue
     const hit = across - distance * Math.tan(yaw + a)
     if (Math.abs(hit) > w / 2 || distance / cos >= best) continue
     best = distance / cos
     result = shop
   }
   return result
+}
+
+// Prefer a clear pavement view of the fascia. The two raised or
+// recessed shopfronts can also be viewed from the opposite side.
+export function storefrontView(w, open, height) {
+  let fallback
+  const target = views[w.shop.id]
+  if (target) {
+    const [x, z] = target
+    if (
+      open(x, z) &&
+      height(x, z) - rise(x, z) > 0.16 &&
+      visibleShop(x, z, Math.atan2(x - w.x, z - w.z)) === w.shop
+    )
+      return [x, z, w.x - x, w.z - z, 0.089]
+  }
+  for (const d of [5.8, 4.6, 3.6, 3, 2.6, 2.2, 1.8, 6.7, 7.7, 9.5, 10.7, 11.8])
+    for (const t of [0, -1, 1, -2, 2]) {
+      const [x, z] = along(w.x, w.z, w.a, t, d)
+      if (!open(x, z) || visibleShop(x, z, Math.atan2(x - w.x, z - w.z)) !== w.shop) continue
+      const view = [x, z, w.x - x, w.z - z, Math.atan2(1.04, d)]
+      if (height(x, z) - rise(x, z) > 0.16) return view
+      fallback ??= view
+    }
+  return fallback
 }
 
 export const gateAngle = -0.025
@@ -154,7 +198,10 @@ export function collision() {
   }
   for (const t of pillars) terrain.rect(...along(...map.gate, gateAngle, t), gateAngle, 0.82, 2.2)
   for (const t of lions) terrain.rect(...along(...map.gate, gateAngle, t, 2.7), gateAngle, 1.46, 2)
-  terrain.post(-231.25, 19.75, 0.45)
+  for (const [, x, z, a, w, d] of streetFurniture) terrain.rect(x, z, a, w, d)
+  for (const [x, z] of poles) terrain.post(x, z, 0.082)
+  for (const angle of podLegs) terrain.post(...along(...map.pod, angle, 2.16), 0.4)
+  terrain.post(-232.15, 18.8, 0.45)
   terrain.rect(-396.26, -102.72, 1.545, 58.9, 1.43)
   terrain.rect(-77.4, -49.5, 1.544, 8, 0.35)
   const [l, t, r, b] = map.limits

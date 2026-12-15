@@ -1,6 +1,7 @@
 import { iron, cream } from '../city/kit.js'
 import { rise, along } from './district.js'
 import { gardenRoof } from './landmarks.js'
+import { retail } from './retail.js'
 import { storefront } from './storefront.js'
 
 function arch(f, t, y, r, color) {
@@ -34,7 +35,8 @@ export function facade(batch, b, exposed, near) {
     warehouse = b.id === 166904324
   for (const [i, e] of b.sides.entries()) {
     const { x, z, w, a, side } = e
-    if (!exposed.includes(i) && !e.openings.length) continue
+    const aboveBooks = (b.id === 681305111 && side === 'E') || (b.id === 681305113 && side === 'S')
+    if (!exposed.includes(i) && !e.openings.length && !aboveBooks) continue
     if (w < 2.1) continue
     const f = batch.frame(x, z, a, b.base)
     const n = Math.max(1, Math.round(w / (warehouse ? 4.32 : theater ? 4.1 : 3.82)))
@@ -50,7 +52,7 @@ export function facade(batch, b, exposed, near) {
       const [X, Z] = along(x, z, a, t)
       const g = rise(X, Z) - b.base + 0.192 + (warehouse && side === 'W' ? 0.923 : 0)
       const blank = e.openings.every((o) => Math.abs(o.t - t) > o.w / 2 + d * 0.43)
-      if (blank && b.h > 3.6 && b.id !== 455038448) {
+      if (!aboveBooks && blank && b.h > 3.6 && b.id !== 455038448) {
         const width = d * (theater ? 0.51 : warehouse ? 0.76 : 0.827),
           height = theater ? 2.54 : 2.716
         f.pane((b.id + j) % 8, t, g + 1.797, 0.049, width, height)
@@ -69,6 +71,7 @@ export function facade(batch, b, exposed, near) {
         }
       }
       for (let row = 1; row < floors; row++) {
+        if (aboveBooks && row === 1) continue
         if (theater && side === 'W' && row === 1 && Math.abs(t) < 5) continue
         const y = 4.124 + h * (row - 0.5),
           width = high ? d * 0.84 : d * (warehouse ? 0.757 : 0.575)
@@ -121,6 +124,9 @@ export function facade(batch, b, exposed, near) {
         f.box(0x87382b, t + s * 6, 0.408, 0.084, 1, 0.721, 0.13)
       }
     }
-    for (const front of e.openings) storefront(batch, front, near)
+    for (const front of e.openings) {
+      if (front.shop.retail) retail(batch, front, near)
+      else storefront(batch, front, near)
+    }
   }
 }

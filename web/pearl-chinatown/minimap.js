@@ -23,16 +23,26 @@ export function minimap(canvas, journey) {
       c.fill()
     }
   }
-  for (const [, , ring] of map.roads) draw(ring, '#afb9ba', 8.5)
+  c.fillStyle = '#a4b0b2'
+  for (const polygon of map.asphalt) {
+    c.beginPath()
+    for (const ring of polygon) {
+      c.moveTo(...ring[0])
+      for (const pt of ring) c.lineTo(...pt)
+      c.closePath()
+    }
+    c.fill('evenodd')
+  }
+  for (const [, a, b] of map.cross) draw([a, b], '#f7f3e8', 2.2)
   for (const [ring] of map.green) draw(ring, '#98b792')
   draw(map.garden, '#99b794')
   for (const [, , , ring] of map.blocks) draw(ring, '#fffefc')
   for (const [, , line] of map.rail) draw(line, '#556769', 1.5)
   paintTrail(c, track.path)
   c.fillStyle = '#31675d'
-  for (const {x,z} of windows) {
+  for (const { x, z } of windows) {
     c.beginPath()
-    c.arc(x,z,1.8,0,Math.PI*2)
+    c.arc(x, z, 1.8, 0, Math.PI * 2)
     c.fill()
   }
   return (x, z, yaw, visited) => {
@@ -48,7 +58,19 @@ export function minimap(canvas, journey) {
       ctx.arc(u - x, v - z, 3.2, 0, Math.PI * 2)
       ctx.fill()
     }
-    journey.draw(canvas, {x,z}, yaw, 150)
+    journey.draw(canvas, { x, z }, yaw, 150)
+    // The 300 px crop is always 150 metres across.
+    ctx.save()
+    ctx.resetTransform()
+    ctx.fillStyle = '#203c39'
+    ctx.fillRect(118, 247, 64, 36)
+    ctx.fillStyle = '#fff'
+    ctx.font = 'bold 17px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('20 m', 150, 265)
+    ctx.fillRect(130, 274, 40, 2)
+    for (const x of [130, 168]) ctx.fillRect(x, 270, 2, 6)
+    ctx.restore()
     ctx.rotate(-yaw)
     ctx.beginPath()
     ctx.moveTo(0, -12)

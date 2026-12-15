@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { ROAD, WALK, PLATFORM } from '../terrain.js'
+import { marking, crosswalk } from '../city/pbot.js'
 import { drape } from '../city/grade.js'
 import { along, blocks, map, rise } from './district.js'
 
@@ -72,6 +73,16 @@ export function buildGround(scene, terrain) {
   }
   for (const p of map.asphalt) pad(p, ROAD, 0x757f88)
   for (const p of map.walk) pad(p, WALK, 0xd9d6cc, true)
+  // Raised plaza and patio overlays follow the same DEM as the base.
+  for (const rings of map.turf)
+    triangles(rings, (...pts) => face(0x94a675, ...pts.map((p) => [p.x, WALK + 0.008, p.y])))
+  triangles([map.patio], (...pts) => face(0xc1ab91, ...pts.map((p) => [p.x, WALK + 0.008, p.y])))
+  for (const [, , triangles] of map.aprons)
+    for (const [warning, ...vertices] of triangles) {
+      const points = vertices.map(([x, z, t]) => [x, ROAD + t * (WALK - ROAD), z])
+      terrain.triangle(...points)
+      face(warning ? 0xe5ac42 : 0xcfc6b7, ...points)
+    }
   for (const p of map.lot) pad(p, 0.018, 0x99a2a6)
   for (const p of map.green) pad(p, 0.024, 0x92b187)
   for (const [, ring] of map.platforms) pad([ring], PLATFORM, 0xafa89a, true)
@@ -91,14 +102,10 @@ export function buildGround(scene, terrain) {
       if (w > 0.005) fn(x, z, Math.atan2(v - z, u - x), w)
     }
   }
+  const centered = (x, z, a, w, d, s, c, y) => stripe(...along(x, z, a, -w / 2), a, w, d, y, c, s)
   for (const [type, start, end] of map.cross)
-    segments([start, end], (x, z, a, w) => {
-      if (type === 'lines' || type === 'ladder')
-        for (const side of [-1, 1]) stripe(x, z, a, w, 0.14, 0.054, 0xeeeae2, side * 1.45)
-      if (type !== 'lines')
-        for (let t = 0.23; t < w - 0.4; t += 0.82)
-          stripe(...along(x, z, a, t), a, 0.39, 2.65, 0.054, 0xf8f3db)
-    })
+    segments([start, end], (x, z, a, w) => crosswalk(centered, [...along(x, z, a, w / 2), a, w, type]))
+  for (const [code, path] of map.paint) marking(centered, code, path)
   // The central slope and triangular wings replace the pavement, including in collision.
   for (const [x, z, u, v] of map.ramps) {
     const point = (t, s, y = ROAD + ((WALK - ROAD) * t) / 1.8) => [x + t * u - s * v, y, z + t * v + s * u]
@@ -124,13 +131,6 @@ export function buildGround(scene, terrain) {
       )
     }
   }
-  for (const [style, p] of map.paint)
-    segments(p, (x, z, a, w) => {
-      if (style === 'dash') {
-        for (let t = 0; t < w; t += 6.3)
-          stripe(...along(x, z, a, t), a, Math.min(2.2, w - t), 0.105, 0.051, 0xf7f6eb)
-      } else for (const s of [-0.12, 0.12]) stripe(x, z, a, w, 0.092, 0.052, 0xe8b342, s)
-    })
   for (const [x, z] of map.stalls) {
     for (const side of [-1, 1]) stripe(x + side * 1.32, z - 2.6, Math.PI / 2, 5.2, 0.063, 0.023, 0xeae5d6)
   }

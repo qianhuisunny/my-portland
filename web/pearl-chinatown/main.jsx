@@ -50,6 +50,21 @@ function App() {
       <footer>双击选点步行 · 右键旋转 · 滚轮缩放</footer>
       <div id="tour">
         <button id="back">街区地图</button>
+        <button id="ruler" aria-haspopup="dialog" aria-controls="survey">
+          街口标尺
+        </button>
+        <dialog id="survey" aria-labelledby="surveyTitle">
+          <form method="dialog">
+            <strong id="surveyTitle">Powell’s · 街口标尺</strong>
+            <output aria-live="polite" />
+            <button type="button">清除</button>
+            <button>关闭</button>
+          </form>
+          <canvas aria-label="Powell’s 街块平面图，正北朝上，点选两点查看直线距离" />
+          <p>
+            街长按路口中心距计算，<b>绿色标注</b>为两侧路缘间距。数据来自 PortlandMaps，非现场实测。
+          </p>
+        </dialog>
         <button id="info" title="阅读手记 (E)" aria-haspopup="dialog">
           <strong id="where" />
           <span id="meters" />
@@ -112,6 +127,10 @@ function App() {
         <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
         {' · '}
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">USGS / Mapzen</a>
+        {' · '}
+        <a href="https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer">
+          City of Portland
+        </a>
       </div>
     </main>
   )

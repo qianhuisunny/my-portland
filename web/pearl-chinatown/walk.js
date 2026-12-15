@@ -2,9 +2,10 @@ import * as T from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { places, placeById, shops, shopById } from '../../world/pearl-chinatown/places.js'
 import { guidedWalk } from '../city/guide.js'
-import { map, visibleShop, windows, along, track } from './district.js'
+import { map, visibleShop, windows, storefrontView, track } from './district.js'
 import { environment } from './render.js'
 import { minimap } from './minimap.js'
+import { surveyPlan } from './survey-plan.js'
 import { profile } from './profile.js'
 
 const el = (id) => document.getElementById(id)
@@ -67,7 +68,14 @@ export function start(journey) {
   const story = el('story'),
     photo = el('postcard'),
     menu = el('stops')
-  const paused = () => photo.open || story.open
+  const survey = el('survey')
+  const showPlan = surveyPlan(survey)
+  el('ruler').onclick = () => {
+    release()
+    choose(false)
+    showPlan()
+  }
+  const paused = () => photo.open || story.open || survey.open
   const mapWidth = () => Math.min(innerWidth, innerHeight * 1.34)
   let reading, nearest
   function resized() {
@@ -146,6 +154,7 @@ export function start(journey) {
     if (paused()) {
       story.close()
       photo.close()
+      survey.close()
     }
     release()
     stopGuide()
@@ -164,15 +173,17 @@ export function start(journey) {
     if (id) journey.leave()
     if (id === 'map') return aerial()
     if (placeById.has(id)) return place(...placeById.get(id).view)
+    if (id === 'shop-powells') {
+      look('gold')
+      return place(...placeById.get('powells').view)
+    }
     if (id.startsWith('shop-')) {
-      const w = windows.find((f) => f.shop.id === id.slice(5))
-      if (w) look('gold')
-      if (w)
-        for (const d of [5.8, 4.6, 3.6, 2.6, 6.7, 7.7])
-          for (const t of [0, -1, 1, -2, 2]) {
-            const [x, z] = along(w.x, w.z, w.a, t, d)
-            if (place(x, z, w.x - x, w.z - z, 0.113)) return true
-          }
+      const fronts = windows.filter((f) => f.shop.id === id.slice(5))
+      if (fronts.length) look('gold')
+      for (const w of fronts) {
+        const start = storefrontView(w, open, height)
+        if (start && place(...start)) return true
+      }
     }
     return false
   }
@@ -265,7 +276,7 @@ export function start(journey) {
         pin.style.top = Y + 'px'
       }
     }
-    const scale = (mapWidth() * overview.zoom) / 1060
+    const scale = (canvas.clientWidth * overview.zoom) / (overview.right - overview.left)
     const m = [10, 20, 50, 100, 200, 500].find((m) => m * scale > 42) ?? 500
     document.querySelector('aside').style.width = m * scale + 'px'
     document.querySelector('aside').textContent = m + ' m'
