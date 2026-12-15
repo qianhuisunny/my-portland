@@ -1,0 +1,59 @@
+#tour:has(.restaurant:not([hidden])) #guide,
+#tour:has(.restaurant.dining:not([hidden])) :is(.mp-map, #info) {
+  display: none;
+}
+#tour .restaurant:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  position: absolute;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff3d9;
+  background: #251b18f5;
+  border: 1px solid #a8835f;
+  border-radius: 15px;
+  text-align: left;
+}
+.restaurant b {
+  font:
+    bold 18px Georgia,
+    serif;
+  color: #ffe1a3;
+}
+.restaurant div {
+  padding: 4px 12px;
+}
+.restaurant span {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  max-width: 24em;
+}
+.restaurant button {
+  color: #fff4df;
+  padding: 13px 15px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.restaurant button:first-of-type {
+  color: #341b11;
+  background: #f9ca8f;
+  border-radius: 10px;
+}
+.restaurant button:enabled:hover {
+  background: #edac70;
+  color: #261910;
+}
+@media (pointer: fine) {
+  .restaurant button:first-of-type:enabled::before {
+    content: 'E';
+    border: 1px solid #46261766;
+    border-radius: 4px;
+    padding: 2px 5px;
+    margin-right: 8px;
+    font: bold 13px Georgia;
+  }
+}

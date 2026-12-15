@@ -1,0 +1,19 @@
+* {box-sizing:border-box}
+body {margin:0; overflow:hidden; color:#fdf4dd; font:15px system-ui,sans-serif; background:#233e38}
+canvas {display:block; cursor:grab; width:100vw; height:100dvh}
+canvas:active {cursor:grabbing}
+button, a {font:inherit; text-decoration:none; color:inherit;}
+button {border:none; cursor:pointer; padding:11px 16px; border-radius:10px; color:#163c34; background:#f9dfad; font-weight:650}
+button:hover {background:#fff1cd}
+nav {position:fixed; top:15px; left:17px; right:17px; display:flex; justify-content:space-between; pointer-events:none}
+nav>* {pointer-events:auto; background:#123d35ed; color:#fff6dc; font-weight:650; padding:11px 15px; border-radius:12px}
+nav button:hover {color:#153c33}
+section {position:fixed; bottom:28px; left:50%; transform:translateX(-50%); max-width:95vw; width:410px; background:#11382ff5; padding:14px 18px; border:1px solid #ddc7a176; box-shadow:0 8px 30px #09251a47; border-radius:17px; text-align:center}
+.title {display:flex; align-items:baseline; justify-content:center; gap:15px}
+.title b {font:italic bold 24px Georgia,serif; color:#f6c484}
+.title span, .hint {font-size:11px; color:#efddc0; letter-spacing:.07em}
+p {margin:6px auto 11px; font-size:14px}
+.hint:not(:empty) {margin-top:9px}
+.leave {background:none; color:#fff0d0; font-weight:500}
+.leave:hover {background:#335349}
+aside {position:fixed; bottom:2px; right:4px; color:#1f362b; background:#fff8edbf; font-size:10px}

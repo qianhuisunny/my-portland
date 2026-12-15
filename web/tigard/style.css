@@ -1,0 +1,9 @@
+.tigard section {background:#163838f5; width:430px; border-color:#f4d6a598}
+.tigard .title b {font-style:normal; letter-spacing:-.025em; color:#f6dbad}
+.tigard .title span {letter-spacing:.1em; font-size:10px}
+.tigard nav>* {background:#153c3df5}
+.tigard button:focus-visible {outline:3px solid #f7ae66}
+.tigard .language-switch {display:flex; gap:3px; padding:4px; align-items:center}
+.tigard .language-switch button {color:#fff6dc; background:none; font-size:13px; padding:7px 10px}
+.tigard .language-switch [aria-pressed="true"] {color:#153c3d; background:#f9dfad}
+.tigard [data-action]::before {content:"E"; font:600 12px Georgia; border:1px solid #54493277; border-radius:3px; padding:2px 4px; margin-right:8px}

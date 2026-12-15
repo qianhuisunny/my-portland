@@ -1,0 +1,63 @@
+{
+  "slug": "happy-lamb-hot-pot",
+  "name": "快乐小羊 · Happy Lamb",
+  "nameEn": "Happy Lamb Hot Pot",
+  "building": 317887960,
+  "edges": [4],
+  "origin": [554.075, -614.725],
+  "front": [-0.11, -15.41],
+  "distance": 9.5,
+  "depth": 10.14,
+  "aisle": 1.65,
+  "door": 0.60,
+  "floor": 0.214,
+  "layout": {
+    "booths": [
+      [6.52, 1.54], [6.52, 3.60], [6.52, 5.66], [6.52, 7.72],
+      [3.08, 3.60], [3.08, 5.66], [3.08, 7.72],
+      [0.20, 5.66], [0.20, 7.72],
+      [-3.54, 5.66], [-3.54, 7.72],
+      [-6.53, 5.66], [-6.53, 7.72]
+    ],
+    "largeTables": [[-5.16, 12.35], [5.13, 12.35]],
+    "simmering": [[6.52, 5.66], [3.08, 3.60], [0.20, 7.72], [-6.53, 5.66], [-3.54, 7.72]],
+    "rack": [5.47, 4.64],
+    "register": [-0.28, 3.18],
+    "secondaryExit": 4.8
+  },
+  "corners": [[-1.47, 1.15], [1.79, 1.55], [1.79, 9.56], [-1.61, 9.56], [4.72, 9.56]],
+  "walkways": [
+    [-0.60, -0.56, 0.60, 1.70],
+    [-1.65, 0.69, 2.04, 2.39],
+    [-6.70, 0.78, -1.35, 1.46],
+    [1.64, 0.69, 4.94, 2.14],
+    [4.21, 0.52, 5.25, 8.86],
+    [5.12, 5.19, 5.47, 6.13],
+    [1.63, 1.84, 1.96, 9.90],
+    [-2.30, 9.11, 5.22, 10.14],
+    [4.21, 8.52, 5.22, 9.63],
+    [-2.32, 5.02, -0.99, 9.70]
+  ],
+  "greeting": "白色羊标下，亮着 OPEN 灯的玻璃门就是入口。",
+  "greetingEn": "Look for the little OPEN light beside the glass doors under the white lamb.",
+  "stops": [
+    {
+      "point": [0, 1.35], "view": [0.54, 4.50, 1.68],
+      "note": "左边是等位的小黄凳。前台右边的过道通向卡座。",
+      "noteEn": "Yellow stools line the waiting area on the left. Turn right at the host stand for the booths."
+    },
+    {
+      "point": [4.71, 2.05], "via": [[0, 1.35], [4.26, 1.35]], "view": [5.46, 7.80, 1.54],
+      "note": "沿着一排浅绿色卡座往里走，每口锅上方都亮着一盏圆灯。",
+      "noteEn": "Follow the pale green booths. Each pot has a round light shining down on it.",
+      "action": "去看卡座", "actionEn": "See the booths"
+    },
+    {
+      "point": [5.03, 5.22], "via": [[0, 1.35], [4.26, 1.35], [4.71, 2.05], [4.71, 5.66]],
+      "view": [6.46, 5.66, 0.86],
+      "note": "清汤里浮着香菇，另一半是红油辣汤。羊肉卷和青菜就在锅边。",
+      "noteEn": "Mushrooms float in the mild broth beside the spicy red broth. Lamb rolls and greens are ready to dip.",
+      "action": "看看鸳鸯锅", "actionEn": "See the split hot pot"
+    }
+  ]
+}

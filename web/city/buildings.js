@@ -1,5 +1,6 @@
 import { isCafeEdge } from '../lionheart/layout.js'
-import { edges, randomStream } from './blocks.js'
+import { shopAt } from '../shops/beaverton/registry.js'
+import { edges, randomStream, mallPosts } from './blocks.js'
 import { iron, cream, wood } from './kit.js'
 import { windows } from './shops.js'
 import { storefront } from './storefront.js'
@@ -56,6 +57,8 @@ export function building(batch, b, near, facade = { windows, storefront }) {
   const faces = []
   edges(b, (X, Z, a, w, index) => {
     if (isCafeEdge(b, index)) return
+    const shop = shopAt(b, index)
+    if (shop && !b.mall) return
     if (w > long) {
       long = w
       axis = a
@@ -66,9 +69,10 @@ export function building(batch, b, near, facade = { windows, storefront }) {
       best = score
       chosen = faces.length
     }
-    faces.push([X, Z, a, w, facade.windows(b, index, X, Z, w)])
+    // A modeled bay keeps its surrounding mall roof and columns.
+    faces.push([X, Z, a, w, shop ? [] : facade.windows(b, index, X, Z, w), index])
   })
-  for (const [i, [X, Z, a, w, shops]] of faces.entries()) {
+  for (const [i, [X, Z, a, w, shops, edge]] of faces.entries()) {
     const f = batch.frame(X, Z, a, base),
       { box, sign, pane } = f
     const feature = i === chosen
@@ -145,9 +149,7 @@ export function building(batch, b, near, facade = { windows, storefront }) {
       if (b.mall && w > 4 && h > 4) {
         box(0x708698, 0, 3.34, 1.12, w, 0.34, 2.42)
         box(0x526879, 0, 3.2, 2.27, w, 0.095, 0.1)
-        const posts = Math.ceil(w / 8)
-        for (let k = 0; k < posts; k++) {
-          const t = ((k + 0.5) * w) / posts - w / 2
+        for (const t of mallPosts(b, edge, w)) {
           f.rod(cream, t, 1.56, 2.08, 0.43, 3.36)
           f.rod(0x948a76, t, 0.44, 2.08, 0.57, 0.87)
         }

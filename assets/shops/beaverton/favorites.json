@@ -1,0 +1,119 @@
+{
+  "district": "beaverton",
+  "tier": "S",
+  "favorites": [
+    {
+      "slug": "lionheart",
+      "name": "Lionheart Coffee Company",
+      "area": "Old Town · Watson × 1st",
+      "address": "4590 SW Watson Ave, Beaverton, OR 97005",
+      "status": "playable",
+      "frontage": {
+        "building": 234684385,
+        "edge": 6
+      },
+      "entry": {
+        "title": "Lionheart Coffee",
+        "label": "Watson × 1st · 进店喝咖啡",
+        "fallback": "watson",
+        "english": "Watson × 1st · Step inside for coffee"
+      },
+      "note": "沿着弧形窗转到 1st，走进门牌 4590 的凹廊。在吧台点一杯咖啡，试试窗边长桌。",
+      "sources": [
+        "https://www.lionheartcoffee.com/"
+      ]
+    },
+    {
+      "slug": "1st-street-pocha",
+      "name": "1st Street Pocha",
+      "area": "Old Town · 1st Street",
+      "address": "12590 SW 1st St, Suite B, Beaverton, OR 97005",
+      "status": "playable",
+      "entry": {
+        "title": "1st Street Pocha",
+        "label": "1st Street · 晚市取号拼桌",
+        "fallback": "watson",
+        "english": "1st Street · Get a number for dinner"
+      },
+      "frontage": {
+        "building": 234665782,
+        "edge": 14
+      },
+      "note": "Nak Won 旁的霓虹小酒馆。晚市满座，先取号，听老板娘叫号再进店。推荐拼一篮酱蒜和甜辣双味炸鸡。",
+      "sources": [
+        "https://downtownbeaverton.org/beaverton_business/1st-street-pocha/"
+      ]
+    },
+    {
+      "slug": "coffee-cup-choban",
+      "name": "Coffee.Cup",
+      "area": "Life Time Beaverton · SW 116th",
+      "address": "11525 SW Choban Ln, Portland, OR 97225",
+      "status": "playable",
+      "entry": {
+        "title": "Coffee.Cup ↗",
+        "label": "Choban Lane · 和店员聊聊今天的点心",
+        "district": "choban",
+        "english": "Choban Lane · Chat with the barista"
+      },
+      "frontage": null,
+      "note": "Si Señor 东北角的高低双亭。和侧门旁的高个店员聊聊，试试蓝莓可颂，也可以点蓝莓司康和酸奶油番茄贝果。",
+      "sources": [
+        "https://www.localbean.com/shop/coffeecup-portland-oregon",
+        "https://www.google.com/maps/search/?api=1&query=Coffee.Cup&query_place_id=ChIJG4NrCvAJlVQR0bgrvm3D2fw",
+        "https://www.restaurantji.com/or/portland/coffee-cup-2/",
+        "https://cedarmillnews.com/article/1221-road-news-december-2021/",
+        "https://www.lifetime.life/locations/or/beaverton.html"
+      ]
+    },
+    {
+      "slug": "happy-lamb-hot-pot",
+      "name": "Happy Lamb Hot Pot",
+      "area": "Canyon Place",
+      "address": "3861 SW 117th Ave, Suite A, Beaverton, OR 97005",
+      "status": "playable",
+      "frontage": {
+        "building": 317887960,
+        "edge": 4
+      },
+      "note": "从廊柱左边的玻璃门进去，经过候位区，沿高背卡座找到冒着热气的火锅。",
+      "sources": [
+        "https://happylambhotpot.com/locations/",
+        "https://schnitzerproperties.com/property/canyon-place-shopping-center",
+        "https://maps.app.goo.gl/KNZKs1Z3CVSbAXBy5",
+        "https://maps.app.goo.gl/TzhyiYB4XEfx4x1D9"
+      ],
+      "entry": {
+        "title": "快乐小羊",
+        "label": "Canyon Place · 看看鸳鸯锅",
+        "fallback": "plaza",
+        "english": "Canyon Place · See the hot pots"
+      }
+    },
+    {
+      "slug": "yuzu",
+      "name": "Yuzu",
+      "area": "Canyon Square",
+      "address": "4130 SW 117th Ave, Suite H, Beaverton, OR 97005",
+      "status": "playable",
+      "frontage": {
+        "building": 1082460734,
+        "edge": 0
+      },
+      "note": "在 H 号铺的小字玻璃门旁找 OPEN。进门右边的吧台后，公公正在煮面。",
+      "sources": [
+        "https://traveloregon.com/things-to-do/eat-drink/restaurants/yuzu/",
+        "https://www.allmenus.com/or/beaverton/810423-yuzu/menu/",
+        "https://images1.showcase.com/d2/XwDerDR92oJ7Q-5cIG2LnX8tm7PnvisVd5nLyat8tu0/document.pdf#page=5",
+        "https://maps.app.goo.gl/ih7pRLrvFs1mvHxK6",
+        "https://maps.app.goo.gl/m1EBvWVr5GHbKNtJ8"
+      ],
+      "entry": {
+        "title": "Yuzu",
+        "label": "Canyon Square · 进小馆看公公做面",
+        "fallback": "plaza",
+        "english": "Canyon Square · Watch the chef make ramen"
+      }
+    }
+  ]
+}

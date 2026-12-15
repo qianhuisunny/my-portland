@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "shops": "node scripts/shops.mjs",
     "dev": "vite",
     "build": "vite build --base=./",
     "postbuild": "node web/build-districts.mjs",

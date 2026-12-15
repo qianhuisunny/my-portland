@@ -1,0 +1,42 @@
+{
+  "slug": "coffee-cup-choban",
+  "host": [
+    -7.58,
+    -0.43
+  ],
+  "meet": [
+    -7.58,
+    1.28
+  ],
+  "pickup": [
+    0,
+    1.01
+  ],
+  "windowHost": [
+    -0.86,
+    0.63
+  ],
+  "special": "croissant",
+  "menu": {
+    "croissant": [
+      "蓝莓可颂",
+      "Blueberry croissant"
+    ],
+    "scone": [
+      "蓝莓司康",
+      "Blueberry scone"
+    ],
+    "bagel": [
+      "贝果",
+      "Bagel"
+    ],
+    "cream": [
+      "酸奶油",
+      "Sour cream"
+    ],
+    "tomato": [
+      "番茄片",
+      "Sliced tomato"
+    ]
+  }
+}

@@ -14,6 +14,7 @@ import { district } from '../web/downtown/scene.js'
 import { district as mississippi } from '../web/mississippi/scene.js'
 import { createJourney } from '../web/journey/guide.js'
 import { cityURL, districts, selectedWalk, walks, trips, lucky, walkURL } from '../web/journey/routes.js'
+import { playable } from '../web/shops/beaverton/registry.js'
 import { directory } from '../tools/walk-places.mjs'
 
 const root = 'https://example.org/my-portland/'
@@ -61,7 +62,9 @@ test('one lightweight directory covers each playable district with unique deep l
       if (inside) interactive.push(area + '/' + id)
     }
   }
-  assert.deepEqual(interactive, ['beaverton/lionheart'])
+  assert.deepEqual(interactive, playable.map(shop=>shop.district+'/'+shop.slug))
+  assert.ok(interactive.includes('beaverton/coffee-cup-choban'))
+  assert.ok(interactive.includes('tigard/symposium-coffee-main-street'))
   const books = directory['pearl-chinatown'].filter(([, name]) => name.includes('Powell’s'))
   assert.equal(books.length, 1)
   assert.equal(books[0][0], 'shop-powells')
@@ -80,7 +83,7 @@ test('Beaverton directory links land on clear ground, including stalls and edge-
   const { open, street } = beaverton()
   const keys = new Set(directory.beaverton.map(([key]) => key))
   for (const shop of shopStops) {
-    if (shop.name === 'Lionheart Coffee Company') continue
+    if (playable.some(s=>s.name === shop.name)) continue
     street.update(shop)
     const landing = storefrontView(shop, open)
     assert.equal(keys.has('store-' + shop.id), Boolean(landing), shop.name)
