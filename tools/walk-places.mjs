@@ -1,5 +1,6 @@
 // Imported by Vite on the server only. Share names and deep links, never
 // load another district's street geometry into the player's tab.
+import { playable } from '../web/shops/beaverton/registry.js'
 import { places } from '../web/city/destinations.js'
 import { shopStops, storefrontView } from '../web/city/shops.js'
 import { clear } from '../web/city/clearance.js'
@@ -19,15 +20,17 @@ function landmarks(stops, shops) {
 }
 const spot = (s) => [s.id, s.name]
 const merchant = (s) => ['shop-' + (s.slug || s.id), s.name, s.address]
+const favorites = area => playable.filter(shop=>shop.district===area)
+  .map(({slug, entry, name, address}) => [slug, slug === 'lionheart' ? entry.title : name, address, true])
 export const directory = {
   beaverton: [
-    ['lionheart', 'Lionheart Coffee', '4590 SW Watson Avenue', true],
+    ...favorites('beaverton'),
     ...landmarks(
       places.map(([key, name]) => [key, name]),
       shopStops,
     ),
     ...shopStops
-      .filter((s) => s.name !== 'Lionheart Coffee Company' && storefrontView(s, clear))
+      .filter((s) => !playable.some(shop => shop.name === s.name) && storefrontView(s, clear))
       .map((s) => ['store-' + s.id, s.name, s.address]),
   ],
   nw23: [
@@ -37,4 +40,5 @@ export const directory = {
   'pearl-chinatown': [...landmarks(oldTown.map(spot), pearl), ...pearl.map(merchant)],
   downtown: [...landmarks(south.map(spot), downtown), ...downtown.map(merchant)],
   mississippi: [...landmarks(north.map(spot), mississippi), ...mississippi.map(merchant)],
+  tigard: favorites('tigard'),
 }

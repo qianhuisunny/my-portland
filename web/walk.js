@@ -1,5 +1,6 @@
 import { text as t, onLanguageChange } from './language.js'
-import { coffeeShop } from './lionheart/cafe.js'
+import { createVisits } from './shops/beaverton/modules.js'
+import { entryFor, shopNotes as favorites } from './shops/beaverton/registry.js'
 import { lookingAt, shopStops, storefrontView } from './city/shops.js'
 import { guidedWalk, paintTrail, walkTitle } from './city/guide.js'
 import { places, destination, nearestPlace, notes, englishNotes } from './city/destinations.js'
@@ -13,9 +14,8 @@ import roads from '../world/roads.json'
 
 import { clear, edges, lanes, nearest } from './city/clearance.js'
 const shopNotes = {
-  'Lionheart Coffee Company': '沿着弧形窗转到 1st，走进门牌 4590 的凹廊。在吧台点一杯咖啡，试试窗边长桌。',
+  ...favorites,
   'Clockwork Rose Tea Emporium': '条纹雨篷下是一间蒸汽朋克主题的下午茶室。找一找黄铜钟摆和三层点心架。',
-  'Happy Lamb Hot Pot': '从停车场走向这排廊柱，红灯笼后面能看到桌上的火锅。沿柱廊往北走就是亚洲超市。',
   'Forager Vintage': '橱窗里的衣架和折叠毛衣是这间古着店的线索。沿着二层砖楼继续向东走，留意街边挑牌。',
   Kulfi: '顺着 The Round 的弧形街道找到粉色招牌，橱窗里摆着五支不同颜色的冰棒。',
   'LoRo Coffee': '这家咖啡店与 Ranch Pizza 共享空间。试试沿 Lombard 走几步，找到另一块招牌。',
@@ -27,7 +27,9 @@ const englishShopNotes = {
   'Clockwork Rose Tea Emporium':
     'Behind the striped awning is a steampunk tea room. Look for a brass pendulum and tiered cake stands.',
   'Happy Lamb Hot Pot':
-    'Follow the covered walkway from the parking lot. Look beyond the red lanterns for hot pots on the tables. The Asian market is just north.',
+    'Go through the glass door left of the column. Follow the high-backed booths past the waiting area.',
+  Yuzu: 'Look for the small lettering on the door at Suite H. The chef is making ramen behind the counter on the right.',
+  '1st Street Pocha': 'Join the dinner queue next to Nak Won. Listen for your number and share a table inside.',
   'Forager Vintage':
     'Look for clothes rails and folded sweaters in the window. Head east along the brick building and look up at the projecting signs.',
   Kulfi: 'Follow the curve of The Round to the pink sign. Five colorful ice pops sit in the window.',
@@ -71,7 +73,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   })
   const sky = new T.Color(0xc6e0ee)
   const open = (x, z) => clear(x, z) && !terrain.blocked(x, z) && !sample.blocked(x, z) && !cafe.rail(x, z)
-  const cafe = coffeeShop(
+  const cafe = createVisits(
     scene,
     eye,
     keys,
@@ -206,14 +208,20 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     }
   }
   function land(key) {
-    if (key === 'lionheart') {
-      const [x, z, u, v] = cafe.start()
+    const shop = entryFor(key)
+    if (shop) {
+      if (shop.entry.district) {
+        if (entryFor(location.hash.slice(1)) === shop)
+          history.replaceState(null, '', location.pathname + location.search)
+        return location.assign('./web/' + shop.entry.district + '/')
+      }
+      const [x, z, u, v] = cafe.start(shop.slug)
       for (const offset of [0, 0.55, 1.1, 1.65, 2.2, 2.65])
         if (place(x + offset * u, z + offset * v, u, v)) {
           pitch = 0.06
           return
         }
-      return land('watson')
+      return land(shop.entry.fallback)
     }
     const [x, z, u, v] = destination[key]
     if (!place(x, z, u, v)) {
@@ -248,7 +256,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   const fromHash = () => {
     const key = location.hash.slice(1)
     if (key) journey.leave()
-    if (key === 'lionheart' || key === 'shop-lionheart-coffee-company') return land('lionheart')
+    if (entryFor(key)) return land(key)
     if (Object.hasOwn(destination, key)) land(key)
     if (key.startsWith('shop-') || key.startsWith('store-')) {
       const shop = shopStops.find(

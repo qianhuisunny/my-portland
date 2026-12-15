@@ -4,12 +4,12 @@ import { text as t, getLanguage } from '../language.js'
 import { LanguageToggle } from '../LanguageToggle.jsx'
 import { dollars, drinks, pastries, menu, ticket, lastDrinkIndex } from './menu.js'
 
-const portraits = import.meta.glob('../../shops/lionheart/cards/*.webp', {
+const portraits = import.meta.glob('../../assets/shops/beaverton/lionheart/cards/*.webp', {
   eager: true,
   import: 'default',
   query: '?url',
 })
-const portrait = ({ id }) => portraits['../../shops/lionheart/cards/' + id + '.webp']
+const portrait = ({ id }) => portraits['../../assets/shops/beaverton/lionheart/cards/' + id + '.webp']
 const wrap = (n) => (n + drinks.length) % drinks.length
 const number = (n) => String(n).padStart(2, '0')
 const palettes = ['#285648', '#915036', '#466168', '#713e39', '#405d66', '#446c62', '#29504c', '#543e38']

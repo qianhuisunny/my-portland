@@ -6,6 +6,7 @@ export const districts = {
   'pearl-chinatown': 'Pearl · Chinatown',
   downtown: 'Downtown · PSU',
   mississippi: 'Mississippi · Williams',
+  tigard: 'Tigard · Main Street',
 }
 
 export const walks = {

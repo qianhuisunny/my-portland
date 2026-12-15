@@ -4,11 +4,11 @@ import { plan, angle } from './layout.js'
 import { blocks } from '../city/blocks.js'
 import { drinks, dollars } from './menu.js'
 import { displayBakery, caseItems, trayX } from './food.js'
-import pastries from '../../shops/lionheart/bakery.glb?url'
-import crema from '../../shops/lionheart/textures/crema.webp?url'
-import outside from '../../shops/lionheart/exterior.glb?url'
-import room from '../../shops/lionheart/interior.glb?url'
-import light from '../../shops/lionheart/lightmaps/daylight.png?url'
+import pastries from '../../assets/shops/beaverton/lionheart/bakery.glb?url'
+import crema from '../../assets/shops/beaverton/lionheart/textures/crema.webp?url'
+import outside from '../../assets/shops/beaverton/lionheart/exterior.glb?url'
+import room from '../../assets/shops/beaverton/lionheart/interior.glb?url'
+import light from '../../assets/shops/beaverton/lionheart/lightmaps/daylight.png?url'
 
 export const floor = blocks.find((b) => b.id === plan.building).base + plan.floor
 const soot = 0x202022

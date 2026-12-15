@@ -7,7 +7,7 @@ import * as T from 'three'
 import district from '../../world/city/district.json' with { type: 'json' }
 import detail from '../../world/detail.json' with { type: 'json' }
 import { rise } from './grade.js'
-import { blocks, edges } from './blocks.js'
+import { blocks, edges, mallPosts } from './blocks.js'
 import { building } from './buildings.js'
 import { precincts } from './places.js'
 import { railService, fountain, berths } from './transit.js'
@@ -50,11 +50,9 @@ export function streetscape(root, terrain, obstacles, display) {
   for (const b of blocks) {
     index(b.x, b.z, (batch, near) => building(batch, b, near))
     if (b.mall)
-      edges(b, (x, z, a, w) => {
+      edges(b, (x, z, a, w, edge) => {
         if (w <= 4 || b.h <= 4) return
-        const n = Math.ceil(w / 8)
-        for (let i = 0; i < n; i++) {
-          const t = ((i + 0.5) * w) / n - w / 2
+        for (const t of mallPosts(b, edge, w)) {
           obstacles.post(
             x + Math.cos(a) * t - Math.sin(a) * 2.08,
             z + Math.sin(a) * t + Math.cos(a) * 2.08,

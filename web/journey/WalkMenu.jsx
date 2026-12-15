@@ -119,7 +119,7 @@ function Directory({ area, close }) {
             <strong>{name}</strong>
             <small>{[districts[id], address].filter(Boolean).join(' · ')}</small>
           </span>
-          {interactive && <b className="mp-rank">{t('S · 可进店点单', 'S · Order inside')}</b>}
+          {interactive && <b className="mp-rank">{key === 'coffee-cup-choban' ? t('S · 亭外点餐','S · Order outside') : t('S · 互动店', 'S · Interactive')}</b>}
           <Icon name="next" />
         </a>,
       )

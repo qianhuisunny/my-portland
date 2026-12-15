@@ -3,6 +3,13 @@ import data from '../../world/map.json' with { type: 'json' }
 import layout from '../../world/watson/facades.json' with { type: 'json' }
 import { rise } from './grade.js'
 
+// The center pillar at the Happy Lamb entrance separates two doors.
+export function mallPosts(building, edge, width) {
+  if (building.id === 317887960 && edge === 4) return [-7.33, 1.3, 7.33]
+  const count = Math.ceil(width / 8)
+  return Array.from({length:count}, (_,i) => (i + .5) * width / count - width / 2)
+}
+
 const residential = /house|detached|apartments|residential|terrace/
 const heights = new Map([
   // Small OSM buildings at either end of the platform include map pylons.

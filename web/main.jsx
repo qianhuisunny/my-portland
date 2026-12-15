@@ -1,6 +1,7 @@
 import { getLanguage, onLanguageChange, text as t } from './language.js'
 import { LanguageToggle } from './LanguageToggle.jsx'
-import { CoffeeMenu } from './lionheart/CoffeeMenu.jsx'
+import { shopModules } from './shops/beaverton/modules.js'
+import { localShops, playable } from './shops/beaverton/registry.js'
 import { rise } from './city/grade.js'
 import { walkTitle } from './city/guide.js'
 import { places as tour, englishStops } from './city/destinations.js'
@@ -364,7 +365,10 @@ function App() {
             <path className="muted" d="m16 9 6 6m-6 0 6-6" />
           </svg>
         </button>
-        <CoffeeMenu />
+        {localShops.map(({ slug }) => {
+          const { Service } = shopModules[slug]
+          return <Service key={slug} />
+        })}
         <div id="guide">
           <button
             id="auto"
@@ -375,10 +379,12 @@ function App() {
           </button>
           <div id="stops" aria-label={t('步行起点', 'Starting points')} hidden>
             <p>{walkTitle()}</p>
-            <button data-place="lionheart">
-              <b>Lionheart Coffee</b>
-              <span>Watson × 1st · {t('进店喝咖啡', 'Step inside for coffee')}</span>
-            </button>
+            {playable.map(({slug, entry, name}) => (
+              <button key={slug} data-place={slug}>
+                <b>{t(entry.title, name)}</b>
+                <span>{t(entry.label,entry.english)}</span>
+              </button>
+            ))}
             {tour.map(([key, name, , note]) => (
               <button key={key} data-place={key}>
                 <b>{name}</b>
