@@ -727,4 +727,3 @@ export function tour(pos) {
     },
   }
 }
-export const length = measure(routes[0]).metres

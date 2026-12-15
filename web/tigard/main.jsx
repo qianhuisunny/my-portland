@@ -2,10 +2,16 @@ import React, { useEffect, useState } from 'react'
 import { Diary } from './Diary.jsx'
 import { createRoot } from 'react-dom/client'
 import { init } from './walk.js'
-import { length } from './navigation.js'
 import '../style.css'
 import { entries, filters, landmarks, targetKey, wing, status, accessible } from './finder.js'
 import './style.css'
+
+const directoryButton = {
+  'aria-haspopup': 'dialog',
+  'aria-controls': 'directory',
+  'aria-keyshortcuts': 'F',
+  title: '查找商店、区域或入口（F）',
+}
 
 function Directory() {
   return (
@@ -120,7 +126,7 @@ function Tigard() {
       <Directory />
       {visit && <Diary {...visit} dismiss={() => setVisit(null)} />}
       <nav>
-        <button id="map-search" aria-haspopup="dialog">
+        <button id="map-search" {...directoryButton}>
           商场导览　F
         </button>
         <button id="walk">步行</button>
@@ -158,12 +164,7 @@ function Tigard() {
           <button id="auto" title="沿橙线步行，移动即可接手">
             沿线漫步
           </button>
-          <button
-            id="search"
-            aria-haspopup="dialog"
-            aria-controls="directory"
-            title={'商场导览 · 西门环线 ' + Math.round(length) + ' 米'}
-          >
+          <button id="search" {...directoryButton}>
             <svg
               viewBox="0 0 20 20"
               width="16"
