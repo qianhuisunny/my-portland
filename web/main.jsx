@@ -168,7 +168,10 @@ function init() {
     cam.position.copy(ctl.target).add(new T.Vector3(0, 1700, 35))
     ctl.update()
   }
-  window.onkeydown = (e) => keys.add(e.key.toLowerCase())
+  window.onkeydown = (e) => {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !journey.browsing)
+      keys.add(e.key.toLowerCase())
+  }
   window.onkeyup = (e) => keys.delete(e.key.toLowerCase())
   window.onblur = () => keys.clear()
   onLanguageChange(() => {
@@ -389,8 +392,8 @@ function App() {
         </div>
         <div id="help">
           {t(
-            'WASD 步行 · 拖动看四周 · Shift 快走 · Esc 返回',
-            'WASD to walk · Drag to look · Shift to hurry · Esc to return',
+            'WASD 步行 · Shift + W 冲刺 · G 直走 · 拖动转头 · Esc 返回',
+            'WASD to walk · Shift + W to sprint · G to cruise · Drag to look · Esc to return',
           )}
         </div>
       </div>

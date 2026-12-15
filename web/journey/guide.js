@@ -30,6 +30,7 @@ export function createJourney(area, here = location.href) {
   const journey = {
     area,
     browsing: false,
+    setCruise: (straight) => notify({ straight }),
     subscribe(callback) {
       listeners.add(callback)
       return () => listeners.delete(callback)

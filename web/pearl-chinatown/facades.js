@@ -5,7 +5,8 @@ import { henry } from './couch.js'
 import { airwair, paintedWalls, pizzaCorner } from './burnside.js'
 import { westEnd } from './west-end.js'
 import { retail } from './retail.js'
-import { storefront, northBooks } from './storefront.js'
+import { storefront } from './storefront.js'
+import { powells } from './powells.js'
 
 function arch(f, t, y, r, color) {
   const p = (j) => [t + Math.cos((j * Math.PI) / 13) * r, y + Math.sin((j * Math.PI) / 13) * r, 0.163]
@@ -39,8 +40,8 @@ export function facade(batch, b, exposed, near) {
     warehouse = b.id === 166904324
   for (const [i, e] of b.sides.entries()) {
     const { x, z, w, a, side } = e
-    const aboveBooks = (b.id === 681305111 && side === 'E') || (b.id === 681305113 && side === 'S')
-    if (!exposed.includes(i) && !e.openings.length && !aboveBooks) continue
+    if (!exposed.includes(i) && !e.openings.length) continue
+    if ((b.id === 681305111 && side === 'E') || (b.id === 681305113 && side === 'S')) continue
     if (w < 2.1) continue
     if (b.id === 207232889 && e.side !== 'N') {
       airwair(batch, b, e, near)
@@ -50,9 +51,8 @@ export function facade(batch, b, exposed, near) {
       pizzaCorner(batch, b, e, near)
       continue
     }
-    if (e.openings[0]?.lintel) {
-      storefront(batch, e.openings[0], near)
-      northBooks(batch, b, e, near)
+    if (e.openings[0]?.book) {
+      powells(batch, b, e.openings[0], near)
       continue
     }
     if (e.lobby) {
@@ -77,7 +77,7 @@ export function facade(batch, b, exposed, near) {
       const [X, Z] = along(x, z, a, t)
       const g = rise(X, Z) - b.base + 0.192 + (warehouse && side === 'W' ? 0.923 : 0)
       const blank = e.openings.every((o) => Math.abs(o.t - t) > o.w / 2 + d * 0.43)
-      if (!aboveBooks && blank && b.h > 3.6 && b.id !== 455038448) {
+      if (blank && b.h > 3.6 && b.id !== 455038448) {
         const width = d * (theater ? 0.51 : warehouse ? 0.76 : 0.827),
           height = theater ? 2.54 : 2.716
         f.pane((b.id + j) % 8, t, g + 1.797, 0.049, width, height)
@@ -96,7 +96,6 @@ export function facade(batch, b, exposed, near) {
         }
       }
       for (let row = 1; row < floors; row++) {
-        if (aboveBooks && row === 1) continue
         if (theater && side === 'W' && row === 1 && Math.abs(t) < 5) continue
         const y = 4.124 + h * (row - 0.5),
           width = high ? d * 0.84 : d * (warehouse ? 0.757 : 0.575)

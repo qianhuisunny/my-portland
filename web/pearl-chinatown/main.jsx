@@ -110,7 +110,7 @@ function App() {
             ))}
           </div>
         </div>
-        <div id="controls">WASD 步行 · 拖动转头 · Shift 快走 · E 手记 · P 照片</div>
+        <div id="controls">WASD 步行 · Shift + W 冲刺 · G 直走 · 拖动转头 · E 手记 · P 照片</div>
         <dialog id="story" aria-labelledby="story-title">
           <small />
           <h2 id="story-title" />

@@ -58,11 +58,12 @@ export function guidedWalk(pos, open, occupied = () => false, { path, lengths, m
         dx = x - pos.x,
         dz = z - pos.z,
         r = Math.hypot(dx, dz)
-      const l = Math.min(r, step)
+      // A guided sprint can cover nearly half a metre per frame.
+      const l = Math.min(r, step, 0.08)
       const X = pos.x + (dx * l) / (r || 1),
         Z = pos.z + (dz * l) / (r || 1)
       if (occupied(X, Z)) break
-      if (!open(X, Z)) {
+      if (!open(X, Z, pos)) {
         active = false
         break
       }

@@ -2,6 +2,7 @@ import map from '../../world/pearl-chinatown/map.json' with { type: 'json' }
 import grade from '../../world/pearl-chinatown/grade.json' with { type: 'json' }
 import anchors from '../../world/pearl-chinatown/route.json' with { type: 'json' }
 import { streetFurniture, poles, podLegs } from '../../world/pearl-chinatown/furniture.js'
+import { bookFronts } from '../../world/pearl-chinatown/powells.js'
 import { shops } from '../../world/pearl-chinatown/places.js'
 import { rise as sample } from '../city/grade.js'
 import { measure } from '../city/guide.js'
@@ -107,26 +108,50 @@ export const blocks = map.blocks.map(([id, h, floors, ring]) => {
   }
 })
 
+// A bay is one structural opening. Doors under the projecting signs
+// have their own widths and do not divide the rest of the wall evenly.
+function bookLayout(front, edge) {
+  const { id, side, w, x, a } = front
+  const { style, units, entryX } = bookFronts.find((d) => d.id === id && d.side === side)
+  const corner = style === 'corner'
+  const first = units[0] === 'foyer'
+  const last = units.at(-1) === 'entry'
+  const reserved = corner ? 9.91 : last ? 8.6 : 0
+  const d = (w - reserved) / (units.length - (first || last ? 1 : 0))
+  let cursor = -w / 2
+  const items = units.map((unit, i) => {
+    const width = (first && i === 0) || (last && i === units.length - 1) ? reserved : d
+    const t = cursor + width / 2
+    cursor += width
+    return { t, width, unit }
+  })
+  // The two faces share the height of the SE corner. The pavement
+  // falls almost a metre on Burnside. Only the plinth follows it.
+  if (corner) front.base = rise(...along(x, front.z, a, ((first ? -1 : 1) * edge.w) / 2)) + 0.195
+  front.lintel = { corner: 4.25, sash: 4.2, arches: 4.13, canopy: 4.59, west: 4.22 }[style]
+  front.book = { style, items, entry: entryX == null ? null : (entryX - x) / Math.cos(a) }
+}
+
 export const windows = []
 for (const shop of shops)
-  for (const [id, side, coordinate, w, index] of shop.faces) {
+  for (const [id, side, coordinate, width, index] of shop.faces) {
     const block = blocks.find((b) => b.id === id)
     const edge =
       index !== undefined
         ? block.sides[index]
         : block.sides.filter((e) => e.side === side).sort((a, b) => b.w - a.w)[0]
     if (edge.side !== side) throw Error(shop.id + ' storefront reversed')
-    const t = /[NS]/.test(side)
-      ? (coordinate - edge.x) / Math.cos(edge.a)
-      : (coordinate - edge.z) / Math.sin(edge.a)
+    const w = width ?? edge.w - 0.12
+    const t =
+      coordinate == null
+        ? 0
+        : /[NS]/.test(side)
+          ? (coordinate - edge.x) / Math.cos(edge.a)
+          : (coordinate - edge.z) / Math.sin(edge.a)
     if (Math.abs(t) + w / 2 > edge.w / 2) throw Error(shop.name + ' outside wall')
     const [x, z] = along(edge.x, edge.z, edge.a, t)
     const window = { x, z, a: edge.a, t, w, shop, side, id, base: rise(x, z) + 0.195 }
-    if (shop.id === 'powells' && side === 'N') window.lintel = 6.54
-    if (shop.id === 'powells' && id === 681305114 && side === 'S') {
-      // The sill follows the entrance end of a frontage with 0.9 m fall.
-      window.base = rise(...along(x, z, edge.a, w / 3)) + 0.195
-    }
+    if (shop.id === 'powells') bookLayout(window, edge)
     edge.openings.push(window)
     edge.openings.sort((a, b) => a.t - b.t)
     windows.push(window)
@@ -155,21 +180,19 @@ henry.reveals = [...henry.openings, henry.lobby].sort((a, b) => a.t - b.t)
 // The plan and the façades use the same bays. Points mark the opening
 // on the outer wall, before the display or door recess.
 export function bays(f) {
+  if (f.book) return f.book.items.length
   if (f.shop.id === 'shake-shack') return f.side === 'E' ? 5 : 4
   return Math.max(2, Math.floor(f.w / 3.02))
 }
 export function door(f) {
-  if (f.shop.id === 'powells') {
-    const entry = (f.id === 681305114 && f.side === 'S') || (f.id === 681305112 && f.side === 'N')
-    return entry ? bays(f) - 2 : -1
-  }
+  if (f.book) return f.book.items.findIndex((item) => item.unit === 'entry')
   if (f.shop.id === 'shake-shack') return f.side === 'N' ? 3 : -1
   return f.side === 'W' ? 1 : Math.floor(bays(f) / 2)
 }
 
 export function opening(id, side) {
   const f = windows.find((f) => f.shop.id === id && f.side === side && door(f) >= 0)
-  return along(f.x, f.z, f.a, f.w * ((door(f) + 0.5) / bays(f) - 0.5))
+  return along(f.x, f.z, f.a, f.book?.entry ?? f.w * ((door(f) + 0.5) / bays(f) - 0.5))
 }
 
 // The closed Oak slip lane is paved below the curb but open to pedestrians.
@@ -251,7 +274,7 @@ export function collision() {
   for (const [x, z] of racks) terrain.rect(x, z, corral[2], 0.32, 1.81)
   for (const s of [-1, 1])
     terrain.rect(...along(...corral.slice(0, 3), s * (corral[3] / 2 - 0.34)), corral[2], 0.16, 1.83)
-  for (const [x, z, a] of map.cars) terrain.rect(x, z, a, 4.29, 1.85)
+  for (const [x, z, a] of map.cars) terrain.car(x, z, a, 1.85)
   for (const [x, z, k, a] of map.fixtures) {
     if (k === 'bench') terrain.rect(x, z, a, 1.55, 0.53)
     else terrain.post(x, z, k === 'bin' ? 0.24 : 0.12)

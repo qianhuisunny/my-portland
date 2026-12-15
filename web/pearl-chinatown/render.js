@@ -14,7 +14,7 @@ import { sculpture } from './pod.js'
 import { buildGround } from './ground.js'
 import { lettering } from './lettering.js'
 import { streets } from './streets.js'
-import { bookColumn, cases } from './storefront.js'
+import { bookColumn, cases } from './powells.js'
 import { historicSign, gateway, garden } from './landmarks.js'
 import { facade } from './facades.js'
 import { traffic } from './streetcar.js'
@@ -241,5 +241,5 @@ export function environment(renderer, refresh) {
     }
     renderer.render(scene, camera)
   }
-  return { render, open, occupied, advance, height }
+  return { scene, terrain, render, open, occupied, advance, height }
 }

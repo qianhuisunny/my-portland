@@ -291,7 +291,9 @@ export function mountExplorer({
               <Icon name="camera" />
             </button>
           </nav>
-          <div className="keys">WASD 步行　·　拖动转头　·　Shift 快走　·　V 转身　·　H 隐藏</div>
+          <div className="keys">
+            WASD 步行　·　Shift + W 冲刺　·　G 直走　·　拖动转头　·　V 转身　·　H 隐藏
+          </div>
           <footer>
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
               © OpenStreetMap contributors

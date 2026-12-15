@@ -26,7 +26,7 @@ import { buildGround } from '../web/pearl-chinatown/ground.js'
 import { facade } from '../web/pearl-chinatown/facades.js'
 import { lettering } from '../web/pearl-chinatown/lettering.js'
 import { massing, trail } from '../web/pearl-chinatown/massing.js'
-import { cases } from '../web/pearl-chinatown/storefront.js'
+import { cases } from '../web/pearl-chinatown/powells.js'
 import { services } from '../web/pearl-chinatown/streetcar.js'
 import { motorTraffic } from '../web/pearl-chinatown/flow.js'
 
@@ -130,6 +130,9 @@ test('Street-facing names, order and sign textures follow the two sides of the b
     'usedBlade',
     'forest',
     'powellsCouch',
+    'cityOfBooks',
+    'sash0',
+    'sash1',
     'coffeeRound',
     'lobby',
     'furniture',

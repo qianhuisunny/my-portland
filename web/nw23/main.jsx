@@ -201,7 +201,7 @@ function App() {
         <div ref={stick} className="stick" role="group" aria-label="步行摇杆">
           <div />
         </div>
-        <div className="tips">WASD 移动　 拖动转头　 E 读手记　 H 隐藏界面</div>
+        <div className="tips">WASD 步行　Shift + W 冲刺　G 直走　拖动转头　E 手记　H 隐藏</div>
       </div>
       <div className="credit">
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
@@ -307,7 +307,7 @@ function App() {
                   ))}
                 </div>
                 <footer>
-                  拖动转头，摇杆或 WASD 步行，Shift 快走，V 转身，B
+                  拖动转头，WASD 步行，Shift + W 冲刺，G 自动直走或停止，V 转身，B
                   切换白模。道路按市府图层重建，局部补线、坡口尺寸和店面为估算。
                 </footer>
               </aside>

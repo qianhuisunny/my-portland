@@ -74,7 +74,8 @@ export function buildDistrict(scene, display, options) {
     index(x, z, (frame, near) => tree(frame(x, z, i), i, fir, near))
   })
   map.cars.forEach(([x, z, a], i) => {
-    rect(x, z, a, 4.29, 1.86, 1.45)
+    decor.car(x, z, a)
+    solids.push([x, z, a, 4.29, 1.86, 1.45])
     index(x, z, (frame, near) => car(frame(x, z, a), i, near))
   })
   for (const [x, z] of map.bus) {
@@ -196,8 +197,8 @@ export function renderDistrict(options, canvas, path, display, sky, lowPower) {
       sun.position.set(-0.65, 0.52, 1).multiplyScalar(98).add(p)
       renderer.shadowMap.needsUpdate = true
     }
-    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    camera.rotation.set(pitch, yaw, camera.rotation.z, 'YXZ')
     renderer.render(scene, camera)
   }
-  return { ...model, renderer, pos: camera.position, draw, resize, mode }
+  return { ...model, renderer, scene, camera, pos: camera.position, draw, resize, mode }
 }

@@ -72,6 +72,20 @@
   box-shadow: var(--shade);
   background: var(--paper);
 }
+.mp-walk .mp-straight {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 6px 12px 6px 8px;
+  color: var(--paper);
+  background: var(--jade);
+  font-weight: 600;
+  border-radius: 18px;
+  box-shadow: var(--shade);
+  pointer-events: none;
+}
 .mp-tabs {
   display: flex;
   padding: 4px;

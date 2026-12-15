@@ -8,7 +8,7 @@
 
 默认在 10th 与 Burnside 看 Powell’s。从本区足迹可选 16 个起点或 90 个商铺和场所，合计 104 面临街开口。点「街口标尺」查看书店街块、量取两店间距或自选两点量距。全程按 `route.json` 折线长 1,985.6 米，从 13th 装卸台经 Everett、11th、Couch、Burnside、10th、9th、North Park Blocks、MAX 站台，走到 4th 的牌楼，再经老霓虹招牌、餐馆和博物馆到兰苏园。书店只是中途一站。从兰苏园选「沿线漫步」会回走。
 
-- WASD 或左下摇杆步行，拖动画面转头，Shift 加速，V 右转，B 同机位切换白模和雨后暖光。接管方向会结束自动漫步。离路线太远时可另选起点。
+- 用 WASD 或左下摇杆步行，拖动转头，Shift + W 冲刺。G 沿当前方向直走，转头可以看两侧的店，再按 G 停下。V 右转，B 同机位切换白模和雨后暖光。接管方向会结束自动漫步。离路线太远时可另选起点。
 - 面对 12 米内的店面，或从指定的对街观景点看向目标店，按 E 或点店名阅读手记。到访和读过的店分别保存在当前域名的 `my-portland.pearl-chinatown.visits` 和 `my-portland.pearl-chinatown.shops`。P 拍照，H 隐藏操作栏，Esc 回到街区地图。地图可平移、缩放、转向和双击落地。
 - 本版可在门外观察、读手记并查看地图地址。楼体、橱窗、兰苏园围墙和入口有碰撞。未开放室内、园内或点餐。街车为运行示意，未接时刻表，不能乘车。MAX 只做轨道和站台。步行路线服务于模型探索，不用于实地导航。
 
@@ -43,6 +43,20 @@
 - 书店东南角采用[两面灯箱与红底副标题](https://beconfused.com/2026/powells-books-and-pdx/)，下层用常设欢迎语代替会变化的活动日期。[两处入口](https://www.travelportland.com/attractions/powells/)分别朝 Burnside 和 Couch。
 - Burnside 南侧由西向东为 [Buffalo Exchange](https://buffaloexchange.com/location/downtown-portland/)、[Union Way](https://images1.showcase.com/d2/dnxacgKasduk2aOaBiaaG8rU12-Labz6eZzFp5hNTtQ/document.pdf#page=1) 和 [Shake Shack](https://prod.shakeshack.com/location/west-end-portland-or)。商廊门头使用炭灰底和白色衬线字，入口下做凹进的木饰面。
 - [Brewery Blocks](https://www.envisionrealtyadvisorswest.com/copy-of-brewery-blocks) 的 Couch 北侧由西向东排列 Starbucks、bluemercury、7th Avenue、公寓门厅、Reformation 和 Athleta。招商平面图用于确认顺序，各门宽仍为估计。
+
+### Powell’s 临街的窗和门
+
+2026-12-14 对照下列公开街景目视计数。[立面表](powells.js) 按站在人行道上面对楼体时从左到右的顺序记录。一个柱间开口为一组，组内按竖框数主玻璃，不计上亮窗、门扇和入口两旁的固定玻璃。
+
+| 立面 | 一楼橱窗 | 楼上及特殊开口 |
+| --- | --- | --- |
+| [Burnside 灰楼](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5229422,-122.6813267&heading=344&pitch=4&fov=90) | 4 组，每组 3 扇主玻璃 | 东端为退进的双门和转角灯箱 |
+| [Burnside 砖楼](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5229311,-122.6818384&heading=1&pitch=12&fov=90) | 6 组，每组 3 扇 | 上面两排各 12 个竖窗位，西端有横招，东端有挑牌 |
+| [10th 灰楼](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5232434,-122.6811152&heading=270&pitch=9&fov=90) | 4 组，每组 3 扇 | 南端是有白色字样的门厅玻璃 |
+| [10th 砖楼](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5235177,-122.6811303&heading=270&pitch=15&fov=90) | 从南往北先是实墙服务门，随后 5 组依次有 3、2、3、3、3 扇 | 一扇出口占去一格。上面有 5 个采光拱和一个封闭拱位 |
+| [Couch 东段](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5237052,-122.681519&heading=180&pitch=15&fov=90)和[西段](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5236989,-122.6817598&heading=198&pitch=12&fov=90) | 两栋各 5 组 | 东栋西端为实墙，西栋的红篷下是北入口 |
+
+据此，灰色转角楼两边各 12 扇主玻璃。把相邻砖楼也算入，Burnside 共 10 组、30 扇，10th 共 9 组、26 扇。街景年份不同，树木及车挡住的细部、封闭拱位、11th 的窗数与陈列仍有估算。窗宽、窗高、门位、进深、色调、灯箱和书架布局都按建筑轮廓及街景比例近似。沿用坡度数据，两侧灰楼共用窗楣标高，基座适应街面高差。没有从街景量取尺寸或附带影像。
 
 ### 在书店门口和 Couch 街边复核尺度
 

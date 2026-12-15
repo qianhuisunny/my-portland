@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { map, rise, shelters, track } from './district.js'
-import { bookColumn } from './storefront.js'
+import { bookColumn } from './powells.js'
 import { gateway, garden, historicSign } from './landmarks.js'
 
 // Keep landmarks and the solids that limit walking visible in the massing study.

@@ -8,6 +8,9 @@ import { setupSample } from './watson/sample.js'
 import { views } from './watson/area.js'
 import { stops, WALK } from './terrain.js'
 import * as T from 'three'
+import { person } from './player/profile.js'
+import { movement, walkInput } from './player/movement.js'
+import { firstPerson } from './player/view.js'
 import data from '../world/map.json'
 import roads from '../world/roads.json'
 
@@ -56,6 +59,10 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
       if (destination[key]) visited.add(key)
   } catch {}
   function menuOpen(on) {
+    if (on) {
+      keys.clear()
+      motion.reset()
+    }
     menu.hidden = !on
     if (on) menu.querySelector('p').textContent = walkTitle()
     chooser.setAttribute('aria-expanded', String(on))
@@ -83,6 +90,8 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   )
   const canStep = (x, z) => (cafe.accessible(x, z) || open(x, z)) && !sample.trainAt(x, z)
   const occupied = (x, z) => sample.trainAt(x, z)
+  const motion = movement(pos, { open: canStep, terrain, decor: sample.obstacles, report: journey.setCruise })
+  const player = firstPerson(scene, eye, (x, z) => cafe.ground() ?? rise(x, z) + terrain.height(x, z))
   const auto = journey.guide(guidedWalk(pos, open, occupied), pos, open, occupied)
   const autoButton = document.querySelector('#auto')
   let remain = 0
@@ -94,6 +103,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   syncWalk()
   onLanguageChange(syncWalk)
   autoButton.onclick = () => {
+    motion.reset()
     if (auto.active) auto.stop()
     else if (!auto.start()) {
       if (journey.entry) return
@@ -162,7 +172,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
       return
     }
     keys.clear()
-    renderer.render(scene, eye)
+    player.draw(yaw, pitch, true, () => renderer.render(scene, eye))
     const a = document.querySelector('#save')
     a.download = 'Beaverton-' + nearestPlace(pos.x, pos.z).place[0] + '.jpg'
     postcard.querySelector('img').src = a.href = el.toDataURL('image/jpeg', 0.95)
@@ -179,7 +189,9 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     menuOpen(false)
     auto.stop()
     syncWalk()
-    pos.set(x, rise(x, z) + terrain.height(x, z) + 1.65, z)
+    pos.set(x, rise(x, z) + terrain.height(x, z) + person.eye, z)
+    motion.reset()
+    player.reset()
     yaw = Math.atan2(-dx, -dz)
     pitch = -0.09
     distance = 0
@@ -288,6 +300,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   function stop() {
     if (!active) return
     journey.leave()
+    motion.reset()
     cafe.reset()
     active = false
     ctl.enabled = true
@@ -306,7 +319,12 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   }
   document.querySelector('#back').onclick = stop
   window.addEventListener('keydown', (e) => {
-    if (paused() || e.metaKey || e.ctrlKey || e.altKey) return
+    if (paused() || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || journey.browsing) return
+    if (active && !e.repeat && e.key.toLowerCase() === 'g' && cafe.height() === undefined) {
+      auto.stop()
+      syncWalk()
+      motion.toggle(yaw, keys)
+    }
     if (active && !e.repeat && e.key.toLowerCase() === 'e' && !cafe.act()) info.click()
     if (e.key === 'Escape' && !cafe.escape()) menu.hidden ? stop() : menuOpen(false)
     if (active && !e.repeat && e.key.toLowerCase() === 'h') main.classList.toggle('clean')
@@ -341,7 +359,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   el.onpointermove = (e) => {
     if (!drag) return
     yaw -= (e.clientX - drag[0]) * 0.005
-    pitch = T.MathUtils.clamp(pitch - (e.clientY - drag[1]) * 0.004, -1.4, 1.4)
+    pitch = T.MathUtils.clamp(pitch - (e.clientY - drag[1]) * 0.004, -1.51, 1.4)
     drag = [e.clientX, e.clientY]
     changed = true
   }
@@ -422,36 +440,39 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     mini.fill()
   }
   window.addEventListener('blur', () => {
+    motion.reset()
     drag = null
   })
   window.addEventListener('resize', () => (changed = true))
   return (dt) => {
     if (!active) return false
-    if (paused() || journey.browsing) {
+    if (paused() || journey.browsing || document.hidden) {
       keys.clear()
+      motion.reset()
       return true
     }
-    const k = (n) => Number(keys.has(n))
-    yaw += dt * 1.7 * (k('arrowleft') - k('arrowright'))
-    const v = new T.Vector3(k('d') - k('a'), 0, k('s') - k('w') + k('arrowdown') - k('arrowup'))
-    if (auto.active && (v.lengthSq() || k('arrowleft') || k('arrowright'))) {
+    const input = walkInput(keys)
+    yaw += dt * person.turn * input.turn
+    if (auto.active && input.active) {
       auto.stop()
       syncWalk()
     }
-    const visit = cafe.tick(dt, yaw, pitch, v.lengthSq() || k('arrowleft') || k('arrowright'))
+    const visit = cafe.tick(dt, yaw, pitch, input.active)
     if (visit) {
       yaw = visit.yaw
       pitch = visit.pitch
       distance += visit.moved
       if (visit.dirty) changed = true
     }
+    const inside = cafe.height()
     if (visit?.locked) {
+      motion.reset()
       if (auto.active) {
         auto.stop()
         syncWalk()
       }
     } else if (auto.active) {
-      const step = auto.move(dt * (k('shift') ? 4 : journey.speed(2.25)))
+      const step = auto.move(motion.guidedDistance(dt, input.fast, journey.speed(person.walk)))
       distance += step.traveled
       if (auto.active) {
         remain = step.remain
@@ -459,22 +480,21 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
         yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 5))
       } else syncWalk()
       changed = true
-    } else if (v.lengthSq() || keys.size) {
-      v.clampLength(0, 1)
-        .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
-        .multiplyScalar(dt * (k('shift') ? 4 : 1.45))
-      const x = pos.x,
-        z = pos.z
-      if (canStep(x + v.x, z)) pos.x += v.x
-      if (canStep(pos.x, z + v.z)) pos.z += v.z
-      distance += Math.hypot(pos.x - x, pos.z - z)
-      changed = true
+    } else {
+      const pace = visit?.handsBusy ? 'carry' : inside === undefined ? 'street' : 'inside'
+      const moved = motion.move(dt, yaw, input, pace)
+      distance += moved
+      if (moved || input.turn) changed = true
     }
-    const targetY = cafe.height() ?? rise(pos.x, pos.z) + terrain.height(pos.x, pos.z) + 1.65
+    const targetY = cafe.height() ?? rise(pos.x, pos.z) + terrain.height(pos.x, pos.z) + person.eye
     if (Math.abs(targetY - pos.y) > 0.001) {
       pos.y += (targetY - pos.y) * (1 - Math.exp(-dt * 17))
       changed = true
     }
+    if (
+      player.track(dt, yaw, { handsBusy: visit?.handsBusy, seated: visit?.seated, cruising: motion.cruising })
+    )
+      changed = true
     const animated = sample.animate(pos, dt)
     if (changed || animated) {
       const styled = sample.update(pos)
@@ -490,7 +510,9 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
             const x = pos.x + r * Math.cos(j * 0.349),
               z = pos.z + r * Math.sin(j * 0.349)
             if (canStep(x, z)) {
-              pos.set(x, rise(x, z) + terrain.height(x, z) + 1.65, z)
+              pos.set(x, rise(x, z) + terrain.height(x, z) + person.eye, z)
+              motion.reset()
+              player.reset()
               found = true
               break
             }
@@ -502,13 +524,14 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
       eye.near = cafe.height() === undefined ? 0.14 : 0.045
       eye.aspect = innerWidth / innerHeight
       eye.updateProjectionMatrix()
-      eye.rotation.set(pitch, yaw, 0, 'YXZ')
-      cafe.update(styled)
-      if (sun.shadow.needsUpdate) {
-        renderer.shadowMap.needsUpdate = true
-        sun.shadow.needsUpdate = false
-      }
-      renderer.render(scene, eye)
+      player.draw(yaw, pitch, styled, () => {
+        cafe.update(styled)
+        if (sun.shadow.needsUpdate) {
+          renderer.shadowMap.needsUpdate = true
+          sun.shadow.needsUpdate = false
+        }
+        renderer.render(scene, eye)
+      })
       if (changed) hud(styled)
       changed = false
     }

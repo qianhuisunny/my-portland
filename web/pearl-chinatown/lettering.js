@@ -40,6 +40,38 @@ const fonts = {
 // Original cover illustrations for the display tables, separate from
 // the real shop names. All five share one texture.
 function bookArt(put) {
+  // The low 10th Avenue windows carry lettering directly on the glass.
+  put('cityOfBooks', 301, 89, (c, w, h) => {
+    c.strokeStyle = '#36251d'
+    c.lineWidth = 3
+    for (const [word, y, font] of [
+      ['POWELL’S', 26, 'bold 58px Georgia'],
+      ['City of BOOKS', 69, 'bold 35px Georgia'],
+    ]) {
+      c.font = font
+      c.strokeText(word, w / 2, y, w - 8)
+      c.fillStyle = '#f8edcc'
+      c.fillText(word, w / 2, y, w - 8)
+    }
+  })
+  // The Burnside double-hung windows have six small upper lights
+  // above one unbroken lower sash. Generic street tiles split both.
+  for (let n = 0; n < 2; n++)
+    put('sash' + n, 79, 127, (c, w, h) => {
+      const tint = c.createLinearGradient(0, 0, 0, h)
+      tint.addColorStop(0, n ? '#545b60' : '#5c6768')
+      tint.addColorStop(0.44, n ? '#343b41' : '#394447')
+      tint.addColorStop(0.47, '#212b2d')
+      tint.addColorStop(1, n ? '#252e32' : '#1e282b')
+      c.fillStyle = tint
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#a59a8123'
+      for (let i = 0; i < (n ? 8 : 2); i++) c.fillRect(0, i * 4, w, 3)
+      c.fillStyle = '#212021'
+      for (const x of [w / 3, (w * 2) / 3]) c.fillRect(x - 1, 0, 2, h / 2)
+      c.fillRect(0, h / 4 - 1, w, 2)
+      c.fillRect(0, h / 2 - 2, w, 4)
+    })
   const titles = ['PORTLAND', 'OREGON', 'CASCADES', 'ROSE CITY', 'PACIFIC']
   const colors = ['#3d6b65', '#8d482f', '#344669', '#893f49', '#477e8b']
   for (const [i, title] of titles.entries())

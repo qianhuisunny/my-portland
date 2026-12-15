@@ -1,3 +1,4 @@
+import { bookFronts } from './powells.js'
 import retail from './retail.json' with { type: 'json' }
 
 // Center of each street-facing opening, projected onto the corresponding OSM wall.
@@ -9,15 +10,7 @@ export const shops = [
     '1005 W Burnside St',
     'books',
     '从 10th 和 Burnside 交界的灯箱下出发，沿玻璃窗向西看，灰色的一层门面接上了更高的砖楼。绕到 11th 和 Couch，还能找到另一扇门前的石刻书柱。',
-    [
-      [681305114, 'S', -183, 28],
-      [681305114, 'E', 66, 26],
-      [681305112, 'N', -216.41, 27.1],
-      [681305113, 'N', -185.54, 27.8],
-      [681305112, 'W', 32, 18],
-      [681305113, 'E', 34, 24],
-      [681305111, 'S', -213, 24],
-    ],
+    bookFronts.map(({ id, side }) => (side === 'W' ? [id, side, 32, 18] : [id, side])),
   ],
   [
     'madehere',

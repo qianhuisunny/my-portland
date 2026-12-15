@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { part } from '../player/parts.js'
 import { drinks } from './menu.js'
 import { plan } from './layout.js'
 import { finishCoffee } from './surface.js'
@@ -18,68 +19,9 @@ const ink = 0x30262a,
   brass = 0xefb25e,
   paper = 0xffecc7,
   navy = 0x313a48
-const ball = new T.IcosahedronGeometry(1, 1),
-  cube = new T.BoxGeometry().toNonIndexed()
 const hoop = new T.TorusGeometry(1, 0.072, 6, 22).toNonIndexed()
 const skinShape = new T.IcosahedronGeometry(1, 2)
-const identity = new T.Quaternion()
 const rot = (x = 0, y = 0, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z))
-
-export function part(material) {
-  const positions = [],
-    normals = [],
-    colors = []
-  const p = vec(),
-    n = vec(),
-    matrix = new T.Matrix4(),
-    normalMatrix = new T.Matrix3()
-  function put(geo, color, center, scale, q = identity) {
-    const c = new T.Color(color)
-    const a = geo.attributes.position,
-      b = geo.attributes.normal
-    matrix.compose(center, q, scale)
-    normalMatrix.getNormalMatrix(matrix)
-    for (let i = 0; i < a.count; i++) {
-      p.fromBufferAttribute(a, i).applyMatrix4(matrix)
-      n.fromBufferAttribute(b, i).applyNormalMatrix(normalMatrix)
-      positions.push(p.x, p.y, p.z)
-      normals.push(n.x, n.y, n.z)
-      const value = 0.9 + 0.1 * n.y
-      colors.push(value * c.r, value * c.g, value * c.b)
-    }
-  }
-  function oval(c, x, y, z, rx, ry, rz, q, shape = ball) {
-    put(shape, c, vec(x, y, z), vec(rx, ry, rz), q)
-  }
-  function box(c, x, y, z, w, h, d, q) {
-    put(cube, c, vec(x, y, z), vec(w, h, d), q)
-  }
-  function link(c, a, b, width, thick = width) {
-    const delta = b.clone().sub(a)
-    const half = delta.length() / 2
-    put(
-      ball,
-      c,
-      a.clone().lerp(b, 0.5),
-      vec(width, half + width * 0.6, thick),
-      new T.Quaternion().setFromUnitVectors(up, delta.normalize()),
-    )
-  }
-  function build(parent, x = 0, y = 0, z = 0) {
-    const g = new T.BufferGeometry()
-    for (const [name, array] of [
-      ['position', positions],
-      ['normal', normals],
-      ['color', colors],
-    ])
-      g.setAttribute(name, new T.Float32BufferAttribute(array, 3))
-    const obj = new T.Mesh(g, material)
-    obj.position.set(x, y, z)
-    parent.add(obj)
-    return obj
-  }
-  return { oval, box, link, put, build }
-}
 
 function portrait(root, mat, style) {
   const { skin, hair, cut, hat, glasses } = style
@@ -225,7 +167,16 @@ function seated(root, mat, style, h) {
     box(0xb2dbdf, -0.071, h + 0.119, 0.648, 0.308, 0.193, 0.007, q)
     oval(paper, -0.071, h + 0.116, 0.669, 0.021, 0.021, 0.005, q)
     for (let j = 0; j < 6; j++)
-      box(0x56808a, -0.103, h + 0.169 - j * 0.018, 0.651 - j * 0.0036, 0.143 - 0.021 * (j % 3), 0.004, 0.004, q)
+      box(
+        0x56808a,
+        -0.103,
+        h + 0.169 - j * 0.018,
+        0.651 - j * 0.0036,
+        0.143 - 0.021 * (j % 3),
+        0.004,
+        0.004,
+        q,
+      )
   } else if (activity === 'journal') {
     box(0x436956, -0.076, h + 0.017, 0.533, 0.147, 0.024, 0.203, rot(0, 0.22))
     box(paper, -0.076, h + 0.033, 0.533, 0.141, 0.011, 0.195, rot(0, 0.22))
