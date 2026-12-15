@@ -73,16 +73,29 @@ export function buildGround(scene, terrain) {
   }
   for (const p of map.asphalt) pad(p, ROAD, 0x757f88)
   for (const p of map.walk) pad(p, WALK, 0xd9d6cc, true)
-  // Raised plaza and patio overlays follow the same DEM as the base.
-  for (const rings of map.turf)
-    triangles(rings, (...pts) => face(0x94a675, ...pts.map((p) => [p.x, WALK + 0.008, p.y])))
+  // The closed slip runs below the island, between two intact curbs.
+  for (const rings of map.podWalk)
+    triangles(rings, (...pts) => face(0xaba499, ...pts.map((p) => [p.x, ROAD + 0.009, p.y])))
   triangles([map.patio], (...pts) => face(0xc1ab91, ...pts.map((p) => [p.x, WALK + 0.008, p.y])))
-  for (const [, , triangles] of map.aprons)
+  function curbFace(a, b) {
+    face(0xa39d94, a, b, [b[0], 0, b[2]], [a[0], 0, a[2]])
+  }
+  for (const [, , triangles] of map.aprons) {
+    const rim = new Map()
     for (const [warning, ...vertices] of triangles) {
       const points = vertices.map(([x, z, t]) => [x, ROAD + t * (WALK - ROAD), z])
       terrain.triangle(...points)
       face(warning ? 0xe5ac42 : 0xcfc6b7, ...points)
+      for (let i = 0; i < 3; i++) {
+        const a = points[i],
+          b = points[(i + 1) % 3]
+        const id = [a.join(','), b.join(',')].sort().join('/')
+        if (rim.has(id)) rim.delete(id)
+        else rim.set(id, [a, b])
+      }
     }
+    for (const [a, b] of rim.values()) if (Math.min(a[1], b[1]) < WALK - 0.002) curbFace(a, b)
+  }
   for (const p of map.lot) pad(p, 0.018, 0x99a2a6)
   for (const p of map.green) pad(p, 0.024, 0x92b187)
   for (const [, ring] of map.platforms) pad([ring], PLATFORM, 0xafa89a, true)
@@ -119,6 +132,11 @@ export function buildGround(scene, terrain) {
     ramp(back[0], lip[1], back[1])
     ramp(point(0, -1.65, WALK), lip[0], back[0])
     ramp(point(0, 1.65, WALK), back[1], lip[1])
+    // Close the triangular curb faces under the two sloping wings.
+    // Otherwise the sky is visible beneath the ramp at pedestrian height.
+    curbFace(point(0, -1.65, WALK), lip[0])
+    curbFace(lip[1], point(0, 1.65, WALK))
+    curbFace(...lip)
     for (let j = 0; j < 6; j++) {
       const start = 0.18 + j * 0.074
       const marker = (t, s) => point(t, s, ROAD + ((WALK - ROAD) * t) / 1.8 + 0.006)
@@ -156,12 +174,12 @@ export function buildGround(scene, terrain) {
         batch.wall(b, pt(left, low), pt(right, low), pt(right, high), pt(left, high))
       }
       let left = -w / 2
-      for (const f of e.openings) {
+      for (const f of e.reveals ?? e.openings) {
         const from = f.t - f.w / 2,
           to = f.t + f.w / 2
         segment(walls, left, from, null, roof)
-        segment(walls, from, to, f.base + 3.54, roof)
-        segment(plugs, from, to, null, f.base + 3.54)
+        segment(walls, from, to, f.base + (f.lintel ?? 3.54), roof)
+        segment(plugs, from, to, null, f.base + (f.lintel ?? 3.54))
         left = to
       }
       segment(walls, left, w / 2, null, roof)

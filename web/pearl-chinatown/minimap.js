@@ -33,6 +33,7 @@ export function minimap(canvas, journey) {
     }
     c.fill('evenodd')
   }
+  for (const [ring] of map.podWalk) draw(ring, '#ddd5c9')
   for (const [, a, b] of map.cross) draw([a, b], '#f7f3e8', 2.2)
   for (const [ring] of map.green) draw(ring, '#98b792')
   draw(map.garden, '#99b794')

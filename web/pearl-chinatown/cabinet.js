@@ -137,9 +137,6 @@ function shave(f, t, z, w, random) {
 
 // Five large restaurant windows along the patio, each with its
 // own lintel and frame.
-function idForBays(shop, side) {
-  if (shop.id === 'shake-shack' && side === 'E') return 5
-}
 const steel = 0x636765
 export function cabinet(batch, o, near, options = {}) {
   const { x, z, a, w, base, shop } = o
@@ -156,7 +153,7 @@ export function cabinet(batch, o, near, options = {}) {
     sill = 0.264,
     arcade = false,
   } = options
-  const n = idForBays(shop, o.side) ?? Math.max(2, Math.ceil(w / 2.133)),
+  const n = options.bays ?? Math.max(2, Math.ceil(w / 2.133)),
     unit = w / n
   const entry = door ? (options.entry ?? Math.max(0, Math.floor(n * 0.37))) : -1
   const paneH = arcade ? 2.64 : 3.24

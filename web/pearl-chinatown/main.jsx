@@ -57,12 +57,21 @@ function App() {
           <form method="dialog">
             <strong id="surveyTitle">Powell’s · 街口标尺</strong>
             <output aria-live="polite" />
-            <button type="button">清除</button>
+            <button
+              type="button"
+              id="measure-doors"
+              title="量取 Powell’s 主入口和 Shake Shack 入口间的直线距离"
+            >
+              量两店间距
+            </button>
+            <button type="button" id="clear-ruler">
+              清除
+            </button>
             <button>关闭</button>
           </form>
           <canvas aria-label="Powell’s 街块平面图，正北朝上，点选两点查看直线距离" />
           <p>
-            街长按路口中心距计算，<b>绿色标注</b>为两侧路缘间距。数据来自 PortlandMaps，非现场实测。
+            街长按路口中心距计算。<b>绿色</b>为路缘间距，黑线为两排车架区之间的净宽。红点为估算门位。
           </p>
         </dialog>
         <button id="info" title="阅读手记 (E)" aria-haspopup="dialog">

@@ -154,6 +154,7 @@ aside {
 }
 #survey form {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
@@ -164,6 +165,7 @@ aside {
   border-radius: 6px;
 }
 #survey output {
+  font-size: 14px;
   margin-left: auto;
   color: #a84420;
   font-weight: 600;

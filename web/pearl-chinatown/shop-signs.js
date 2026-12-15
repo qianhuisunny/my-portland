@@ -23,7 +23,7 @@ function glow(c, color) {
   c.shadowBlur = 7
   c.shadowColor = color
 }
-function burger(c) {
+export function burger(c) {
   c.save()
   c.translate(10, 4)
   glow(c, '#83cb31')

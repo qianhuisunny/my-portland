@@ -1,6 +1,13 @@
 // Walkable plan. Rendering and collision use the same footprints. Facing west:
 // façades on 10th, a paved lane, a band of patio seating and two raised beds.
 export const streetFurniture = [
+  // The double-sided lightbox stands inside the eastern patio planters.
+  ['shackPole', -169.61, 115.88, -2.66, 0.26, 0.26],
+  // Removable public tables sit down in the closed SW Oak lane. They
+  // are distinct from the restaurant seating behind the planted edge.
+  ['public', -189.51, 101.14, 0.356, 1.83, 1.52],
+  ['public', -183.18, 103.64, 0.356, 1.83, 1.52],
+  ['public', -176.48, 106.1, 0.356, 1.83, 1.52],
   ['planter', -182.48, 115.38, -0.028, 0.74, 8.64],
   ['planter', -183.95, 110.47, 0.35, 4.05, 0.67],
   ['planter', -174.44, 114.45, 0.325, 9.28, 0.8],
@@ -40,7 +47,7 @@ export const poles = [
   [-182.25, 122.86],
   [-182.1, 126.48],
   [-181.96, 131.91],
-  [-169.86, 115.27],
+  [-170.54, 115.1],
   [-169.53, 121.13],
   [-169.24, 131.21],
 ]

@@ -1,4 +1,4 @@
-import { map, blocks } from './district.js'
+import { map, blocks, opening } from './district.js'
 import { crosswalk } from '../city/pbot.js'
 
 // North up, no camera foreshortening. Positions and picks use one uniform scale.
@@ -17,6 +17,21 @@ const section = (id) => map.sections.find((row) => row[0] === id)
 const green = '#116552',
   red = '#b43b1b',
   ink = '#163b3c'
+
+const powells = opening('powells', 'S')
+const shack = opening('shake-shack', 'N')
+const northEntry = opening('powells', 'N')
+
+// Section through both bicycle parking polygons, at the middle of
+// the north bay. It is narrower than Couch's curb-to-curb section.
+export const clearLane = (() => {
+  const { share, corral } = map.bikeBays
+  const x = share[0]
+  function edge([u, v, a, , d], side) {
+    return [x, v + (x - u) * Math.tan(a) + (side * 0.5 * d) / Math.cos(a)]
+  }
+  return [edge(share, 1), edge(corral, -1)]
+})()
 
 function background(canvas) {
   const c = canvas.getContext('2d')
@@ -37,7 +52,8 @@ function background(canvas) {
   for (const b of blocks)
     if (b.r >= left && b.l < left + width / px && b.b >= top && b.t < top + height / px)
       fill([b.ring], b.id >= 681305111 && b.id <= 681305114 ? '#f8f4e8' : '#d3cdc0')
-  fill([map.plaza], '#9abf97')
+  for (const p of map.podWalk) fill(p, '#dcd4c2')
+  fill([map.plaza], '#e2decf')
   for (const [, , points] of map.rail) {
     c.beginPath()
     for (const p of points) c.lineTo(...project(p))
@@ -88,7 +104,31 @@ function background(canvas) {
       c.fill()
     }
   }
-  label('NW Couch St   ·   ' + section(138004)[2].toFixed(2) + ' m', [-200, 8.7])
+  const { share, corral } = map.bikeBays
+  for (const [x, z, a, w, d, n] of [share, corral]) {
+    c.save()
+    c.translate(...project([x, z]))
+    c.rotate(a)
+    c.fillStyle = z === share[1] ? '#cc5327' : '#496261'
+    c.fillRect((-w * px) / 2, (-d * px) / 2, w * px, d * px)
+    c.fillStyle = '#fff6da'
+    for (let i = 0; i < n; i++)
+      c.fillRect(w * px * ((i + 0.5) / n - 0.5) - 0.5, -d * px * 0.35, 1, d * px * 0.7)
+    c.restore()
+  }
+  span(c, ...clearLane, ink)
+  label(distance(...clearLane).toFixed(1) + ' m', [-222.82, 12.1], 11)
+  label('bluemercury', [-216, -5.31], 12)
+  label('BIKETOWN', [-218, 3.78], 10, '#ae3919')
+  label('Reformation', [-190, -5.31], 12)
+  label(
+    'NW Couch St   ·   ' + (Math.round(section(138004)[2] * 100) / 100).toFixed(2) + ' m',
+    [-198.3, 10.4],
+    12,
+  )
+  const [, start, end] = section(138004)[5][0]
+  span(c, start, end, green)
+  label(distance(start, end).toFixed(2) + ' m', [-181, 20.87], 13, green)
   label('NW 11th Ave   ·   ' + section(138081)[2].toFixed(2) + ' m', [-242, 52], 13, ink, -Math.PI / 2)
   label('NW 10th Ave   ·   ' + section(114076)[2].toFixed(2) + ' m', [-144, 53], 13, ink, -Math.PI / 2)
   label('W Burnside St   ·   ' + (section(138084)[2] + section(138083)[2]).toFixed(2) + ' m', [-204, 88])
@@ -110,20 +150,22 @@ function background(canvas) {
     c.fillStyle = red
     c.fill()
   }
-  entrance('主入口', [-190, 75.4], [-185, 76.3], [-173.67, 79.26])
-  entrance('Couch 入口', [-220, 24], [-222, 22.3], [-223, 19.68])
+  entrance('主入口', [-190, 75.4], [-185, 76.3], powells)
+  entrance('Couch 入口', [-220, 24], [-222, 22.3], northEntry)
   label('Dr. Martens', [-134, 71])
   label('MadeHere', [-135, 31])
   label('Buffalo Exchange', [-221, 105], 10)
   label('Union Way', [-204, 107], 10)
-  label('Shake Shack', [-191.5, 112], 10)
+  entrance('Shake Shack', [-192.6, 112.36], [-195.2, 110.45], shack)
+  label('Pod Plaza', [-169.4, 108.4], 11)
+  label('Sizzle Pie', [-137.8, 103.6], 11)
   for (const [, a, b] of section(114076)[5]) {
     span(c, a, b, green)
     label(distance(a, b).toFixed(2) + ' m', [Math.min(a[0], b[0]) - 7.6, (a[1] + b[1]) / 2], 14, green)
   }
   const [, a, b] = section(138084)[5][0]
   span(c, a, b, green)
-  label(distance(a, b).toFixed(2) + ' m', [-184.2, 93.7], 13, green)
+  label(distance(a, b).toFixed(2) + ' m', [-192.4, 94.2], 13, green)
   span(c, [-266, 107], [-246, 107], ink)
   label('20 m', [-256, 103.5])
   label('N ↑', [-263, -5.5], 16)
@@ -156,7 +198,7 @@ export function surveyPlan(dialog) {
   base.height = canvas.height = height * 2
   const c = canvas.getContext('2d')
   let points = []
-  function redraw() {
+  function redraw(doorPair = false) {
     c.resetTransform()
     c.drawImage(base, 0, 0)
     c.scale(2, 2)
@@ -172,7 +214,9 @@ export function surveyPlan(dialog) {
     }
     result.value =
       points.length === 2
-        ? '直线距离 ' + distance(...points).toFixed(2) + ' 米'
+        ? doorPair
+          ? '两入口直线相距约 ' + distance(...points).toFixed(1) + ' 米'
+          : '直线距离 ' + distance(...points).toFixed(2) + ' 米'
         : points.length
           ? '点选终点'
           : '点选图上任意两点量距'
@@ -180,14 +224,19 @@ export function surveyPlan(dialog) {
   canvas.onclick = (e) => {
     const r = canvas.getBoundingClientRect()
     if (points.length === 2) points = []
-    points.push(fromPlan((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height))
+    const point = fromPlan((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
+    points.push([powells, shack, northEntry].find((p) => distance(p, point) * px < 7) ?? point)
     redraw()
   }
   const reset = () => {
     points = []
     redraw()
   }
-  dialog.querySelector('button[type=button]').onclick = reset
+  dialog.querySelector('#clear-ruler').onclick = reset
+  dialog.querySelector('#measure-doors').onclick = () => {
+    points = [powells, shack]
+    redraw(true)
+  }
   let ready = false
   return () => {
     if (!ready) {

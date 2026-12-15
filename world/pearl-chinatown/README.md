@@ -6,10 +6,10 @@
 
 ## 步行
 
-默认在 10th 与 Burnside 看 Powell’s。从本区足迹可选 14 个起点或 89 个商铺和场所，合计 100 面临街开口。点「街口标尺」查看书店街块或自选两点量距。全程按 `route.json` 折线长 1,986.0 米，从 13th 装卸台经 Everett、11th、Couch、Burnside、10th、9th、North Park Blocks、MAX 站台，走到 4th 的牌楼，再经老霓虹招牌、餐馆和博物馆到兰苏园。书店只是中途一站。从兰苏园选「沿线漫步」会回走。
+默认在 10th 与 Burnside 看 Powell’s。从本区足迹可选 16 个起点或 90 个商铺和场所，合计 104 面临街开口。点「街口标尺」查看书店街块、量取两店间距或自选两点量距。全程按 `route.json` 折线长 1,985.6 米，从 13th 装卸台经 Everett、11th、Couch、Burnside、10th、9th、North Park Blocks、MAX 站台，走到 4th 的牌楼，再经老霓虹招牌、餐馆和博物馆到兰苏园。书店只是中途一站。从兰苏园选「沿线漫步」会回走。
 
 - WASD 或左下摇杆步行，拖动画面转头，Shift 加速，V 右转，B 同机位切换白模和雨后暖光。接管方向会结束自动漫步。离路线太远时可另选起点。
-- 面对 12 米内的店面，或从四处指定的对街观景点看向目标店，按 E 或点店名阅读手记。到访和读过的店分别保存在当前域名的 `my-portland.pearl-chinatown.visits` 和 `my-portland.pearl-chinatown.shops`。P 拍照，H 隐藏操作栏，Esc 回到街区地图。地图可平移、缩放、转向和双击落地。
+- 面对 12 米内的店面，或从指定的对街观景点看向目标店，按 E 或点店名阅读手记。到访和读过的店分别保存在当前域名的 `my-portland.pearl-chinatown.visits` 和 `my-portland.pearl-chinatown.shops`。P 拍照，H 隐藏操作栏，Esc 回到街区地图。地图可平移、缩放、转向和双击落地。
 - 本版可在门外观察、读手记并查看地图地址。楼体、橱窗、兰苏园围墙和入口有碰撞。未开放室内、园内或点餐。街车为运行示意，未接时刻表，不能乘车。MAX 只做轨道和站台。步行路线服务于模型探索，不用于实地导航。
 
 ## 地图、坐标与许可
@@ -26,23 +26,35 @@
 先核路缘、路口中心距和建筑落位，再核店名、文字方向与邻店顺序。只有影响通行或遮挡店招时才调整植被。
 
 - 市政数据来自 [PBOT 道路数据](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer) 的 68 街道中心线、74 路缘、77 人行道、78 街角、61 坡道、201 标线和 224 杆位，以及 [BPS 建筑轮廓 48](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/48)。按[市府条款第六条](https://www.portlandmaps.com/bps/arpa/tos.pdf#page=3)，文件或元数据另有规定时从其规定，其余适用 [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1-0/)。下载时请求 EPSG:3857，逆投影到 WGS84，再转上面的局部米制网格。中心线属性 LENGTH 和楼高 AVG_HEIGHT 从英尺乘 0.3048。
-- 道路优先使用闭合路缘和人行道边界，路缘资料不全处保留 OSM 路网、车道数和道路类别估宽。374 组过街标线沿市府线段绘制，线宽和间距沿用 NW 23rd 的绘制规则。路面、碰撞、小地图和街口标尺共用同一批多边形。10th 与 Burnside 的六处坡道贴合街角曲线，另有 112 处直边坡道。点位有公开记录，坡宽、坡度和展开方式为近似。路灯、停放车辆和树木仍有程序补位。
+- 道路优先使用闭合路缘和人行道边界，路缘资料不全处保留 OSM 路网、车道数和道路类别估宽。374 组过街标线沿市府线段绘制，线宽和间距沿用 NW 23rd 的绘制规则。路面、碰撞、小地图和街口标尺共用同一批多边形。10th 与 Burnside 的六处坡道贴合街角曲线，另有 105 处直边坡道。点位有公开记录，坡宽、坡度和展开方式为近似。10th 与 Burnside 的路牌采用 224 杆位。Couch 两个路口的八个角使用 258 照明点作为信号杆位置的近似。
 - 标尺以水平平面为准。带街名的数值是两路口中心间的街段长度，绿色短线是垂直于中心线的路缘间宽度。数字来自 GIS 在游戏坐标系内的换算，保留两位小数便于回归比较，精度不代表现场误差。街口拐角和临街退界没有现场测量。
 
 | 街段 | PBOT LOCALID | 街长（米） | 部分断面宽度（米） |
 | --- | --- | ---: | --- |
 | NW 10th，Burnside 至 Couch | 114076 | 78.86 | 向北 14、35、55 米处依次为 10.94、12.81、9.14 |
 | NW 11th，Burnside 至 Couch | 138081 | 78.61 | 向北 30、60 米处为 10.95、10.98 |
-| NW Couch，10th 至 11th | 138004 | 78.17 | 向西 19、44 米处为 11.02、11.00 |
+| NW Couch，10th 至 11th | 138004 | 78.18 | 向西 19、44 米处为 11.02、11.00 |
 | W Burnside，10th 至 11th | 138084、138083 | 78.62 | 西行 18 米处 13.37，靠近 11th 处 13.38 |
 
 [生成脚本](survey.py) 记录 8 个街段的 14 个断面，保留路缘对象号和两端坐标。Burnside 靠近 11th 的模块式分隔缘不计为街边，10th 南端的 [Pod Plaza](https://www.portland.gov/transportation/planning/plazas/2023-plaza-report) 保留为步行岛。Powell’s 四栋相连建筑分别对照市府轮廓。北侧 Couch 店排、MadeHere、Dr. Martens、Shake Shack、Union Way 和 Buffalo Exchange 也按市府轮廓放置。Shake Shack 层数缺失，根据平均高度按一层显示。
 
-[新增门面表](retail.json) 保留 77 个地点的门牌、公开参考、朝向、字样与建筑关联。沿用 Pearl 片区已整理的店铺和橱窗资料，只采用当前地图有对应街墙的门面。门牌和店名依据公开资料，具体开间、字号、颜色、字体和商品陈列为手工近似。未逐家核实最新营业状态，也没有把店面当成可进入的商店。字形和陈列均由程序绘制，网页不载入参考照片。
+[新增门面表](retail.json) 保留 78 个地点的门牌、公开参考、朝向、字样与建筑关联。沿用 Pearl 片区已整理的店铺和橱窗资料，只采用当前地图有对应街墙的门面。门牌和店名依据公开资料，具体开间、字号、颜色、字体和商品陈列为手工近似。未逐家核实最新营业状态，也没有把店面当成可进入的商店。字形和陈列均由程序绘制，网页不载入参考照片。
 
 - 书店东南角采用[两面灯箱与红底副标题](https://beconfused.com/2026/powells-books-and-pdx/)，下层用常设欢迎语代替会变化的活动日期。[两处入口](https://www.travelportland.com/attractions/powells/)分别朝 Burnside 和 Couch。
 - Burnside 南侧由西向东为 [Buffalo Exchange](https://buffaloexchange.com/location/downtown-portland/)、[Union Way](https://images1.showcase.com/d2/dnxacgKasduk2aOaBiaaG8rU12-Labz6eZzFp5hNTtQ/document.pdf#page=1) 和 [Shake Shack](https://prod.shakeshack.com/location/west-end-portland-or)。商廊门头使用炭灰底和白色衬线字，入口下做凹进的木饰面。
-- [Brewery Blocks](https://www.envisionrealtyadvisorswest.com/copy-of-brewery-blocks) 的 Couch 北侧由西向东排列 Starbucks、bluemercury、7th Avenue、Reformation 和 Athleta。地图不把街区招商平面图当作精确的门宽测量。
+- [Brewery Blocks](https://www.envisionrealtyadvisorswest.com/copy-of-brewery-blocks) 的 Couch 北侧由西向东排列 Starbucks、bluemercury、7th Avenue、公寓门厅、Reformation 和 Athleta。招商平面图用于确认顺序，各门宽仍为估计。
+
+### 在书店门口和 Couch 街边复核尺度
+
+本地打开 [从书店看对街](http://127.0.0.1:5193/web/pearl-chinatown/#burnside) 或 [BIKETOWN](http://127.0.0.1:5193/web/pearl-chinatown/#biketown)。第一处在书店南入口外约 2.7 米，朝向餐厅门面。第二处面向东，按住 W 即可经过两家店。
+
+- **从 Powell’s 看 Shake Shack。** 标尺上的 13.37 米只指 Burnside 路缘之间的一处横断面。「量两店间距」连接书店南侧和餐厅北侧的门洞中心，局部坐标分别约为 (−173.67, 79.26)、(−195.08, 105.30)。两点东西相错约 21.4 米，南北相差约 26.0 米，平面直线约 33.7 米。店门按立面开间估算，实际过街还要绕到 10th 的斑马线。标尺、橱窗和门位共用同一份数据。
+- **广场和临街空间。** 依据 [PBOT 的 Pod Plaza 记录](https://www.portland.gov/transportation/planning/plazas/2023-plaza-report) 和 [2026 年 9 月路口参考](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.5229422,-122.6813267&heading=210&pitch=4&fov=83)，原 SW Oak 连接车道已经封闭。保留路缘之间的低位铺地，用桌椅、花盆、车架、公交站和立式灯箱分隔可走区域。根据 [Aria](https://www.ariainc.com/our-work/shake-shack-portland/) 和 [R&H](https://www.rhconst.com/projects/shake-shack/) 的照片，餐厅面向 Burnside 的黑色檐口、浅色砖墙和面向 10th 的木顶露台分别建模。露台伸出距离、菜单、广告和活动内容为示意。[Sizzle Pie](https://sizzlepie.com/locations/portland-downtown) 的三面街墙保留 OSM 轮廓，靠 10th 一侧墙线和出挑量仍待复核。
+- **Couch 两侧。** [2022 年雨天步行视频 5:25](https://www.youtube.com/watch?v=71TzpWNH1xs&t=325s) 从书店一侧拍向对面。由 11th 往东可以看到 Starbucks、bluemercury、7th Avenue、The Henry 公寓入口、Reformation 和 Athleta。按[门口参考](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=45.52370,-122.6818129&heading=328&pitch=-6&fov=74)区分 1037 的蓝色灯箱、1025 的玻璃雨篷和 1015 的白字及挑牌。沿街装设连续低篷，保留书店侧的砖柱、上层窗、红色入口和书柱。细部比例、照明和陈列为估算。
+- **双向车流夹在两排单车之间。** 对照[视频 5:46](https://www.youtube.com/watch?v=71TzpWNH1xs&t=346s)、[PBOT 1290](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer/1290)、[PBOT 62](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer/62) 和 [BIKETOWN 站点表](https://gbfs.biketownpdx.com/gbfs/en/station_information.json)。NW Couch at 11th 有 18 个共享泊位，书店侧有 12 个普通车架。采用市府停车区多边形确定长度和朝向，北侧泊位区中点与南侧车架区相对边缘间的净距约 6.1 米。模型停放 9 辆共享车。车架、橙色后轮罩和车篮参考 [PBOT 2026 年公布的新车](https://www.portland.gov/transportation/news/2026/4/20/news-release-biketown-upgrades-fleet-next-generation-bikes-kick-off)。仅核对站名和容量，未接入实时租车数据。
+- **行道树和路边停车。** 在书店周边叠加[行道树清册 1415](https://www.portlandmaps.com/od/rest/services/COP_OpenData_Environment/MapServer/1415)和 PBOT 210 车位、258 照明、58 计时器。按人行道、轨道、步行路径和建筑边界过滤，Couch 这段北侧采用 7 个树位、南侧 2 个。干径从英寸换算成米，树冠和车位占用为示意。其他街块仍有程序补位。
+- **路口和人流。** 参考 [PBOT 对 11th 和 Couch 过街方式的说明](https://www.portland.gov/transportation/news/2015/11/24/news-release-first-pedestrian-scramble-portland-goes-live-ahead) 和 [11th 步行视频 13:15](https://www.youtube.com/watch?v=BSmfLMD2znc&t=795s)。车辆全部停下时，行人可沿对角线过街。三个路口共用一套示意时钟，周期 68 秒，11th 和 Couch 的最后 18 秒为行人专用。灯头、支臂、相位时长、车速和人流密度均为设计值。书店周边设 90 位行人和顾客，其中 12 位落座、27 位沿信号过街。28 辆动态汽车和两辆街车在附近路段运行，视野内按距离显示。这些数量不代表实地统计。
+- 步行视高为 1.65 米。普通桌面画幅的水平视角约 78°，极宽或窄窗口限制垂直视角。脚步起伏随行进距离变化，系统选择减少动态效果后停用。场景参考来自不同年份，所有街景、视频和商户页面仅用于比对，游戏不加载其图片或视频。
 
 
 ## 门面核对记录
@@ -88,13 +100,25 @@ done
 npm run check
 ```
 
-- `build.py` 使用固定随机种子和仓库的街道几何工具。地图更新后须复核 OSM 对象 ID、墙面开口和步行路线。源数据在已忽略的 `references/`。商业门面逐面挂在建筑边上，开口后约 2.9 米内分别布置门窗、玻璃、陈列和后墙。书店书脊、样书、手袋、桌椅、灯和机台均有独立几何。
-- 细节按 72 米分块。约 244 米内加载，262 米外释放，近景约 91 米内增加陈列、枝叶与构件。静态墙体、路面和碰撞保留。公用行人动画仅在可通行的人行道生成短路线。白模以简化体标出静态障碍，暂停街车和行人。
+- `build.py` 使用固定随机种子和仓库的街道几何工具。地图更新后须复核 OSM 对象 ID、墙面开口和步行路线。源数据在已忽略的 `references/`。商业门面逐面挂在建筑边上，按不同门面在开口后约 2.9 至 4.0 米内分别布置门窗、玻璃、陈列和后墙。书店书脊、样书、手袋、桌椅、灯和机台均有独立几何。
+- 细节按 72 米分块。一般街块约 244 米内加载，高楼街块约 338 米内加载，超出相应距离 18 米释放，近景约 91 米内增加陈列与构件。保留静态墙体、路面和碰撞。背景行人仅在重点街口之外的人行道生成短路线，核心街口使用独立步行路径。白模以简化体标出静态障碍，暂停车辆和行人。
 - `shelf.py` 保留压缩的 `shelf.blend`，生成带倒角的橡木展架、`shelf.glb` 和 512 × 512 的 `shelf.png`。Blender 中 +Y 向店内，glTF 中 +Y 向上，+Z 朝街。Cycles 32 采样只计算两盏室内灯的直接及间接漫反射，不加入太阳或天空。独立 Light UV 用 Smart Project 展开，Three.js 绑定 `TEXCOORD_1`、`channel = 1`、sRGB、`flipY = false`。室外用实时太阳、天空、反射和局部阴影。距书店中心约 109 米内才加载展架，134 米外释放。其他店复用原街区的橱窗光照素材。只对书架模块做了预览烘焙，未做全街生产级烘焙、逐像素 UV 重叠检查和整街同机位 Cycles 对照。
 
 ## 验收记录
 
-2026-12-14 的专项测试覆盖各街段衔接、14 个断面中间及两侧地表、街角坡道、所有门面透视、街边落点、招牌顺序和图集重叠。以下为旧版本验收记录。
+2026-12-14，Apple M2、桌面 Chrome 159.0.8154.59，1440 × 900，设备像素比 1。本地生产预览使用 Pages 路径，关闭浏览器网络缓存。首帧时间从导航开始算到首次 WebGL 绘制后的动画帧，传输量按导航和资源的 transferSize 累加。每次用 3.6 秒的动画帧间隔抽样，结果受机器和网络条件影响。未在公开站点或其他硬件上实测此版本。
+
+| 入口 | 首帧（毫秒） | 传输量（KiB） | 短时帧率 |
+| --- | ---: | ---: | ---: |
+| Powell’s | 893 | 1,102 | 60.2 |
+| BIKETOWN | 867 | 1,102 | 60.0 |
+| 一日精华游的书店引导 | 626 | 1,102 | 60.2 |
+| 咖啡路线的 Fuller’s 引导 | 852 | 685 | 60.1 |
+
+- 从 BIKETOWN 以 W 沿人行道东行的 3.6 秒样本约 60.2 fps，最慢帧间隔约 32 毫秒。另用键盘沿店排走到 10th。检查鼠标转向、手记、两条路线的暂停、继续和到达、街区地图、白模及雨后暖光。标尺的 20 米基线读数为 20.00 米，门洞间直线为 33.7 米。
+- `npm run check` 通过 90 项测试。覆盖全部 16 个起点、8 个街段、14 个断面中间及两侧地表、街角坡道、门面透视、店招顺序、图集重叠、候车和斜向过街。另按每秒 20 步模拟 14 个信号周期，未发现汽车和街车交叠或斜向放行时汽车进入交叉口中心。信号和客流为模拟，未还原现场逐秒时刻。
+
+以下为旧版本验收记录。
 
 2026-12-13，Apple M2、macOS 26.5.1、Codex 内置浏览器。生产预览运行 `npm run preview -- --host 127.0.0.1 --port 5293 --strictPort`，入口末尾加 `?profile#powells` 或 `?profile#gateway`。数据仅显示在本页，不向服务器上报。
 

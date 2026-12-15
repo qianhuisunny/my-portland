@@ -10,6 +10,7 @@ import {
   blocks,
   collision,
   gateAngle,
+  inPlaza,
   map,
   pillars,
   rise,
@@ -27,6 +28,7 @@ import { lettering } from '../web/pearl-chinatown/lettering.js'
 import { massing, trail } from '../web/pearl-chinatown/massing.js'
 import { cases } from '../web/pearl-chinatown/storefront.js'
 import { services } from '../web/pearl-chinatown/streetcar.js'
+import { motorTraffic } from '../web/pearl-chinatown/flow.js'
 
 const { terrain, open } = collision()
 
@@ -86,7 +88,7 @@ test('All curb profiles match the ground under the player and the marked sidewal
   for (const shop of shops) {
     const f = windows.find((w) => w.shop === shop)
     const view = storefrontView(f, open, (x, z) => rise(x, z) + terrain.height(x, z))
-    assert.ok(view && open(...view) && terrain.height(...view) > 0.16, shop.id)
+    assert.ok(view && open(...view) && (terrain.height(...view) > 0.16 || inPlaza(...view)), shop.id)
     assert.equal(visibleShop(view[0], view[1], Math.atan2(-view[2], -view[3])), shop)
   }
 })
@@ -108,7 +110,36 @@ test('Street-facing names, order and sign textures follow the two sides of the b
   assert.equal(face('dr-martens').shop.address, '2 NW 10th Ave')
   assert.ok(face('dr-martens').z > face('madehere').z)
   const rects = []
-  for (const id of ['marquee', 'books', 'used', 'hung', ...shops.filter((s) => s.retail).map((s) => s.id)]) {
+  for (const id of [
+    'marquee',
+    'books',
+    'used',
+    'hung',
+    'ride',
+    'rideBack',
+    'frameLeft',
+    'frameRight',
+    'bikeMarker',
+    'shackPole',
+    'serum',
+    'refWindow',
+    'refBlade',
+    'bluemercuryBlade',
+    'bus20',
+    'pizzaBlade',
+    'usedBlade',
+    'forest',
+    'powellsCouch',
+    'coffeeRound',
+    'lobby',
+    'furniture',
+    'meter',
+    'athlete',
+    'silk',
+    'athletaFlag',
+    ...Array.from({ length: 5 }, (_, i) => 'cover' + i),
+    ...shops.filter((s) => s.retail).map((s) => s.id),
+  ]) {
     const [x, y, w, h] = atlas.rect(id)
     assert.ok(x >= 0 && y >= 0 && x + w <= 4096 && y + h <= 4096, id)
     assert.ok(!rects.some(([l, t, r, b]) => x < r && x + w > l && y < b && y + h > t), id)
@@ -148,12 +179,14 @@ test('All starts join the route without crossing a wall, moving tram or street f
     const [x, z] = p.view,
       pos = { x, z }
     const cars = services()
-    const occupied = (u, v) => cars.some((c) => c.contains(u, v))
+    const traffic = motorTraffic()
+    const occupied = (u, v) => traffic.occupied(u, v) || cars.some((c) => c.contains(u, v))
     const walk = guidedWalk(pos, open, occupied, track)
     assert.ok(open(x, z) && walk.start(), p.id)
     let steps = 0
     while (walk.active && steps++ < 22500) {
-      for (const c of cars) c.step(0.05, pos.x, pos.z)
+      for (const c of cars) c.step(0.05, pos.x, pos.z, steps * 0.05, traffic.cars)
+      traffic.step(0.05, steps * 0.05, pos.x, pos.z, cars)
       assert.ok(!occupied(pos.x, pos.z), p.id)
       walk.move(0.1125)
     }

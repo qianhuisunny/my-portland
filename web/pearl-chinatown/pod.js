@@ -14,8 +14,8 @@ export function sculpture(parent, clay = false) {
     ? new T.MeshLambertMaterial({ color: 0xeeeae1 })
     : new T.MeshStandardMaterial({
         color: 0xc0c1b8,
-        roughness: 0.34,
-        metalness: 0.68,
+        roughness: 0.39,
+        metalness: 0.37,
         envMapIntensity: 1.23,
       })
   const weight = clay

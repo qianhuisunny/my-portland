@@ -27,7 +27,7 @@ def bbox(a, b, c, d):
 
 
 def url(n):
-    service = "Property" if n == 48 else "Transportation"
+    service = {48: "Property", 1415: "Environment"}.get(n, "Transportation")
     return f"https://www.portlandmaps.com/od/rest/services/COP_OpenData_{service}/MapServer/{n}/query"
 
 
@@ -49,6 +49,12 @@ def params(area):
 
 AREA = bbox(-584, -492, 742, 295)
 COLUMNS = {
+    58: "AssetID",
+    62: "AssetID",
+    210: "UseCode",
+    258: "",
+    1290: "BikeParkType,NumberRacks",
+    1415: "FUNCTIONAL_TYPE,DIAMETER",
     74: "CurbType,CurbStyle,Width",
     77: "SidewalkType,Material",
     78: "",
@@ -201,6 +207,101 @@ def sections(data):
     data["sections"] = sorted(result)
 
 
+def street_edges(data, walls, pavement, asphalt, rail, route):
+    """Use actual curb occupancy around Powell's, including the two opposing bike bays."""
+
+    def couch(p):
+        return -233.3 < p.x < -169 and 2.7 < p.y < 19.2
+
+    def tenth(p):
+        return -168.2 < p.x < -151.6 and 19.3 < p.y < 79
+
+    def eleventh(p):
+        return -244 < p.x < -231 and 21 < p.y < 80
+
+    def patio(p):
+        return -209 < p.x < -164 and 97.6 < p.y < 124
+
+    def mapped(p):
+        return couch(p) or eleventh(p) or tenth(p) or patio(p)
+
+    # Remove old estimated parked cars protruding into the travelled
+    # lanes on the neighbouring approaches along Couch.
+    def encroaches(x, z, _angle):
+        return -350 < x < -15 and abs(z - (10.44 - (x + 161.471) * 0.024)) < 3.64
+
+    data["cars"] = [c for c in data["cars"] if not mapped(Point(c[:2])) and not encroaches(*c)]
+    data["trees"] = [c for c in data["trees"] if not mapped(Point(c[:2]))]
+    data["fixtures"] = [c for c in data["fixtures"] if c[2] != "lamp" or not mapped(Point(c[:2]))]
+    # Rotation follows the street axis. Keep the model footprint off rails,
+    # platforms and curb returns even where the inventory uses older bays.
+    for p, a in features(210):
+        if not (couch(p) or tenth(p) or eleventh(p)) or a["UseCode"] not in ("M", "D"):
+            continue
+        if couch(p):
+            angle = -0.026 + (math.pi if p.y < 11 else 0)
+        elif tenth(p):
+            angle = -math.pi / 2 - 0.024
+        else:
+            angle = math.pi / 2 - 0.028
+        x, z = p.coords[0]
+        dx, dz = math.cos(angle) * 2.18, math.sin(angle) * 2.18
+        body = LineString([(x - dx, z - dz), (x + dx, z + dz)]).buffer(0.96, cap_style="flat")
+        if asphalt.contains(body) and body.distance(rail) > 1.36 and body.distance(route) > 0.46:
+            data["cars"].append([x, z, angle])
+
+    # PPR records diameter in inches. Store trunk diameter in metres. A
+    # missing or conflicting point never displaces a wall or a walking line.
+    for p, a in features(1415):
+        if not mapped(p) or not pavement.contains(p) or walls.distance(p) < 0.52:
+            continue
+        diameter = max(0.05, (a["DIAMETER"] or 3) * 0.0254)
+        if route.distance(p) < 0.35 + diameter / 2:
+            continue
+        angle = -0.026 if couch(p) else (0.357 if patio(p) else 1.545)
+        data["trees"].append([p.x, p.y, 0, diameter, angle])
+
+    for layer, kind in [(258, "twin"), (58, "meter")]:
+        for p, _ in features(layer):
+            if (
+                not mapped(p)
+                or not pavement.contains(p)
+                or walls.distance(p) < 0.4
+                or route.distance(p) < 0.46
+            ):
+                continue
+            if min(p.distance(Point(q[:2])) for q in data["corners"]) < 1.15:
+                continue
+            angle = -0.026 if couch(p) or patio(p) else 1.545
+            data["fixtures"].append([p.x, p.y, kind, angle])
+
+    # GBFS points to the station, near its eastern end. Layer 1290 gives
+    # its full footprint in the parking lane. The ordinary racks opposite
+    # have individual point records in 62, unlike the orange docking row.
+    bays = {}
+    for g, a in features(1290):
+        if couch(g.centroid):
+            ring = list(g.exterior.coords)[:-1]
+            edge = max(zip(ring, ring[1:] + ring[:1]), key=lambda e: math.dist(*e))
+            (x, z), (u, v) = sorted(edge)
+            length = math.hypot(u - x, v - z)
+            bays[a["BikeParkType"]] = [
+                g.centroid.x,
+                g.centroid.y,
+                math.atan2(v - z, u - x),
+                length,
+                g.area / length,
+                a["NumberRacks"],
+            ]
+    racks = sorted([p.x, p.y] for p, _ in features(62) if couch(p) and 15 < p.y < 17 and p.x < -213.7)
+    assert len(racks) == bays["CORRAL"][5] == 12 and bays["BSHARE"][5] == 18
+    data["bikeBays"] = dict(share=bays["BSHARE"], corral=bays["CORRAL"], racks=racks)
+    # Mark the former SW Oak slip as pedestrian space, not a fifth traffic
+    # lane. Keep the depression between the two surviving municipal curbs.
+    throat = Polygon([(-198.9, 97.46), (-166.28, 96.67), (-165.06, 113.76), (-198.9, 101.27)])
+    return throat.intersection(asphalt).buffer(0).simplify(0.035)
+
+
 # Asset IDs survive changes to the service's OBJECTIDs. Both street
 # blades share the signal pole. Names and orientations follow the grid.
 def corner_signs():
@@ -213,6 +314,20 @@ def corner_signs():
     ]:
         p = poles[asset]
         yield p.x, p.y, angle, "W Burnside St", direction + " 10th Ave"
+
+    # PBOT 54 describes an intersection, not individual signal poles.
+    # Use the closest inventoried light posts (258) as approximate anchors
+    # on these eight corners. The heads and their reaches are estimates.
+    lights = [p for p, a in features(258)]
+    for street, anchors in [
+        ("NW 11th Ave", [(-249.73, 6.39), (-229.71, 6.09), (-228.19, 18.77), (-250.26, 19.05)]),
+        ("NW 10th Ave", [(-167.32, -0.47), (-153.91, 0.07), (-153.42, 18.97), (-167.73, 19.64)]),
+    ]:
+        for i, xy in enumerate(anchors):
+            control = Point(xy)
+            p = min(lights, key=lambda q: q.distance(control))
+            assert p.distance(control) < 0.45
+            yield p.x, p.y, (math.pi if i in (1, 2) else 0) - 0.026, "NW Couch St", street
 
 
 def paving(data, bounds, old, walls):
@@ -241,7 +356,11 @@ def paving(data, bounds, old, walls):
     # Preserve off-street driveways and service lanes in the block interior.
     links = union_all([l for l, a in features(68) if a["FULL_NAME"]])
     corridor = links.buffer(11, quad_segs=4)
-    reach = old.buffer(4.5, quad_segs=3)
+    # OSM no longer routes vehicles through the closed slip at Pod Plaza.
+    # Retain the depressed bed between its two PBOT curbs all the way
+    # across, including the middle beyond the reach of an active road.
+    pocket = Polygon([(-201.1, 96), (-164.65, 96), (-164.65, 114.8), (-201.1, 101.2)])
+    reach = old.buffer(4.5, quad_segs=3).union(pocket)
     extension = edges.buffer(5.5, quad_segs=3).difference(edges)
     road = old.difference(edges.intersection(corridor)).union(
         extension.intersection(reach).intersection(corridor)

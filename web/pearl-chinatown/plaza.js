@@ -7,8 +7,8 @@ const steel = 0x323235,
   umber = 0x674635,
   cedar = 0xb9794c,
   white = 0xc3c1b7,
-  clay = 0xb74928,
-  olive = 0x858144
+  clay = 0x28574b,
+  olive = 0x526543
 
 function rack(f, blue) {
   const c = blue ? 0x254a80 : 0x869398
@@ -94,7 +94,7 @@ function bed(f, width, depth, near, concrete, random) {
         const x = wide ? p : s * (width * 0.5),
           z = wide ? s * (depth * 0.5) : p
         f.box(
-          [0x898b46, 0x959248, 0x98904c, 0x8b894d][i % 4],
+          [0x4d6244, 0x576d4b, 0x5f6d47, 0x586d46][i % 4],
           x,
           h * 0.55,
           z,
@@ -151,6 +151,46 @@ function chairBench(f, low, near, w) {
   f.link(0x213e38, 0.051, [-0.968, 0.915, -0.321], [0.968, 0.915, -0.321])
 }
 
+function lightbox(f) {
+  const c = 0x262729
+  f.box(c, 0, 1.55, 0, 0.234, 3.09, 0.201)
+  f.box(c, 0, 3.545, 0, 2.45, 1.244, 0.281)
+  f.box(0xcfcfc8, 0, 3.545, 0, 2.348, 1.156, 0.301)
+  for (const side of [-1, 1]) {
+    f.brand('shackPole', 0, 3.545, 0.155 * side, 2.319, 1.125, side < 0 ? Math.PI : 0)
+  }
+  f.box(c, 0, 2.891, 0, 0.417, 0.113, 0.288)
+}
+
+function publicTable(f, near) {
+  const blue = 0x138a9e
+  for (const end of [-1, 1]) {
+    f.box(0x115d76, end * 0.623, 0.072, 0, 0.105, 0.138, 1.491)
+    f.box(blue, end * 0.623, 0.396, 0, 0.12, 0.657, 0.103)
+    f.box(blue, end * 0.623, 0.368, 0, 0.092, 0.072, 1.342)
+    for (const side of [-1, 1]) {
+      f.link(blue, 0.066, [end * 0.62, 0.7, side * 0.263], [end * 0.62, 0.093, side * 0.681])
+      f.box(blue, end * 0.621, 0.251, 0.602 * side, 0.084, 0.323, 0.093)
+    }
+  }
+  for (const k of [-1, 0, 1]) {
+    const n = near ? (k ? 4 : 7) : 1,
+      d = k ? 0.296 : 0.724,
+      h = k ? 0.446 : 0.748
+    for (let i = 0; i < n; i++)
+      f.box(
+        i % 2 ? 0x28a7b6 : 0x259ead,
+        0,
+        h,
+        0.603 * k + d * ((i + 0.5) / n - 0.5),
+        1.826,
+        0.049,
+        d / n - 0.004,
+      )
+    f.box(0x107f99, 0, h - 0.038, 0.603 * k, 1.823, 0.055, d - 0.019)
+  }
+}
+
 function strand(f, ax, az, bx, bz, base, sag) {
   const n = Math.max(3, Math.ceil(Math.hypot(bx - ax, bz - az) * 1.23))
   const pt = (i) => {
@@ -165,12 +205,14 @@ function strand(f, ax, az, bx, bz, base, sag) {
   }
 }
 
-export function plaza(batch, near) {
+export function plaza(batch, near, terrain) {
   const random = randomStream(5440)
   for (const [kind, x, z, a, w, d] of streetFurniture) {
-    const f = batch.frame(x, z, a, rise(x, z) + 0.199)
+    const f = batch.frame(x, z, a, rise(x, z) + terrain.height(x, z) + 0.004)
     if (kind === 'rack' || kind === 'blue') rack(f, kind === 'blue')
     else if (kind === 'planter' || kind === 'concrete') bed(f, w, d, near, kind === 'concrete', random)
+    else if (kind === 'shackPole') lightbox(f)
+    else if (kind === 'public') publicTable(f, near)
     else if (kind === 'ping') tableTennis(f, near)
     else if (kind === 'table' || kind === 'picnic') patioTable(f, kind === 'picnic', near)
     else if (kind === 'rock') {
@@ -179,9 +221,8 @@ export function plaza(batch, near) {
         f.part('rod', 0xc9c0ac, 0.025 * j, 0.054 * j + 0.041, 0, w * r, 0.104, d * r)
       }
     } else if (kind === 'bus') {
-      f.rod(0x314c85, 0, 1.5, 0, 0.083, 3)
-      for (const k of [-1, 1])
-        f.sign('BUS', 0, 2.33, 0.06 * k, 0.51, 0.38, '#204b88', '#ffffff', k === 1 ? 0 : Math.PI)
+      f.rod(0x264d93, 0, 1.28, 0, 0.079, 2.56)
+      for (const k of [-1, 1]) f.brand('bus20', 0, 2.33, 0.048 * k, 0.622, 0.916, k === 1 ? 0 : Math.PI)
     } else if (kind === 'pot') pot(f, w, random)
     else if (kind === 'bench' || kind === 'seat') chairBench(f, kind === 'seat', near, w)
     else if (kind === 'bin') {
@@ -197,11 +238,14 @@ export function plaza(batch, near) {
       }
     }
   }
+  // A level roof and wires on a sloping plaza require variable posts.
+  const datum = rise(-182.65, 110.28) + terrain.height(-182.65, 110.28)
   for (const [x, z] of poles) {
-    const f = batch.frame(x, z, 0, 6.462)
-    f.box(steel, 0, 1.789, 0, 0.115, 4.67, 0.126)
+    const base = rise(x, z) + terrain.height(x, z)
+    const h = datum + 3.768 - base
+    batch.frame(x, z, 0, base).box(steel, 0, h / 2 - 0.017, 0, 0.141, h + 0.053, 0.144)
   }
-  const f = batch.frame(-182.65, 110.28, -0.028, 6.65)
+  const f = batch.frame(-182.65, 110.28, -0.028, datum)
   for (const y of [0.89, 1.06]) f.box(umber, 0, y, 4.75, 0.08, 0.072, 9.06)
   // Horizontal battens are staggered, revealing the planter and glazed dining room.
   for (let k = 0; k < 7; k++) {
@@ -210,10 +254,10 @@ export function plaza(batch, near) {
       f.box(k % 2 ? cedar : bronze, 0, 3.477 - 0.21 * k, 1.885 + i * 2.786, 0.107, 0.117, 2.714)
     }
   }
-  const t = batch.frame(0, 0, 0, 6.65)
+  const t = batch.frame(0, 0, 0, datum)
   const lines = [
     [-182.56, 111.13],
-    [-169.86, 115.27],
+    [-170.54, 115.1],
     [-182.34, 119.47],
     [-169.53, 121.13],
     [-182.25, 122.86],

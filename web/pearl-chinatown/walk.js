@@ -37,7 +37,7 @@ export function start(journey) {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
-  const eye = new T.PerspectiveCamera(65, 1, 0.105, 400),
+  const eye = new T.PerspectiveCamera(52, 1, 0.105, 400),
     pos = eye.position
   const overview = new T.OrthographicCamera(-1, 1, 1, -1, 1, 4200)
   const controls = new MapControls(overview, canvas)
@@ -81,7 +81,9 @@ export function start(journey) {
   function resized() {
     renderer.setSize(innerWidth, innerHeight, false)
     eye.aspect = innerWidth / innerHeight
-    eye.fov = eye.aspect < 0.8 ? 80 : 65
+    // Keep the shop across a narrow street at a natural viewing angle,
+    // including on wide desktop monitors. The world scale stays 1 m.
+    eye.fov = T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(0.81 / eye.aspect)), 42, 59)
     eye.updateProjectionMatrix()
     const k = 530 / mapWidth()
     Object.assign(overview, {
@@ -167,6 +169,7 @@ export function start(journey) {
     yaw = Math.atan2(-dx, -dz)
     pitch = p
     total = 0
+    stride = swing = 0
     return true
   }
   function land(id) {
@@ -304,7 +307,7 @@ export function start(journey) {
   el('dismiss').onclick = () => photo.close()
   function snapshot() {
     release()
-    render(eye, mode, pos.x, pos.z)
+    drawStreet()
     el('save').download = 'Portland-' + nearest.id + '.jpg'
     photo.querySelector('img').src = el('save').href = canvas.toDataURL('image/jpeg', 0.94)
     photo.showModal()
@@ -387,6 +390,29 @@ export function start(journey) {
       pitch = 0.026
     }
   })
+  // Step length is a physical distance. A small rise and fall at
+  // footfall comes to rest when you stop, including on guided walks.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let stride = 0,
+    swing = 0
+  function walkView(dt, metres) {
+    stride = (stride + (metres * Math.PI) / 0.765) % (4 * Math.PI)
+    const moving =
+      mode === 'gold' && !reduceMotion.matches ? Math.min(1, metres / Math.max(0.0001, dt * 1.45)) : 0
+    swing += (moving - swing) * (1 - Math.exp(-dt * 10.8))
+    if (swing < 0.002) swing = 0
+    else refresh()
+  }
+  function drawStreet() {
+    const x = pos.x,
+      y = pos.y,
+      z = pos.z
+    const sway = swing * 0.012 * Math.sin(stride * 0.5)
+    pos.set(x + Math.cos(yaw) * sway, y - Math.cos(stride * 2) * swing * 0.013, z - Math.sin(yaw) * sway)
+    eye.rotation.set(pitch, yaw, 0, 'YXZ')
+    render(eye, mode, x, z)
+    pos.set(x, y, z)
+  }
   const entry = journey.entry
   if (entry && place(entry.x, entry.z, entry.dx, entry.dz, entry.pitch)) el('auto').click()
   else {
@@ -412,7 +438,8 @@ export function start(journey) {
       }
       return
     }
-    if (mode === 'gold' && advance(dt, pos.x, pos.z)) refresh()
+    if (mode === 'gold' && advance(dt, pos.x, pos.z, yaw, pitch)) refresh()
+    const lastTotal = total
     const vector = new T.Vector3(
       k('d') - k('a') + stick.x,
       0,
@@ -441,14 +468,14 @@ export function start(journey) {
       } else guide()
       refresh()
     }
+    walkView(dt, total - lastTotal)
     const dy = height(pos.x, pos.z) + 1.65 - pos.y
     if (Math.abs(dy) > 0.001) {
       pos.y += dy * (1 - Math.exp(-dt * 17))
       refresh()
     }
     if (dirty) {
-      eye.rotation.set(pitch, yaw, 0, 'YXZ')
-      render(eye, mode, pos.x, pos.z)
+      drawStreet()
       hud()
       measure()
       dirty = false

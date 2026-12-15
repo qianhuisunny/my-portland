@@ -60,14 +60,13 @@ export function retail(batch, o, near) {
     sill: shade ? 0.404 : 0.163,
     display: displayFor(shop),
   })
-  const corner = ['shake-shack', 'union-way', 'dr-martens', 'buffalo-exchange'].includes(id)
+  const corner = id === 'buffalo-exchange'
   const width = corner
-    ? Math.min(w * 0.88, id === 'dr-martens' ? 4.6 : id === 'buffalo-exchange' ? 5.2 : 7.8)
+    ? Math.min(w * 0.88, 5.2)
     : Math.min(w - 0.16, Math.max(2.189, Math.min(hall ? 6.12 : 4.876, w * 0.74)))
   const angle = shade ? 0.275 : 0.102
   const projection = hall ? 1.98 : shade ? 1.07 : 0.163
-  const h =
-    id === 'dr-martens' || id === 'buffalo-exchange' ? 1.1 : hall ? 0.864 : Math.min(0.814, width * 0.234)
+  const h = corner ? 1.1 : hall ? 0.864 : Math.min(0.814, width * 0.234)
   const y = 3.5 + (shade ? 0.066 : 0.148)
   // Even at a distance a shell has a sign, floor, reveals and a back wall.
   f.box(trim, 0, 3.421, 0.054, w, 0.511, 0.184)
@@ -81,18 +80,6 @@ export function retail(batch, o, near) {
   if (near && corner) {
     const number = shop.address.split(' ')[0]
     f.sign(number, entry, 2.68, 0.122, 0.583, 0.214, '#222622', '#fffdf0')
-    if (id === 'dr-martens') {
-      for (let i = 0; i < 25; i++)
-        f.box(
-          0xffc72e,
-          -width / 2 + ((i + 0.5) * width) / 25,
-          y - 0.6,
-          projection + 0.159,
-          0.127,
-          0.02,
-          0.021,
-        )
-    }
   }
   if (!near) return
   f.box(frame, 0, 3.203, 0.164, w, 0.048, 0.068)

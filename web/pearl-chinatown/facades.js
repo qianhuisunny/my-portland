@@ -1,8 +1,11 @@
 import { iron, cream } from '../city/kit.js'
 import { rise, along } from './district.js'
 import { gardenRoof } from './landmarks.js'
+import { henry } from './couch.js'
+import { airwair, paintedWalls, pizzaCorner } from './burnside.js'
+import { westEnd } from './west-end.js'
 import { retail } from './retail.js'
-import { storefront } from './storefront.js'
+import { storefront, northBooks } from './storefront.js'
 
 function arch(f, t, y, r, color) {
   const p = (j) => [t + Math.cos((j * Math.PI) / 13) * r, y + Math.sin((j * Math.PI) / 13) * r, 0.163]
@@ -31,6 +34,7 @@ function industrial(f, w, b, near) {
 
 export function facade(batch, b, exposed, near) {
   if (b.garden) return gardenRoof(batch, b)
+  paintedWalls(batch, b, near)
   const theater = b.id === 152298037,
     warehouse = b.id === 166904324
   for (const [i, e] of b.sides.entries()) {
@@ -38,6 +42,27 @@ export function facade(batch, b, exposed, near) {
     const aboveBooks = (b.id === 681305111 && side === 'E') || (b.id === 681305113 && side === 'S')
     if (!exposed.includes(i) && !e.openings.length && !aboveBooks) continue
     if (w < 2.1) continue
+    if (b.id === 207232889 && e.side !== 'N') {
+      airwair(batch, b, e, near)
+      continue
+    }
+    if (b.id === 248180972) {
+      pizzaCorner(batch, b, e, near)
+      continue
+    }
+    if (e.openings[0]?.lintel) {
+      storefront(batch, e.openings[0], near)
+      northBooks(batch, b, e, near)
+      continue
+    }
+    if (e.lobby) {
+      henry(batch, b, e, near)
+      continue
+    }
+    if (b.id === 321768746) {
+      westEnd(batch, b, e, near)
+      continue
+    }
     const f = batch.frame(x, z, a, b.base)
     const n = Math.max(1, Math.round(w / (warehouse ? 4.32 : theater ? 4.1 : 3.82)))
     const d = w / n

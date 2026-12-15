@@ -46,8 +46,9 @@ export const walks = {
       'Follow 10th south, round the corner and look back at the bookstore sign.',
     ],
     path: [
-      [-166.94, 61],
-      [-166.25, 75],
+      [-167.78, 61],
+      [-167.44, 75],
+      [-167.23, 79.88],
       [-166.9, 82.6],
       [-166.12, 98.32],
       [-150.3, 97.63],

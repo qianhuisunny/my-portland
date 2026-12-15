@@ -194,7 +194,9 @@ platform = union_all(pads)
 lawn = union_all(parks).difference(union_all(paths)).difference(asphalt).difference(walls)
 parking = union_all(lots).difference(walls).difference(asphalt).difference(lawn)
 # Continuous pavement right up to the shops. Round curb returns, keep actual park paths.
-pavement = bounds.difference(union_all([asphalt, parking, lawn, platform])).simplify(0.055)
+# Do not simplify the land side a second time. Both surfaces must meet
+# the same curb vertices, especially around the tight returns at Pod Plaza.
+pavement = bounds.difference(union_all([asphalt, parking, lawn, platform]))
 
 crossings = survey.markings(data, bounds, asphalt, lines)
 intersections = {p: m for p, m in junctions.items() if len(m) >= 2 and bounds.contains(Point(p))}
@@ -276,7 +278,7 @@ for node in root.findall("node"):
 data["mappedTrees"] = len(data["trees"])
 for (x, z), m in intersections.items():
     (first, (a, w)), (second, (b, h)) = list(m.items())[:2]
-    if math.hypot(x + 159.39, z - 89.27) < 12:
+    if min(math.hypot(x - u, z - v) for u, v in [(-159.39, 89.27), (-161.31, 10.51), (-239.31, 13.07)]) < 12:
         continue
     if abs(math.sin(a - b)) < 0.7:
         continue
@@ -370,6 +372,10 @@ for poly in rings(parking):
                 if rng.random() < 0.42:
                     data["cars"].append([x, z, math.pi / 2])
 
+pocket = survey.street_edges(data, walls, pavement, asphalt, rail, route)
+data["podWalk"] = list(rings(pocket))
+data["bikeBays"] = {key: compact(value) for key, value in data["bikeBays"].items()}
+
 # Fit an estimated curb ramp only on a long, unobstructed straight return.
 # Store the two unit axes' components directly to keep the kerb cut aligned.
 curbs = []
@@ -382,7 +388,6 @@ for poly in rings(pavement):
 curb_index = STRtree(curbs)
 fixtures = STRtree([Point(x, z) for group in posts.values() for x, z in group])
 cuts = survey.corner_aprons(data, pavement, asphalt)
-data["turf"] = list(rings(Polygon(data["plaza"]).intersection(pavement).difference(union_all(cuts))))
 prepare(asphalt)
 ramp_survey = STRtree([p for p, _ in survey.features(61)])
 for _, a, b in data["cross"]:
