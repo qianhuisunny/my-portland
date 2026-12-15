@@ -10,6 +10,9 @@ const left = -270,
 export const fromPlan = (u, v) => [left + (width * u) / px, top + (height * v) / px]
 export const distance = ([x, z], [u, v]) => Math.hypot(u - x, v - z)
 const project = ([x, z]) => [(x - left) * px, (z - top) * px]
+export function onPlan(x, z) {
+  return x >= left && x <= left + width / px && z >= top && z <= top + height / px
+}
 const section = (id) => map.sections.find((row) => row[0] === id)
 const green = '#116552',
   red = '#b43b1b',
@@ -76,9 +79,11 @@ function background(canvas) {
     c.lineWidth = 1.7
     c.stroke()
     c.setLineDash([])
-    if (id !== 138083) {
+  }
+  for (const id of [138081, 114076]) {
+    for (const p of section(id)[4]) {
       c.beginPath()
-      c.arc(...project(path[0]), 4.4, 0, 2 * Math.PI)
+      c.arc(...project(p), 4.4, 0, 2 * Math.PI)
       c.fillStyle = ink
       c.fill()
     }
@@ -90,8 +95,23 @@ function background(canvas) {
   label('Powell’s', [-209, 41.5], 25)
   label('CITY  OF  BOOKS', [-209, 46.6], 11)
   label('1005 W Burnside St', [-209, 52], 12)
-  label('主入口 ↓', [-176, 76], 12, red)
-  label('↑ Couch 入口', [-222, 23], 12, red)
+  // Keep the door marker on the facade and the label clear of the
+  // southernmost curb width. Locations are the model's door bays.
+  function entrance(name, textAt, from, door) {
+    label(name, textAt, 12, red)
+    c.beginPath()
+    c.moveTo(...project(from))
+    c.lineTo(...project(door))
+    c.lineWidth = 1.6
+    c.strokeStyle = red
+    c.stroke()
+    c.beginPath()
+    c.arc(...project(door), 3, 0, 2 * Math.PI)
+    c.fillStyle = red
+    c.fill()
+  }
+  entrance('主入口', [-190, 75.4], [-185, 76.3], [-173.67, 79.26])
+  entrance('Couch 入口', [-220, 24], [-222, 22.3], [-223, 19.68])
   label('Dr. Martens', [-134, 71])
   label('MadeHere', [-135, 31])
   label('Buffalo Exchange', [-221, 105], 10)
@@ -103,7 +123,7 @@ function background(canvas) {
   }
   const [, a, b] = section(138084)[5][0]
   span(c, a, b, green)
-  label(distance(a, b).toFixed(2) + ' m', [-170.5, 93.4], 13, green)
+  label(distance(a, b).toFixed(2) + ' m', [-184.2, 93.7], 13, green)
   span(c, [-266, 107], [-246, 107], ink)
   label('20 m', [-256, 103.5])
   label('N ↑', [-263, -5.5], 16)

@@ -5,7 +5,7 @@ import { guidedWalk } from '../city/guide.js'
 import { map, visibleShop, windows, storefrontView, track } from './district.js'
 import { environment } from './render.js'
 import { minimap } from './minimap.js'
-import { surveyPlan } from './survey-plan.js'
+import { onPlan, surveyPlan } from './survey-plan.js'
 import { profile } from './profile.js'
 
 const el = (id) => document.getElementById(id)
@@ -321,6 +321,7 @@ export function start(journey) {
       }
       if (d < 16 && remember(visited, 'visits', place.id)) progress()
     }
+    el('ruler').hidden = !onPlan(x, z)
     const shop = mode === 'gold' && visibleShop(x, z, yaw)
     reading = shop || (distance < 27 ? nearest : null)
     el('info').disabled = !reading
