@@ -52,7 +52,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
     prevReport = '',
     last = 0
   const pos = camera.position,
-    guide = follow(pos, open),
+    guide = callbacks.journey.guide(follow(pos, open), pos, open),
     held = new Set()
   const root = new T.Group()
   world.add(root)
@@ -102,6 +102,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
   }
   function fromHash() {
     const key = location.hash.slice(1)
+    if (key) callbacks.journey.leave()
     const shop = shops.find(
       (s) => key === 'shop-' + s.id || key === 'shop-' + s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
     )
@@ -112,7 +113,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
   }
   function toggle() {
     if (guide.active) guide.stop()
-    else if (!guide.start()) return callbacks.menu(true)
+    else if (!guide.start()) return callbacks.journey.entry ? undefined : callbacks.menu(true)
     else pitch = 0.017
     dirty = true
   }
@@ -147,6 +148,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
     }
     if (k === 'e' && current) callbacks.discover(current)
     if (k === 'v') {
+      if (callbacks.journey.entry) guide.stop()
       yaw -= Math.PI / 2
       pitch = 0.019
       dirty = true
@@ -159,6 +161,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
   })
   on(canvas, 'pointerdown', (e) => {
     if (paused) return
+    if (callbacks.journey.entry) guide.stop()
     canvas.setPointerCapture(e.pointerId)
     drag = { x: e.clientX, y: e.clientY, id: e.pointerId }
   })
@@ -198,7 +201,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
       yaw += dt * 1.72 * turn
       dirty = true
     }
-    if (dx || dz) {
+    if (dx || dz || (turn && callbacks.journey.entry)) {
       guide.stop()
       const stride = (dt * (held.has('shift') ? 5.8 : 2.68)) / Math.max(1, Math.hypot(dx, dz))
       const steps = Math.max(1, Math.ceil(stride / 0.102))
@@ -207,8 +210,9 @@ export function walk(canvas, mini, stick, report, callbacks) {
       for (let i = 0; i < steps; i++) step(pos, x, z)
       dirty = true
     } else if (guide.active) {
-      const frame = guide.move(dt * 3.26)
-      if (frame) {
+      const frame = guide.move(dt * callbacks.journey.speed(3.26))
+      if (!guide.active) miniX = Infinity
+      if (frame && guide.active) {
         const a = frame.yaw - yaw
         if (!drag) yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 5.7))
         remain = Math.ceil(frame.remain)
@@ -225,7 +229,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
     raf = requestAnimationFrame(draw)
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
-    if (!paused) {
+    if (!paused && !callbacks.journey.browsing) {
       move(dt)
       if (!white && animate(pos, dt)) dirty = true
     }
@@ -244,7 +248,7 @@ export function walk(canvas, mini, stick, report, callbacks) {
     renderer.render(world, camera)
     // Pedestrians can animate while the map remains completely still.
     if (!focus && (Math.hypot(pos.x - miniX, pos.z - miniZ) > 0.09 || Math.abs(yaw - miniYaw) > 0.012)) {
-      paint(mini, pos, yaw)
+      paint(mini, pos, yaw, callbacks.journey)
       miniX = pos.x
       miniZ = pos.z
       miniYaw = yaw
@@ -264,7 +268,11 @@ export function walk(canvas, mini, stick, report, callbacks) {
   }
   size()
   look(false)
-  fromHash()
+  const entry = callbacks.journey.entry
+  if (entry) {
+    land([entry.x, entry.z, Math.atan2(-entry.dx, -entry.dz), entry.pitch])
+    toggle()
+  } else fromHash()
   draw(performance.now())
   return {
     toggle,

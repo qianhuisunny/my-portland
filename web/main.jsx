@@ -12,6 +12,10 @@ import { MapControls } from 'three/addons/controls/MapControls.js'
 import { city } from './model'
 import './style.css'
 import roads from '../world/roads.json'
+import { createJourney } from './journey/guide.js'
+import { WalkMenu } from './journey/WalkMenu.jsx'
+
+const journey = createJourney('beaverton')
 
 const places = [
   ['Farmers Market', 141, 176, 1],
@@ -170,7 +174,7 @@ function init() {
   onLanguageChange(() => {
     dirty = true
   })
-  const walking = walker(scene, ren, ctl, keys, terrain, sunlight, sun, hemi, (x, z) => {
+  const walking = walker(scene, ren, ctl, keys, terrain, sunlight, sun, hemi, journey, (x, z) => {
     jump([x, z, 225], true)
     dirty = true
   })
@@ -324,7 +328,9 @@ function App() {
             <button>{t('继续漫步', 'Keep walking')}</button>
           </form>
         </dialog>
-        <canvas id="mini" width="300" height="300" />
+        <WalkMenu journey={journey} toggle={() => document.getElementById('auto').click()}>
+          <canvas id="mini" width="300" height="300" />
+        </WalkMenu>
         <dialog id="postcard">
           <img alt={t('当前步行街景', 'Current street view')} />
           <div>
@@ -365,14 +371,10 @@ function App() {
             title={t('沿橙线自动步行，移动即可接手', 'Follow the orange route. Move to take over.')}
           ></button>
           <button id="choose" aria-expanded="false" aria-controls="stops">
-            {t('探索街区', 'Explore')} <span id="progress" /> ⌃
+            {t('本区足迹', 'Local visits')} <span id="progress" /> ⌃
           </button>
           <div id="stops" aria-label={t('步行起点', 'Starting points')} hidden>
             <p>{walkTitle()}</p>
-            <button onClick={() => location.assign('./web/downtown/')}>
-              <b>Downtown Portland ↗</b>
-              <span>Pioneer · PSU · South Waterfront</span>
-            </button>
             <button data-place="lionheart">
               <b>Lionheart Coffee</b>
               <span>Watson × 1st · {t('进店喝咖啡', 'Step inside for coffee')}</span>

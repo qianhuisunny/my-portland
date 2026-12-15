@@ -26,7 +26,7 @@ function remember(set, key, id) {
   return true
 }
 
-export function start() {
+export function start(journey) {
   const main = document.querySelector('main'),
     canvas = el('world')
   const renderer = new T.WebGLRenderer({ canvas, antialias: true })
@@ -58,8 +58,8 @@ export function start() {
   const { height, open, render, advance, occupied } = environment(renderer, refresh)
   const blocked = (x, z) => mode === 'gold' && occupied(x, z)
   const clear = (x, z) => open(x, z) && !blocked(x, z)
-  const auto = guidedWalk(pos, open, blocked, track),
-    mini = minimap(el('mini'))
+  const auto = journey.guide(guidedWalk(pos, open, blocked, track), pos, open, blocked),
+    mini = minimap(el('mini'), journey)
   const visited = saved('visits', placeById),
     found = saved('shops', shopById)
   const keys = new Set(),
@@ -119,6 +119,7 @@ export function start() {
   el('auto').onclick = () => {
     if (auto.active) return stopGuide()
     if (!auto.start()) {
+      if (journey.entry) return
       choose(true)
       menu.querySelector('p').textContent = '离橙线较远，请先选一个沿线起点。'
       return
@@ -160,6 +161,7 @@ export function start() {
     return true
   }
   function land(id) {
+    if (id) journey.leave()
     if (id === 'map') return aerial()
     if (placeById.has(id)) return place(...placeById.get(id).view)
     if (id.startsWith('shop-')) {
@@ -373,8 +375,12 @@ export function start() {
       pitch = 0.026
     }
   })
-  if (location.hash === '#map') land('powells')
-  if (!land(location.hash.slice(1))) land('powells')
+  const entry = journey.entry
+  if (entry && place(entry.x, entry.z, entry.dx, entry.dz, entry.pitch)) el('auto').click()
+  else {
+    if (location.hash === '#map') land('powells')
+    if (!land(location.hash.slice(1))) land('powells')
+  }
   if (!walking) frameMap(...areas.all)
   const k = (key) => Number(keys.has(key))
   let last = performance.now()
@@ -382,7 +388,7 @@ export function start() {
     requestAnimationFrame(draw)
     const dt = Math.min(0.067, (now - last) / 1000)
     last = now
-    if (paused()) return
+    if (paused() || journey.browsing) return
     if (!walking) {
       controls.target.x = T.MathUtils.clamp(controls.target.x, map.limits[0], map.limits[2])
       controls.target.z = T.MathUtils.clamp(controls.target.z, map.limits[1], map.limits[3])
@@ -414,7 +420,7 @@ export function start() {
       total += Math.hypot(pos.x - x, pos.z - z)
       refresh()
     } else if (auto.active) {
-      const step = auto.move(dt * (k('shift') ? 4 : 2.25))
+      const step = auto.move(dt * (k('shift') ? 4 : journey.speed(2.25)))
       total += step.traveled
       if (auto.active) {
         remain = step.remain

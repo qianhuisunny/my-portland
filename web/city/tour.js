@@ -16,13 +16,14 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
   const { trail, guide, startFor, locate, movePlayer } = navigation
   const { mapSheet, miniMap, fullMap } = maps
   return async function startTour(canvas, mini, stick, events) {
+    const { journey } = events
     const mobile = matchMedia('(pointer:coarse)').matches || innerWidth < 640
     const loader = new T.TextureLoader()
     const [display, sky] = await Promise.all([loader.loadAsync(displayUrl), loader.loadAsync(skyUrl)])
     display.colorSpace = T.SRGBColorSpace
     const model = renderStreet(canvas, trail.path, display, sky, mobile)
     const { pos, open } = model,
-      auto = guide(pos, open),
+      auto = journey.guide(guide(pos, open), pos, open),
       sheet = mapSheet()
     const keys = new Set()
     const direction = new T.Vector3()
@@ -66,15 +67,18 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
     function go(key) {
       const entry = startFor(key, model)
       if (!land(entry)) return false
+      journey.leave()
       const url = new URL(location.href)
       url.hash = key
       history.replaceState(null, '', url)
       return true
     }
     function hash() {
+      if (location.hash) journey.leave()
       if (!land(startFor(location.hash.slice(1), model)) && !active) land(startFor(start, model))
     }
-    hash()
+    if (journey.entry && land(journey.entry)) toggle()
+    else hash()
     listen(window, 'hashchange', hash)
     listen(window, 'resize', () => {
       model.resize()
@@ -119,7 +123,7 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
     })
     function toggle() {
       if (auto.active) return halt()
-      if (!auto.start()) return events.offRoute()
+      if (!auto.start()) return journey.entry ? undefined : events.offRoute()
       pitch = 0.018
       events.walking(true)
     }
@@ -162,13 +166,13 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
       raf = requestAnimationFrame(frame)
       const dt = Math.min(0.065, Math.max(0, (now - previous) / 1000))
       previous = now
-      if (paused || document.hidden) {
+      if (paused || journey.browsing || document.hidden) {
         begin = now
         frames = 0
         return
       }
       if (auto.active) {
-        const step = auto.move(dt * (keys.has('shift') ? 4 : 2.25))
+        const step = auto.move(dt * (keys.has('shift') ? 4 : journey.speed(2.25)))
         metres += step.traveled
         if (auto.active) {
           const a = step.yaw - yaw
@@ -197,7 +201,7 @@ export function createTour({ lookingAt, renderStreet, navigation, maps, skyUrl, 
           metres: metres.toFixed(1),
           left: auto.active ? Math.round(remain) : 0,
         })
-        miniMap(mini, sheet, pos, yaw)
+        miniMap(mini, sheet, pos, yaw, journey)
         changed = false
       }
       if (!first) {

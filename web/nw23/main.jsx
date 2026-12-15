@@ -4,6 +4,10 @@ import { walk } from './walk.js'
 import { drawPlan, framing } from './plan.js'
 import { catalog, distance, avenueLength, stops } from './map.js'
 import './style.css'
+import { createJourney } from '../journey/guide.js'
+import { WalkMenu } from '../journey/WalkMenu.jsx'
+
+const journey = createJourney('nw23')
 
 const storeKey = 'my-portland.nw23.discoveries.v1'
 function saved() {
@@ -144,6 +148,7 @@ function App() {
   }
   useEffect(() => {
     tour.current = walk(canvas.current, mini.current, stick.current, report, {
+      journey,
       discover,
       close,
       menu: (far) => show(far ? 'far' : 'route'),
@@ -172,11 +177,9 @@ function App() {
             白模
           </button>
         </div>
-        <button className="atlas" onClick={() => show('route')} aria-label="选择步行起点">
+        <WalkMenu journey={journey} toggle={() => tour.current.toggle()}>
           <canvas ref={mini} width="320" height="320" />
-          <i>N</i>
-          <span>{stop.name === 'Burnside' ? 'W Burnside' : 'NW ' + stop.name}</span>
-        </button>
+        </WalkMenu>
         <div className="controls">
           <button className="go" aria-pressed={!!walking} onClick={() => tour.current.toggle()}>
             <Icon type={walking ? 'pause' : 'play'} />

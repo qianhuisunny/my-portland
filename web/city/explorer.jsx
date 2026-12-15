@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { createJourney } from '../journey/guide.js'
+import { WalkMenu } from '../journey/WalkMenu.jsx'
 
 const symbols = {
   map: 'M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2ZM8 3v15M16 6v15',
@@ -48,6 +50,7 @@ export function mountExplorer({
   Browse,
   credit,
 }) {
+  const journey = createJourney(id)
   const prefix = 'my-portland.' + id + '.'
   function progress(key, list) {
     if (history) return history.progress(key, list)
@@ -188,6 +191,7 @@ export function mountExplorer({
     useEffect(() => {
       let mounted = true
       startTour(canvas.current, mini.current, stick.current, {
+        journey,
         ready: () => setReady(true),
         walking: setWalking,
         gold: setGold,
@@ -255,10 +259,9 @@ export function mountExplorer({
               </b>
             )}
           </button>
-          <button className="mini" aria-label="街区地图" onClick={() => show('map')}>
+          <WalkMenu journey={journey} toggle={() => game.current?.toggle()}>
             <canvas width="288" height="288" ref={mini} />
-            <span>N</span>
-          </button>
+          </WalkMenu>
           <div className="mode" aria-label="画面">
             <button aria-pressed={gold} onClick={() => game.current.look(true)}>
               <Icon name="sun" />
@@ -279,7 +282,7 @@ export function mountExplorer({
             </button>
             <button onClick={() => show('map')}>
               <Icon name="map" />
-              {Browse ? '找店' : '探索街区'}{' '}
+              {Browse ? '本区手记' : '本区地图'}{' '}
               <span>
                 {Browse ? found.size : seen.size}/{Browse ? shops.length : stops.length}
               </span>

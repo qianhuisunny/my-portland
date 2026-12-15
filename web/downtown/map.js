@@ -55,13 +55,14 @@ export function mapSheet() {
   return paper
 }
 
-export function miniMap(canvas, sheet, { x, z }, yaw) {
+export function miniMap(canvas, sheet, { x, z }, yaw, journey) {
   const ctx = canvas.getContext('2d')
   ctx.setTransform(2, 0, 0, 2, 144, 144)
   ctx.fillStyle = '#e9e5d9'
   ctx.fillRect(-72, -72, 144, 144)
   ctx.drawImage(sheet, x - west - 72, z - north - 72, 144, 144, -72, -72, 144, 144)
   for (const s of stops) pin(ctx, s.x - x, s.z - z, 4, '#bc5226', 1.7)
+  journey?.draw(canvas, { x, z }, yaw)
   ctx.rotate(-yaw)
   ctx.beginPath()
   ctx.moveTo(0, 0)

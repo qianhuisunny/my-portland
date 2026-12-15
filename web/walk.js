@@ -1,6 +1,6 @@
 import { text as t, onLanguageChange } from './language.js'
 import { coffeeShop } from './lionheart/cafe.js'
-import { lookingAt, shopStops } from './city/shops.js'
+import { lookingAt, shopStops, storefrontView } from './city/shops.js'
 import { guidedWalk, paintTrail, walkTitle } from './city/guide.js'
 import { places, destination, nearestPlace, notes, englishNotes } from './city/destinations.js'
 import { rise } from './city/grade.js'
@@ -35,7 +35,7 @@ const englishShopNotes = {
   'Nak Won':
     'This Korean restaurant sits on the corner of Watson. Walk east past the windows to 1st Street Pocha.',
 }
-export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi, reset) {
+export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi, journey, reset) {
   const el = renderer.domElement,
     main = el.parentElement,
     eye = new T.PerspectiveCamera(65, 1, 0.14, 400)
@@ -82,7 +82,8 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     open,
   )
   const canStep = (x, z) => (cafe.accessible(x, z) || open(x, z)) && !sample.trainAt(x, z)
-  const auto = guidedWalk(pos, open, (x, z) => sample.trainAt(x, z))
+  const occupied = (x, z) => sample.trainAt(x, z)
+  const auto = journey.guide(guidedWalk(pos, open, occupied), pos, open, occupied)
   const autoButton = document.querySelector('#auto')
   let remain = 0
   function syncWalk() {
@@ -95,6 +96,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   autoButton.onclick = () => {
     if (auto.active) auto.stop()
     else if (!auto.start()) {
+      if (journey.entry) return
       menuOpen(true)
       menu.querySelector('p').textContent = t(
         '距离路线较远，请先选择一个起点',
@@ -192,7 +194,10 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
     return true
   }
   for (const button of document.querySelectorAll('#stops button[data-place]')) {
-    button.onclick = () => land(button.dataset.place)
+    button.onclick = () => {
+      journey.leave()
+      land(button.dataset.place)
+    }
   }
   function showSample(i) {
     if (place(...views[i])) {
@@ -242,26 +247,25 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   })
   const fromHash = () => {
     const key = location.hash.slice(1)
+    if (key) journey.leave()
     if (key === 'lionheart' || key === 'shop-lionheart-coffee-company') return land('lionheart')
     if (Object.hasOwn(destination, key)) land(key)
-    if (key.startsWith('shop-')) {
-      const shop = shopStops.find((s) => 'shop-' + s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === key)
-      if (!shop) return
-      const { a, x, z } = shop
-      const u = Math.cos(a),
-        v = Math.sin(a)
-      for (const offset of [0, -1, 1, -2, 2]) {
-        for (const r of [6.6, 5.6, 4.6, 3.6, 2.6, 7.6, 8.6]) {
-          if (place(x - r * v + offset * u, z + r * u, r * v - offset * u, -r * u - offset * v)) {
-            pitch = 0.07
-            return
-          }
-        }
-      }
+    if (key.startsWith('shop-') || key.startsWith('store-')) {
+      const shop = shopStops.find(
+        (s) => 'store-' + s.id === key || 'shop-' + s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === key,
+      )
+      const view = shop && storefrontView(shop, (x, z) => open(x, z) && !occupied(x, z))
+      if (view && place(...view)) pitch = 0.07
+      else if (!active) land('watson')
     }
   }
   window.addEventListener('hashchange', fromHash)
-  fromHash()
+  const entry = journey.entry
+  if (entry && place(entry.x, entry.z, entry.dx, entry.dz)) {
+    pitch = entry.pitch
+    autoButton.click()
+  } else if (!location.hash && location.protocol !== 'file:') land('watson')
+  else fromHash()
   const paths = data.filter(([k]) => k === 'path').flatMap(([, w, p]) => edges(p))
 
   function start(x, z) {
@@ -283,6 +287,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   }
   function stop() {
     if (!active) return
+    journey.leave()
     cafe.reset()
     active = false
     ctl.enabled = true
@@ -387,14 +392,26 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
         mini.fill()
       }
     }
-    paintTrail(mini)
+    if (!journey.entry) paintTrail(mini)
+    for (const shop of shopStops) {
+      if (Math.abs(x - shop.x) > 76 || Math.abs(z - shop.z) > 76) continue
+      mini.fillStyle = '#49736e'
+      mini.beginPath()
+      mini.arc(shop.x, shop.z, 1.6, 0, Math.PI * 2)
+      mini.fill()
+    }
     for (const [key, , [a, b]] of places) {
       mini.fillStyle = visited.has(key) ? '#2b6862' : '#da8238'
       mini.beginPath()
       mini.arc(a, b, 3.7, 0, Math.PI * 2)
       mini.fill()
     }
+    const [sx, sz] = cafe.start()
+    mini.font = 'bold 16px sans-serif'
+    mini.fillStyle = '#813319'
+    mini.fillText('★', sx - 6, sz - 3)
     mini.setTransform(2, 0, 0, 2, 150, 150)
+    journey.draw(mini.canvas, pos, yaw, 150)
     mini.rotate(-yaw)
     mini.fillStyle = '#e45221'
     mini.beginPath()
@@ -410,7 +427,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
   window.addEventListener('resize', () => (changed = true))
   return (dt) => {
     if (!active) return false
-    if (paused()) {
+    if (paused() || journey.browsing) {
       keys.clear()
       return true
     }
@@ -434,7 +451,7 @@ export function walker(scene, renderer, ctl, keys, terrain, sunlight, sun, hemi,
         syncWalk()
       }
     } else if (auto.active) {
-      const step = auto.move(dt * (k('shift') ? 4 : 2.25))
+      const step = auto.move(dt * (k('shift') ? 4 : journey.speed(2.25)))
       distance += step.traveled
       if (auto.active) {
         remain = step.remain

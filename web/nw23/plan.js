@@ -1,4 +1,4 @@
-import { blocks, district } from './map.js'
+import { blocks, district, shops } from './map.js'
 import { crosswalk } from './pavement.js'
 
 const ink = '#1b433d'
@@ -64,7 +64,7 @@ function base(ctx, x, z, detailed) {
 }
 
 export const miniSpan = 124
-export function paint(map, pos, yaw) {
+export function paint(map, pos, yaw, journey) {
   const ctx = map.getContext('2d')
   const w = map.width
   ctx.save()
@@ -74,6 +74,14 @@ export function paint(map, pos, yaw) {
   ctx.scale(w / miniSpan, w / miniSpan)
   ctx.translate(-pos.x, -pos.z)
   base(ctx, pos.x, pos.z, false)
+  ctx.fillStyle = '#31675d'
+  for (const {x,z} of shops) {
+    if (Math.abs(x-pos.x)>miniSpan/2 || Math.abs(z-pos.z)>miniSpan/2) continue
+    ctx.beginPath()
+    ctx.arc(x,z,1.5,0,2*Math.PI)
+    ctx.fill()
+  }
+  journey?.draw(map, pos, yaw, miniSpan)
   ctx.translate(pos.x, pos.z)
   ctx.rotate(-yaw)
   ctx.fillStyle = '#fff'

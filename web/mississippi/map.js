@@ -51,12 +51,13 @@ function dot(ctx, x, z, r, color) {
   ctx.stroke()
 }
 
-export function miniMap(canvas, sheet, pos, yaw) {
+export function miniMap(canvas, sheet, pos, yaw, journey) {
   const ctx = canvas.getContext('2d')
   ctx.setTransform(2, 0, 0, 2, 144 - 2 * pos.x, 144 - 2 * pos.z)
   ctx.drawImage(sheet, -192, -576, 1056, 1056)
   for (const s of stops) dot(ctx, s.x, s.z, 3.7, '#ba5a29')
   ctx.setTransform(2, 0, 0, 2, 144, 144)
+  journey?.draw(canvas, pos, yaw)
   ctx.rotate(-yaw)
   ctx.beginPath()
   ctx.moveTo(0, -39)
