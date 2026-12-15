@@ -1,148 +1,77 @@
-"""Rebuild the Washington Square Apple sample with bpy 4.3. Units are metres.
-Shop origin = threshold, interior towards Blender +Y (Three -Z), Z up.
-"""
+"""Washington Square Apple. Recessed portal, light ceiling and maple joinery."""
+import sys
 from pathlib import Path
-import math
-import bpy
 
-out = Path(__file__).resolve().parent
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
-scene.render.engine = 'CYCLES'
-scene.cycles.samples = 12
-scene.cycles.max_bounces = 4
-scene.view_settings.view_transform = 'Standard'
-scene.render.image_settings.file_format = 'PNG'
-scene.render.image_settings.color_mode = 'RGB'
-scene.render.resolution_x = 960
-scene.render.resolution_y = 540
-scene.render.resolution_percentage = 100
-scene.render.threads_mode = 'FIXED'
-scene.render.threads = 4
-materials = {}
-pieces = []
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'world' / 'tigard'))
+from fitout import Shop
 
+shop = Shop(__file__)
+box = shop.box
+h = shop.height
+shop.material('Cool', 0xf8faff, .41, glow=1.31)
 
-def material(name, value, glow=0):
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    shader = mat.node_tree.nodes.get('Principled BSDF')
-    rgba = (*value, 1)
-    shader.inputs['Base Color'].default_value = rgba
-    shader.inputs['Roughness'].default_value = .43
-    if glow:
-        shader.inputs['Emission Color'].default_value = rgba
-        shader.inputs['Emission Strength'].default_value = glow
-    materials[name] = mat
+shop.material('Limestone', 0xd9d6d0, .5)
+shop.material('Satin', 0xd6d5d2, .38, .054)
+shop.material('Diffuser', 0xfdfbfa, .54, glow=.046)
+shop.material('Lacquer', 0xe3b67f, .33)
 
+# Stone reveal and stainless inner reveal. The centre opening stays empty.
+for k in [-1, 1]:
+    box('Limestone', k*7.185, .051, 2.137, .83, .451, 4.274, .011)
+    box('Satin', k*6.757, .185, 1.913, .065, .662, 3.826, .007)
+    box('Graphite', k*6.71, .502, 1.913, .016, .034, 3.826)
+box('Limestone', 0, .05, 4.053, 13.543, .451, .434, .009)
+box('Aluminium', 0, .196, 3.816, 13.545, .628, .061, .007)
+box('Graphite', 0, .496, 3.766, 13.444, .04, .025)
+shop.export('exterior')
 
-material('Limestone', (.71, .68, .64))
-material('Satin aluminum', (.61, .62, .63))
-material('Maple', (.68, .39, .19))
-material('Diffuser', (.95, .95, 1), 1.25)
-material('Screen', (.054, .15, .235), .6)
-material('Graphite', (.034, .035, .045))
-material('Porcelain', (.68, .67, .65))
+shop.shell('limestone', 'Diffuser', 'Satin')
+lights = shop.plan['ceiling']
+for i in range(lights['count']):
+    d = lights['start'] + lights['spacing']*i
+    box('Aluminium', 0, d, h-.015, 14.644, .092, .028)
+    box('Cool', 0, d, h-.037, lights['length'], .083, .022)
+for k in [-1, 1]:
+    box('Graphite', k*7.291, 11, h-.126, .086, 21.73, .096)
+    box('Satin', k*7.396, 11, h-.119, .102, 21.745, .244)
+    box('Cool', k*7.377, 11, h-.244, .076, 21.316, .018)
+    box('Aluminium', k*7.422, 10.96, .089, .056, 21.91, .118)
+    for i in range(1, 16):
+        box('Aluminium', k*7.442, i*1.376, 1.844, .018, .01, 3.631)
+    for i in range(10):
+        box('Ivory', k*7.32, 1.066+i*2.078, h-.237, .148, .061, .091)
 
-
-def block(name, loc, size, radius=0):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
-    m = bpy.context.object
-    m.dimensions = size
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    if radius:
-        bevel = m.modifiers.new('Eased edges', 'BEVEL')
-        bevel.width, bevel.segments = radius, 2
-        bpy.ops.object.modifier_apply(modifier=bevel.name)
-    m.data.materials.append(materials[name])
-    pieces.append(m)
-    return m
-
-
-def export(name):
-    bpy.ops.object.select_all(action='DESELECT')
-    for m in pieces:
-        m.select_set(True)
-    bpy.context.view_layer.objects.active = pieces[0]
-    bpy.ops.object.join()
-    bpy.context.object.name = name
-    if name == 'interior':
-        receiver.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(out / (name+'.glb')), use_selection=True,
-                              export_yup=True, export_texcoords=True, export_materials='EXPORT')
-    pieces.clear()
-
-
-for side in [-1, 1]:
-    block('Limestone', (6.11*side, .06, 2.14), (.78, .48, 4.28), .025)
-    block('Satin aluminum', (5.7*side, .15, 1.76), (.075, .58, 3.52), .008)
-block('Limestone', (0, .07, 3.91), (11.51, .49, .74), .018)
-block('Satin aluminum', (0, .15, 3.51), (11.4, .58, .07))
-export('exterior')
-# Single-sided receivers. Each face has a dedicated secondary UV island with
-# an eight pixel gutter at 512 px. UV0 remains available for surface maps.
-faces = [
-    ([(-6.35, 0, .025), (6.35, 0, .025), (6.35, 14, .025), (-6.35, 14, .025)], (.02, .02, .57, .63)),
-    ([(-6.35, 0, .025), (-6.35, 14, .025), (-6.35, 14, 3.55), (-6.35, 0, 3.55)], (.02, .67, .61, .81)),
-    ([(6.35, 14, .025), (6.35, 0, .025), (6.35, 0, 3.55), (6.35, 14, 3.55)], (.02, .84, .61, .98)),
-    ([(-6.35, 14, .025), (6.35, 14, .025), (6.35, 14, 3.55), (-6.35, 14, 3.55)], (.63, .67, .98, .8))
-]
-mesh = bpy.data.meshes.new('Studio receiver')
-mesh.from_pydata([v for vs, _ in faces for v in vs], [], [list(range(i*4, i*4+4)) for i in range(4)])
-receiver = bpy.data.objects.new('Receiver', mesh)
-scene.collection.objects.link(receiver)
-mesh.materials.append(materials['Porcelain'])
-for layer in ['Surface', 'Bounce']:
-    uv = mesh.uv_layers.new(name=layer)
-    for i, (_, rect) in enumerate(faces):
-        u, v, x, y = rect if layer == 'Bounce' else (0, 0, 1, 1)
-        for j, pair in enumerate([(u, v), (x, v), (x, y), (u, y)]):
-            uv.data[4*i+j].uv = pair
-mesh.uv_layers.active_index = 1
-mesh.uv_layers[0].active_render = True
-block('Porcelain', (0, 7, 3.63), (12.72, 14, .16))
-for i in range(10):
-    block('Diffuser', (0, .67+1.39*i, 3.536), (12.46, .064, .025))
-for side in [-1, 1]:
-    block('Maple', (6*side, 7, .91), (.65, 11, .07), .012)
-    for i in range(13):
-        block('Graphite', (5.9*side, 2+i*.8, 1.05), (.04, .13, .21))
-for x in [-4.22, -1.46, 1.46, 4.22]:
-    for y in [3, 6.45, 9.9]:
-        block('Maple', (x, y, .82), (1.36, 2.24, .09), .02)
-        for end in [-1, 1]:
-            block('Maple', (x, y+end*1.045, .405), (1.31, .108, .78), .014)
-        for side in [-1, 1]:
-            for j in [-1, 0, 1]:
-                a, b = x+side*.38, y+j*.65
-                block('Satin aluminum', (a, b, .886), (.23, .31, .028), .009)
-                block('Screen', (a-side*.095, b, .999), (.018, .306, .207)).rotation_euler.y = -side*.19
-block('Maple', (0, 13.58, .51), (10.6, .79, .97), .022)
-export('interior')
-for x in [-3.3, 3.3]:
-    for y in [2, 6.9, 11.7]:
-        bpy.ops.object.light_add(type='AREA', location=(x, y, 3.42))
-        lamp = bpy.context.object.data
-        lamp.energy, lamp.shape, lamp.size, lamp.size_y = 170, 'RECTANGLE', 5.2, 3
-bpy.ops.object.camera_add(location=(0, -7.25, 1.65), rotation=(math.pi/2, 0, 0))
-scene.camera = bpy.context.object
-scene.camera.data.sensor_fit = 'VERTICAL'
-scene.camera.data.lens = scene.camera.data.sensor_height / (2*math.tan(math.radians(65/2)))
-reference = out/'references'
-reference.mkdir(exist_ok=True)
-scene.render.filepath = str(reference/'cycles.png')
-bpy.ops.render.render(write_still=True)
-bpy.ops.object.select_all(action='DESELECT')
-receiver.select_set(True)
-bpy.context.view_layer.objects.active = receiver
-nodes = materials['Porcelain'].node_tree.nodes
-target = nodes.new('ShaderNodeTexImage')
-target.image = bpy.data.images.new('Diffuse bounce only', width=512, height=512, float_buffer=True)
-nodes.active = target
-scene.render.bake.margin = 4
-scene.cycles.samples = 24
-bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'}, uv_layer='Bounce')
-target.image.save_render(str(out / 'lightmaps' / 'bounce.png'), scene=scene)
-target.image.pack()
-scene.render.filepath = '//references/cycles.png'
-bpy.ops.wm.save_as_mainfile(filepath=str(out / 'source.blend'), compress=True)
+for kind, t, d, w, length, y in shop.fixtures:
+    if kind == 'avenue':
+        box('Lacquer', t, d, y-.044, w, length, .088, .009)
+        box('Softbox', t, d, y-.092, w-.126, length-.12, .014)
+        for j in range(8):
+            box('Satin', t, d+1.61*(j-3.5), .758, w-.073, .034, .23)
+    elif kind == 'case':
+        box('Satin', t, d, 1.575, .201, length, 2.921)
+        box('Ivory', t, d, .308, w, length, .492, .009)
+        for j in range(7):
+            z = .563+j*.381
+            box('Ivory', t, d, z, w-.033, length, .043)
+            box('Cool', t, d, z-.025, w-.177, length-.052, .012)
+    elif kind == 'support':
+        box('Maple', t, d, .485, w, length, .918, .018)
+        box('Lacquer', t, d, y-.042, w+.02, length+.019, .084, .011)
+        box('Walnut', t, d-length/2-.003, .084, w-.1, .016, .095)
+    else:
+        box('Lacquer', t, d, y-.042, w, length, .084, .016)
+        # Open frames give a real line of sight under every table.
+        for i in [-1, 1]:
+            for j in [-1, 1]:
+                box('Maple', t+i*(w/2-.067), d+j*(length/2-.068), .39, .121, .122, .738, .008)
+                box('Graphite', t+i*(w/2-.067), d+j*(length/2-.068), .034, .103, .105, .016)
+            box('Maple', t+i*(w/2-.081), d, y-.117, .074, length-.183, .092)
+            box('Maple', t, d+i*(length/2-.078), y-.136, w-.132, .071, .113)
+        box('Maple', t, d, y-.155, .105, length-.142, .16)
+        box('Aluminium', t, d, y-.004, .047, length-.62, .013, .004)
+box('Aluminium', 0, 21.826, 2.271, 10.513, .138, 1.87)
+box('Cool', 0, 21.746, 2.27, 10.41, .059, 1.777)
+for x in [-4.78, 0, 4.78]:
+    for d in [1.76, 5.3, 8.89, 12.48, 16.03, 19.66]:
+        shop.lamp(x, d, 3.21, 43, (1, .984, .948))
+shop.finish()

@@ -2,6 +2,49 @@
   "name": "Apple",
   "address": "9585 SW Washington Square Rd, Tigard, OR",
   "url": "https://www.apple.com/retail/washingtonsquare/",
-  "note": "从玻璃正中的开口进去，沿两排浅木桌之间的走道往里看。试着走到左侧展桌旁，再回头找对面通道里的 See’s Candies。",
-  "table": "展桌旁能看到笔记本屏幕与桌腿的错位。想继续逛街，可沿中央通道出去右转，往 Macy’s 一侧找 MADE IN OREGON。"
+  "note": "从悬挂的白色标志下走进店里。中央通道旁是手机体验桌，左侧能看到打开的笔记本和靠墙的长灯箱。",
+  "table": "展桌旁能看到笔记本屏幕与桌腿的错位。想继续逛街，可沿中央通道出去右转，往 Macy’s 一侧找 MADE IN OREGON。",
+  "inside": "挑一张体验桌，走近看看。",
+  "color": "#304659",
+  "enter": [0, 1.541, -0.61, 6.278, 1.502],
+  "exits": [
+    {
+      "name": "回到商场",
+      "goal": [0.049, -1.697, -0.091, -4.3, 1.37]
+    }
+  ],
+  "items": [
+    {
+      "id": "iphone",
+      "name": "iPhone",
+      "title": "iPhone",
+      "art": "mobile-2",
+      "detail": "沿中央走道看左手边的手机。绕到桌子的另一侧，还能看见机背和镜头。",
+      "goal": [-0.375, 3.134, -1.353, 3.146, 0.957]
+    },
+    {
+      "id": "mac",
+      "name": "Mac",
+      "title": "MacBook",
+      "art": "desktop-1",
+      "detail": "第一排靠左的长桌上，几台电脑都开着。走近能看到键盘、触控板和转轴。",
+      "goal": [-3.412, 3.029, -4.534, 3.162, 0.987]
+    },
+    {
+      "id": "ipad",
+      "name": "iPad",
+      "title": "iPad",
+      "art": "tablet-1",
+      "detail": "往里走一排，中央通道右边的平板支在倾斜的底座上。",
+      "goal": [0.194, 6.917, 1.358, 6.965, 1.004]
+    },
+    {
+      "id": "watch",
+      "name": "Watch",
+      "title": "Apple Watch",
+      "art": "watch",
+      "detail": "进门靠右的展台有多种表带。沿桌边走动，看看不同金属表壳的反光。",
+      "goal": [3.637, 3.446, 4.521, 3.434, 0.921]
+    }
+  ]
 }

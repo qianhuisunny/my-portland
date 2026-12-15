@@ -1,0 +1,40 @@
+{
+  "name": "Made in Oregon",
+  "url": "https://madeinoregon.com/pages/washington-square-made-in-oregon",
+  "note": "转角左边的橱窗有胡德山明信片，右边挂着几条彩色毛毯。沿中间过道可以逛到后墙的山景画。",
+  "inside": "给这次俄勒冈漫步挑一件纪念品。",
+  "color": "#2c503c",
+  "enter": [0, 1.993, -0.663, 4.535, 1.299],
+  "exits": [
+    {
+      "name": "回到商场",
+      "goal": [-0.051, -1.742, -0.995, -5.879, 1.588]
+    }
+  ],
+  "items": [
+    {
+      "id": "card",
+      "name": "明信片",
+      "title": "Mt. Hood",
+      "art": "post-0",
+      "detail": "入口左侧的木桶上有八款明信片。翻一翻，挑一张放进手记。",
+      "goal": [-0.338, 3.411, -1.203, 3.441, 1.457]
+    },
+    {
+      "id": "throw",
+      "name": "毛毯",
+      "title": "Wool blankets",
+      "art": "blanket",
+      "detail": "绕过前排的礼盒，在右侧壁架上看看毛毯的条纹和滚边。",
+      "goal": [2.764, 3.518, 3.55, 3.822, 1.518]
+    },
+    {
+      "id": "jam",
+      "name": "莓果酱",
+      "title": "Marionberry",
+      "art": "local-0",
+      "detail": "在标有 OREGON PANTRY 的木架上找紫色标签的果酱。",
+      "goal": [2.467, 7.769, 3.53, 7.915, 1.306]
+    }
+  ]
+}

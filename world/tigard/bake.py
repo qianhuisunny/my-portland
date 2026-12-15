@@ -13,8 +13,8 @@ from PIL import Image, ImageFilter
 out = Path(__file__).resolve().parent
 plan = json.loads(subprocess.check_output([
     'node', '--input-type=module', '-e',
-    'import {lights,shops,seats,islands,upper,tables} from "./world/tigard/plan.js";'
-    'console.log(JSON.stringify({lights,shops,seats,islands,upper,tables}))'
+    'import {lights,shops,returns,seats,armchairs,islands,upper,hoarding,columns} from "./world/tigard/plan.js";'
+    'console.log(JSON.stringify({lights,shops,returns,seats,armchairs,islands,upper,hoarding,columns}))'
 ]))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -59,34 +59,50 @@ def light(x, z, y, r, power):
     target.location = (x, -z, y)
 
 
-for bay in plan['shops']:
+for bay in plan['shops'] + plan['returns']:
     x, z, a, w = (bay[k] for k in ('x', 'z', 'a', 'w'))
     h = upper * bay['level']
     prism(x+1.9*sin(a), z-1.9*cos(a), w, 3.5, h, h+4.28, a)
     light(x-.8*sin(a), z+.8*cos(a), h+3.53, 2.1, min(w, 15)*21)
-for x, z in plan['seats']:
-    prism(x, z, 1.6, 2.4, .09, .8)
+for x, z, *heading in plan['seats']:
+    a = heading[0] if heading else 0
+    prism(x, z, 1.6, 2.4, .09, .8, a)
     for d in [-2, 2]:
-        prism(x, z+d, .82, .82, 0, 1.78)
-for x, z, _ in plan['islands']:
-    prism(x, z, 2.59, 3.65, .02, 1.24)
-for x, z in plan['tables']:
-    prism(x, z, 1.4, 1.4, upper+.75, upper+.89)
-    light(x, z, upper+3, .8, 112)
+        prism(x-d*sin(a), z+d*cos(a), .82, .82, 0, 1.78)
+for x, z in plan['armchairs']:
+    prism(x, z, 4.55, 1.5, .11, .88)
+for unit in plan['islands']:
+    prism(unit['x'], unit['z'], unit['w'], unit['d'], .02, 1.24, unit['a'])
+    light(unit['x'], unit['z'], 2.21, 1.65, 48)
+for x in plan['columns']:
+    for z in [-4.5, 4.5]:
+        prism(x, z, .54, .54, 0, 9.62)
+for z in [-5.93, 5.93]:
+    prism(-1.95, z, .55, .55, 0, 10.2)
+prism(43, 0, 3.56, 3.64, 0, 9.9)
+for x, z in [(-20, 109.8), (-27, 109.8), (-75, 52)]:
+    light(x, z, 5.55, 4.15, 790)
+partition = plan['hoarding']
+for side in [-1, 1]:
+    start, end = partition['start'], partition['end']
+    prism((start+end)/2, side*partition['side'], end-start, .13, upper, upper+partition['height'])
+    for x in range(13, 67, 5):
+        light(x, side*6.5, upper+3.82, .68, 174)
+        light(x, side*10.4, 4.36, .62, 138)
 for x, z, m, n in plan['lights']:
     light(x, z, 9.72, 4.55*min(m, n), 3410*(m*n)**.55)
 object_for('Display bays and furniture', verts, faces)
 # 768 x 896 covers [-128,160] x [-132,204]. Reserve the far-right strip
-# for the dining level, away from the lower hall, without overlapping UVs.
+# for the upper gallery, away from the lower hall, without overlapping UVs.
 verts, faces, coords = [], [], []
 for x, z, w, d, y, left, bottom in [(-128, -132, 288, 336, .005, 0, 0),
-                                    (10, -16, 59, 32, upper, 780, 4)]:
+                                    (10, -19, 61, 38, upper, 780, 4)]:
     i = len(verts)
     for u, v in [(0, 1), (1, 1), (1, 0), (0, 0)]:
         verts.append((x+w*u, -(z+d*v), y))
         coords.append(((left+w*u*8/3)/952, (bottom+d*(1-v)*8/3)/896))
     faces.append((i, i+1, i+2, i+3))
-floor = object_for('Concourse and dining floor', verts, faces)
+floor = object_for('Concourse and upper gallery', verts, faces)
 uv = floor.data.uv_layers.new(name='Irradiance')
 for i, point in enumerate(coords):
     uv.data[i].uv = point

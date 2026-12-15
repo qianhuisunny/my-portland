@@ -3,17 +3,30 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { library, freeBatch, half, randomStream } from '../city/kit.js'
 import { grain, skyDome } from '../watson/surfaces.js'
-import { shops, buses, site, upper } from '../../world/tigard/plan.js'
-import { inHall, inStudio } from './navigation.js'
+import { shops, returns, islands, buses, site, upper, sephora } from '../../world/tigard/plan.js'
+import { sheltered, inBeauty } from './navigation.js'
+import { rooms, roomAt, roomFor } from '../../world/tigard/rooms.js'
 import { exterior, streets, surroundings, tiles } from './outside.js'
 import { shell, publicSpace } from './halls.js'
-import { atlas, storefront } from './retail.js'
+import { timberFinish } from './joinery.js'
+import { shopView } from './shop-view.js'
+import { lightStrips } from '../../shops/washington-square-apple/lighting.js'
+import { trims } from './finish.js'
+import { atlas, storefront, kiosk } from './retail.js'
 import hall from '../../world/tigard/hall.png'
 import display from '../../world/city/display.png'
 import bus from '../../world/city/bus.glb?url'
-import entry from '../../shops/washington-square-apple/exterior.glb?url'
-import studio from '../../shops/washington-square-apple/interior.glb?url'
-import bounce from '../../shops/washington-square-apple/lightmaps/bounce.png'
+// Eager URL resolution is *not* a network request. A model and its maps
+// enter the loading manager together as the walker approaches the unit.
+const shopFiles = import.meta.glob(
+  [
+    '../../shops/washington-square-*/exterior.glb',
+    '../../shops/washington-square-*/interior.glb',
+    '../../shops/washington-square-*/lightmaps/bounce.png',
+    '../../shops/washington-square-*/textures/surface.png',
+  ],
+  { eager: true, query: '?url', import: 'default' },
+)
 
 function floors(tex, inside) {
   const m = new T.MeshLambertMaterial({ color: 0xffffff })
@@ -30,17 +43,63 @@ function floors(tex, inside) {
         inside
           ? `
     vec2 p=local.xz;
-    vec2 uv=p/.595;
-    vec2 edge=smoothstep(vec2(.49)-fwidth(uv)*.45,vec2(.501)+fwidth(uv)*.6,abs(fract(uv)-.5));
-    vec3 n=texture2D(grain,p*.125).rgb;
-    float a=min(min(abs(p.x),abs(p.x+75.)),min(min(abs(p.y),abs(p.y+116.5)),abs(p.y-109.75)));
-    float tone=fract(dot(floor(uv),vec2(.754877,.56984)));
-    vec3 limestone=vec3(.82,.76,.66)*(.93+.061*tone+.07*n.g);
-    vec3 red=vec3(.47,.209,.134)*(.74+.5*n.g+.28*n.r);
-    vec3 stone=a<2.37?vec3(.146,.135,.121)*(1.+.15*n.g):a<3.07?red:limestone;
-    if(abs(a-3.2)<.05||abs(a-2.31)<.043)stone=vec3(.56,.369,.19);
-    if(p.x< -64.&&abs(p.y)>6.4)stone=mix(limestone,stone,.43);
-    diffuseColor.rgb=stone*.71*(1.-.22*max(edge.x,edge.y));
+    // Limestone field, warm grey bands, black rectangular inserts and
+    // intersecting red marble circles. The grout remains in metre space.
+    vec2 uv=(p+vec2(.152,.285))/.454;
+    vec2 unit=fract(uv);
+    vec2 edge=smoothstep(vec2(.493)-fwidth(uv)*.52,vec2(.501)+fwidth(uv)*.62,abs(unit-.5));
+    vec3 n=texture2D(grain,p*.158).rgb;
+    vec2 tile=floor(uv);
+    float tone=fract(dot(tile,vec2(.754877,.56984)));
+    vec2 shifted=p+vec2(tone,tone*.314);
+    float veins=texture2D(grain,shifted*vec2(.156,.338)).r;
+    float waviness=texture2D(grain,shifted*.794).g;
+    float vein=smoothstep(.74,.96,abs(sin(dot(p,vec2(-2.19,4.15))+veins*4.28+waviness*2.3)));
+    vec3 limestone=vec3(.808,.76,.644)*(.896+.142*tone+.104*n.g-.058*vein);
+    vec3 smoke=vec3(.401,.385,.34)*(.845+.226*tone+.151*n.g);
+    vec2 crevasse=p*vec2(8.3,13.6);
+    float calcite=abs(sin(dot(crevasse,vec2(-.708,1.23))+sin(p.x*5.64)+sin(p.y*9.1)+tone*1.3+veins*6.1));
+    float streak=smoothstep(.864,.997,calcite)*(.31+.41*vein)*smoothstep(.08,.7,waviness);
+    vec3 claret=mix(vec3(.328,.099,.061)*(.518+.68*n.g+.327*n.r),vec3(.67,.607,.568),streak);
+    vec3 black=vec3(.047,.041,.038)*(.879+.198*n.g);
+    vec2 south=vec2(p.x+18.063,p.y-109.8);
+    bool spur=p.x<.01 && abs(south.y)<7.4;
+    bool west=p.x< -63.&&p.y<59.;
+    bool jc=p.x>7.&&abs(p.y+116.5)<12.8;
+    vec2 axis=spur?south:jc?vec2(p.x-89.4,p.y+116.5):
+        west?vec2(p.y,p.x+75.1):abs(p.y)<5.3?vec2(p.x,p.y):p.y>97.&&p.y<123.&&p.x>=0.?
+        vec2(p.x,p.y-109.8):vec2(p.y,p.x);
+    float along=abs(mod(axis.x+6.81,13.62)-6.81);
+    float across=abs(axis.y);
+    float radius=length(vec2(along,across));
+    vec3 stone=limestone;
+    if(across<1.38 && along<4.021) stone=smoke;
+    if(across>2.269 && across<3.164) stone=smoke;
+    if(radius<3.48)stone=claret;
+    if(along<2.141&&across<2.131)stone=black;
+    if(along>5.014&&along<5.469&&across<4.57)stone=black;
+    if(abs(axis.y)>4.6)stone=limestone;
+    if(p.x>10.9&&p.x<69.&&abs(p.y)<17.5)
+      stone=abs(p.y)<2.24||abs(p.y)>11.3?smoke:limestone;
+    if(p.x< -103.&&abs(p.y)<7.6)stone=limestone;
+    // Glossy black cross-bands and semicircular inlays meet the lounge.
+    if(spur&&across<6.9){
+      stone=smoke;
+      if(across>1.32&&across<2.23)stone=limestone;
+      if(along>2.21&&along<3.64||across>3.56)stone=limestone;
+      if(along>4.93&&along<5.39&&across<5.8)stone=black;
+      if(radius<3.52)stone=claret;
+      if(along<2.13&&across<2.13)stone=black;
+      if(along<1.34&&across>2.13&&across<3.24)stone=smoke;
+    }
+    float lighting=.812+.233*pow(abs(cos(axis.x*1.39+.781)),2.)*exp(-pow(abs(across-2.77),2.)*.314);
+    // Shadow pools under the cushioned seats and along the storefront sills.
+    if(spur){
+      vec2 seat=max(abs(vec2(south.x+1.737,across-3.1))-vec2(1.856,.42),0.);
+      lighting*=1.-.664*exp(-dot(seat,seat)*2.38);
+      lighting*=mix(.61,1.,smoothstep(0.,1.34,7.4-across));
+    }
+    diffuseColor.rgb=stone*lighting*.649*(1.-.416*max(edge.x,edge.y));
     `
           : `
     vec3 n=texture2D(grain,local.xz*.13).rgb;
@@ -52,8 +111,8 @@ function floors(tex, inside) {
 }
 function reflection(tex) {
   const plane = new Reflector(new T.PlaneGeometry(75, 75), {
-    textureWidth: 480,
-    textureHeight: 260,
+    textureWidth: 624,
+    textureHeight: 352,
     multisample: 0,
     clipBias: 0.002,
   })
@@ -61,10 +120,11 @@ function reflection(tex) {
   const mat = plane.material
   mat.transparent = true
   mat.depthWrite = false
+  const fixed = import.meta.env.DEV && new URLSearchParams(location.search).has('capture')
   const render = plane.onBeforeRender
   let last = 0
   plane.onBeforeRender = function (renderer, ...args) {
-    if (performance.now() - last < 60) return
+    if (!fixed && performance.now() - last < 60) return
     last = performance.now()
     render.call(this, renderer, ...args)
   }
@@ -77,9 +137,13 @@ function reflection(tex) {
    void main(){
      vec2 uv=vUv.xy/vUv.w;
      vec3 n=texture2D(noise,uv*vec2(6.,1.15)).rgb;
-     vec2 shift=(n.rg-.5)*vec2(.003,.021);
-     vec3 color=texture2D(tDiffuse,uv+shift).rgb;
-     float strength=mix(.078+.16*smoothstep(.45,.63,n.b),.108,polish);
+     vec2 shift=(n.rg-.5)*mix(vec2(.002,.012),vec2(.0016,.004),polish);
+     vec2 A=uv+shift;
+     vec2 blur=vec2(.0014,.0023);
+     vec3 color=.32*texture2D(tDiffuse,A).rgb;
+     color+=.17*(texture2D(tDiffuse,A+blur).rgb+texture2D(tDiffuse,A-blur).rgb+
+       texture2D(tDiffuse,A+vec2(blur.x,-blur.y)).rgb+texture2D(tDiffuse,A+vec2(-blur.x,blur.y)).rgb);
+     float strength = mix(.078+.16*smoothstep(.45,.63,n.b),.168,polish);
      gl_FragColor=vec4(color,strength);
      #include <colorspace_fragment>
    }`
@@ -94,28 +158,46 @@ function release(group) {
   })
   group.removeFromParent()
 }
-function sample(root, refresh) {
+function sample(root, refresh, room) {
+  const shop = room.unit
+  const asset = (name) => shopFiles['../../shops/washington-square-' + room.slug + '/' + name]
+  const front = asset('exterior.glb'),
+    inside = asset('interior.glb'),
+    lightmap = asset('lightmaps/bounce.png'),
+    surface = asset('textures/surface.png')
+  if (!front || !inside || !lightmap || (room.plan.cam && !surface))
+    throw Error('Missing room assets for ' + room.slug)
   const loader = new GLTFLoader()
   let state = null
   return (pos) => {
-    const d = pos ? Math.hypot(pos.x - 7, pos.z + 50.5) : Infinity
-    if (d > 104 && state) {
+    const d = pos ? Math.hypot(pos.x - shop.x, pos.z - shop.z) : Infinity
+    if (d > 93 && state) {
       state.userData.cancelled = true
-      state.userData.map?.dispose()
+      state.userData.map.dispose()
+      state.userData.surface?.dispose()
       release(state)
       state = null
     }
-    if (state || d > 81) return
+    if (state || d > 68) return
     const g = (state = new T.Group())
-    g.position.set(7, 0, -50.5)
-    g.rotation.y = -half
+    g.userData.slug = room.slug
+    g.position.set(shop.x, 0, shop.z)
+    g.rotation.y = -shop.a
     root.add(g)
-    const map = new T.TextureLoader().load(bounce, refresh)
+    const map = new T.TextureLoader().load(lightmap, refresh)
     map.flipY = false
     map.channel = 1
     map.colorSpace = T.SRGBColorSpace
     g.userData.map = map
-    for (const uri of [entry, studio])
+    if (surface) {
+      const finish = new T.TextureLoader().load(surface, refresh)
+      finish.flipY = false
+      finish.wrapS = finish.wrapT = T.RepeatWrapping
+      finish.colorSpace = T.SRGBColorSpace
+      finish.anisotropy = 8
+      g.userData.surface = finish
+    }
+    for (const uri of [front, inside])
       loader.load(uri, ({ scene }) => {
         if (g.userData.cancelled) {
           release(scene)
@@ -124,10 +206,36 @@ function sample(root, refresh) {
         scene.traverse((m) => {
           if (!m.isMesh) return
           m.receiveShadow = true
-          if (m.name === 'Receiver') {
+          timberFinish(m.material)
+          // Multi-material exports put floor and wall primitives under Receiver.
+          if (m.name === 'Receiver' || m.parent?.name === 'Receiver') {
+            if (m.material.name === 'Paving') {
+              if (!m.geometry.hasAttribute('uv') || !g.userData.surface)
+                throw Error('Missing floor UV0 or finish')
+              m.material.map = g.userData.surface
+            }
             if (!m.geometry.hasAttribute('uv1')) throw Error('Missing bake UV1')
             m.material.lightMap = map
-            m.material.lightMapIntensity = import.meta.env.DEV && location.search.includes('unbaked') ? 0 : 1.15
+            const unbaked = import.meta.env.DEV && location.search.includes('unbaked')
+            m.material.lightMapIntensity = unbaked ? 0 : 0.99
+            if (!unbaked && surface) {
+              // Alpha is a linear 1.52 m Cycles visibility pass in the same UV1.
+              // Reuse Three's texel to avoid a second texture read and only
+              // attenuate ambient light. Real-time fill lights remain additive.
+              m.material.onBeforeCompile = (shader) => {
+                shader.fragmentShader = shader.fragmentShader.replace(
+                  '#include <aomap_fragment>',
+                  `
+                  #include <aomap_fragment>
+                  #if defined(USE_LIGHTMAP) && defined(RE_IndirectDiffuse)
+                    reflectedLight.indirectDiffuse*=mix(.21,1.,pow(lightMapTexel.a,1.46));
+                  #endif
+                `,
+                )
+              }
+              m.material.customProgramCacheKey = () => 'baked-contact-1'
+              if (room.slug === 'apple') lightStrips(m.material, room.plan)
+            }
           }
         })
         g.add(scene)
@@ -141,7 +249,7 @@ export function environment(scene, renderer, refresh) {
   marble.lightMap = new T.TextureLoader().load(hall, refresh)
   marble.lightMap.channel = 1
   marble.lightMap.colorSpace = T.NoColorSpace
-  marble.lightMapIntensity = 2.55
+  marble.lightMapIntensity = 2.033
   const asphalt = floors(tex, false),
     sky = skyDome(tex),
     reflect = reflection(tex)
@@ -149,7 +257,7 @@ export function environment(scene, renderer, refresh) {
   const hemi = new T.HemisphereLight(0xd7e4fc, 0xffc69a, 1.96)
   const fill = new T.PointLight(0xffecd4, 0, 17, 1.38)
   const cool = new T.PointLight(0xfffaff, 0, 18, 1.25)
-  cool.position.set(11.5, 3.22, -50.5)
+  const studio = roomFor('apple').unit
   const plain = new T.MeshLambertMaterial({ color: 0xf8f5ec, side: T.DoubleSide })
   const haze = new T.Fog(0xf0d4b6, 68, 184)
   scene.add(hemi, sunlight, sunlight.target, sky, reflect, fill, cool)
@@ -163,7 +271,13 @@ export function environment(scene, renderer, refresh) {
   renderer.shadowMap.autoUpdate = false
   const light = new T.TextureLoader().load(display, refresh)
   light.colorSpace = T.SRGBColorSpace
-  const lib = library(light, atlas(), () => 0)
+  const art = atlas(renderer.capabilities.maxTextureSize < 4096 ? 2048 : 4096)
+  const blend = { value: 0 }
+  const lib = trims(
+    library(light, art, () => 0),
+    art,
+    blend,
+  )
   const street = new T.Group(),
     outside = new T.Group(),
     facade = new T.Group(),
@@ -182,11 +296,56 @@ export function environment(scene, renderer, refresh) {
     s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '')
   }
   batch(facade, (b) => shell(facade, b, marble))
-  const apple = sample(indoor, refresh)
-  const retail = tiles(displays, lib, (index) => {
-    for (const s of shops) index(s.x, s.z, (b, near) => storefront(b, s, near))
-  })
+  const shops3D = rooms.map((room) => sample(indoor, refresh, room))
+  const shopCells = new Map(rooms.map((r) => [r.unit.id, []]))
+  const retail = tiles(
+    displays,
+    lib,
+    (index) => {
+      for (const s of [...shops, ...returns]) {
+        const cell = index(s.x, s.z, (b, near) => storefront(b, s, near))
+        shopCells.get(s.id)?.push(cell)
+      }
+      for (const s of islands) index(s.x, s.z, (b, near) => kiosk(b, s, near))
+    },
+    25,
+    46,
+    146,
+  )
   const cars = tiles(park, lib, surroundings)
+  // Optional vignette. It has neither a standing directory pin nor any
+  // render cost on an ordinary walk. Handle leaving while JS is in flight.
+  let memory = null,
+    buildMemory = null,
+    loading = false
+  function season(requested) {
+    if (!requested && memory) {
+      memory.userData.metal.dispose()
+      freeBatch(memory)
+      memory = null
+      return true
+    }
+    if (!requested || memory) return false
+    if (!buildMemory) {
+      if (!loading) {
+        loading = true
+        import('./holiday.js')
+          .then(({ holiday }) => {
+            buildMemory = holiday
+            refresh()
+          })
+          .catch((error) => {
+            loading = false
+            console.error('Santa HQ', error)
+          })
+      }
+      return false
+    }
+    memory = new T.Group()
+    scene.add(memory)
+    batch(memory, (b) => buildMemory(memory, b))
+    return true
+  }
   let depot
   const neutral = new T.Color(0xe7e6df)
   let prev = null,
@@ -194,10 +353,44 @@ export function environment(scene, renderer, refresh) {
     extent = 0,
     clay = false,
     map = false
-  return (pos, white, dt) => {
+  const enclosed = shopView(rooms)
+  const hidden = []
+  function omit(obj) {
+    if (!obj.visible) return
+    obj.visible = false
+    hidden.push(obj)
+  }
+  const publicArea = [reflect, sky, street, park, outside, facade]
+  function render(eye, capture) {
+    // Keep every caster for a shadow update. Temporarily omit only geometry
+    // behind opaque walls. Restore visibility even if the renderer fails.
+    const draw = () => capture(scene, eye, clay, amount)
+    if (
+      clay ||
+      renderer.shadowMap.needsUpdate ||
+      (import.meta.env.DEV && location.search.includes('fullScene'))
+    )
+      return draw()
+    const room = roomAt(eye.position.x, eye.position.z)
+    if (eye.position.y > 2 || !enclosed(eye, room)) return draw()
+    const model = indoor.children.find((o) => o.userData.slug === room.slug)
+    const cells = shopCells.get(room.unit.id)
+    if (model?.children.length !== 2 || !cells[0]?.group) return draw()
+    try {
+      for (const obj of publicArea) omit(obj)
+      for (const obj of indoor.children) if (obj !== model) omit(obj)
+      for (const obj of displays.children) if (!cells.some((c) => c.group === obj)) omit(obj)
+      return draw()
+    } finally {
+      for (const obj of hidden) obj.visible = true
+      hidden.length = 0
+    }
+  }
+  function update(pos, white, dt) {
     const { x, z } = pos
     const walking = pos.h !== undefined
-    const interior = walking && (inHall(x, z) || inStudio(x, z))
+    const room = walking && pos.h < 0.1 ? roomAt(x, z) : undefined
+    const interior = walking && sheltered(x, z, pos.h)
     const wasInside = amount
     const target = Number(interior)
     amount =
@@ -205,15 +398,21 @@ export function environment(scene, renderer, refresh) {
         ? T.MathUtils.lerp(amount, target, 1 - Math.exp(-6 * dt))
         : target
     if (Math.abs(amount - target) < 0.001) amount = target
-    const change = !prev || white !== clay || walking !== map || Math.hypot(x - prev.x, z - prev.z) > 7
+    const change =
+      season(walking && pos.holiday) ||
+      !prev ||
+      prev.beauty !== inBeauty(x, z) ||
+      white !== clay ||
+      walking !== map ||
+      Math.hypot(x - prev.x, z - prev.z) > 7
     if (change) {
-      prev = { x, z }
+      prev = { x, z, beauty: inBeauty(x, z) }
       clay = white
       map = walking
       const near = walking && x > -187 && x < 226 && z > -208 && z < 251
       if (near && !indoor.children.length) batch(indoor, (b) => publicSpace(indoor, b, marble))
       if (!near && indoor.children.length) {
-        apple(null)
+        for (const update of shops3D) update(null)
         const slabs = indoor.children.filter((m) => m.material === marble)
         for (const m of slabs) {
           m.removeFromParent()
@@ -223,9 +422,9 @@ export function environment(scene, renderer, refresh) {
         indoor.clear()
         scene.add(indoor)
       }
-      apple(near ? pos : null)
+      if (near) for (const update of shops3D) update(pos)
       retail(near ? pos : null, freeBatch)
-      street.visible = !interior || site.doors.some(([u, v]) => Math.hypot(x - u, z - v) < 56)
+      street.visible = !interior || inBeauty(x, z) || site.doors.some(([u, v]) => Math.hypot(x - u, z - v) < 56)
       cars(walking && street.visible ? pos : null, freeBatch)
       if (!depot && Math.hypot(x - 180, z + 248) < 192) {
         depot = new T.Group()
@@ -240,8 +439,11 @@ export function environment(scene, renderer, refresh) {
           refresh()
         })
       }
+      if (near) lib.reflect(scene, pos)
       renderer.shadowMap.needsUpdate = true
     }
+    blend.value = amount
+    scene.userData.indoor = amount
     scene.overrideMaterial = white ? plain : null
     // Keep alpha cutouts and glass out of the opaque white model pass.
     if (white || change)
@@ -276,11 +478,25 @@ export function environment(scene, renderer, refresh) {
       sunlight.shadow.normalBias = walking ? 0.023 : 0.28
     }
     sunlight.intensity = white ? 1.64 : walking ? 3.12 : 1.81
-    hemi.intensity = white ? 2.05 : 2.16 + amount * 0.74
-    hemi.groundColor.setHex(white ? 0xfffaf0 : amount > 0.5 ? 0xffe1bf : 0xffc18c)
-    fill.position.set(x, (pos.h || 0) + 3.78, z)
-    fill.intensity = white ? 0 : amount * 2.6
-    cool.intensity = white ? 0 : amount * 4.1
+    hemi.intensity = white ? 2.05 : 2.16 + amount * 0.036
+    hemi.groundColor.setHex(white ? 0xfffaf0 : amount > 0.5 ? 0xf4f1ee : 0xffc18c)
+    fill.position.set(x, (pos.h || 0) + 2.927, z)
+    // Fade the walker's fill over the first metre of either entrance.
+    // Indirect wall and floor illumination comes from the Cycles atlas.
+    const edge = room
+      ? Math.min(room.depthAt(x, z), room.plan.sideDoor ? room.transverse(x, z) + room.unit.w / 2 : Infinity)
+      : 0
+    const inside = T.MathUtils.smoothstep(edge, 0, 1.35)
+    const warm = room?.slug === '85c' || room?.slug === 'made-in-oregon'
+    fill.color.setHex(warm ? 0xffe1b6 : 0xffecd4)
+    fill.intensity = white ? 0 : amount * T.MathUtils.lerp(1.87, warm ? 0.85 : 0.32, inside)
+    cool.color.setHex(warm ? 0xffddae : room?.slug === 'swarovski' ? 0xffe6f2 : 0xfafaff)
+    const [cx, cz] = room
+      ? room.point(room.transverse(x, z), room.depthAt(x, z) + 1.9)
+      : [studio.x + 6, studio.z]
+    cool.position.set(cx, 2.89, cz)
+    cool.intensity = white ? 0 : amount * (room ? 0.51 * inside : 0.587)
     return amount !== target || wasInside !== amount
   }
+  return { update, render }
 }

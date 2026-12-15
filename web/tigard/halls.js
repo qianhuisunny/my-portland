@@ -1,19 +1,21 @@
 import * as T from 'three'
 import {
   site,
-  halls,
-  shops,
+  courtIndex,
+  walls,
+  columns,
+  upperRing,
+  hoarding,
+  armchairs,
+  escalatorZ,
   seats,
-  islands,
   lights,
-  tables,
   anchors,
   upper,
   inside,
 } from '../../world/tigard/plan.js'
 import { iron, half } from '../city/kit.js'
-import { kiosk, anchorDisplay } from './retail.js'
-import { escalatorZ } from './navigation.js'
+import { headHeight, anchorDisplay } from './retail.js'
 const cream = 0xece4d6,
   plaster = 0xf5ede2,
   copper = 0xb88956,
@@ -29,7 +31,7 @@ export function slab(root, ring, y, color, holes = []) {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
         z = p.getZ(i)
-      if (y > 4) coordinates.push((780 + ((x - 10) * 8) / 3) / 952, (4 + ((16 - z) * 8) / 3) / 896)
+      if (y > 4) coordinates.push((780 + ((x - 10) * 8) / 3) / 952, (4 + ((19 - z) * 8) / 3) / 896)
       else coordinates.push(((x + 128) * 8) / 3 / 952, ((204 - z) * 8) / 3 / 896)
     }
     g.setAttribute('uv1', new T.Float32BufferAttribute(coordinates, 2))
@@ -53,84 +55,81 @@ export function strip(batch, a, b, y, w, h, color) {
     .frame((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[1] - a[1], b[0] - a[0]), 0)
     .box(color, 0, y, 0, d + 0.009, h, w)
 }
-function subtract(parts, lo, hi) {
-  return parts.flatMap(([a, b]) =>
-    a >= hi || b <= lo
-      ? [[a, b]]
-      : [
-          [a, Math.min(b, lo)],
-          [Math.max(a, hi), b],
-        ].filter(([x, y]) => y - x > 0.015),
-  )
-}
-// Split the exposed sides of the hall union at every connecting passage,
-// storefront and portal. No unbroken wall runs behind a glazed opening.
+
 function perimeter(batch) {
-  for (const box of halls)
-    for (const vertical of [true, false])
-      for (const side of [-1, 1]) {
-        const [l, t, r, b] = box
-        const axis = vertical ? (side < 0 ? l : r) : side < 0 ? t : b
-        const a = vertical ? side * half : side < 0 ? 0 : Math.PI
-        let edges = [vertical ? [t, b] : [l, r]]
-        for (const other of halls) {
-          if (other === box) continue
-          const [L, T, R, B] = other
-          const test = axis + side * 0.001
-          if (vertical ? L <= test && R >= test : T <= test && B >= test)
-            edges = subtract(edges, vertical ? T : L, vertical ? B : R)
-        }
-        for (const [x, z, deg, w] of [...site.doors, ...anchors.map((v) => v.slice(1))]) {
-          const c = vertical ? z : x,
-            dist = Math.abs((vertical ? x : z) - axis)
-          if (dist < (deg === 135 ? 4.2 : 0.75)) edges = subtract(edges, c - w * 0.51, c + w * 0.51)
-        }
-        function run(lo, hi, low, high, depth = 0.21, offset = 0, color = cream) {
-          const mid = (lo + hi) / 2
-          const f = batch.frame(vertical ? axis : mid, vertical ? mid : axis, a, 0)
-          f.box(color, 0, (low + high) / 2, offset - depth / 2, hi - lo + 0.012, high - low, depth)
-          return f
-        }
-        for (const [u, v] of edges) {
-          const high = vertical ? axis < -62 : u < -62
-          const h = high ? 4.88 : 4.27
-          let gaps = [[u, v]]
-          for (const s of shops)
-            if (!s.level && s.a === a && Math.abs((vertical ? s.x : s.z) - axis) < 0.01) {
-              const center = vertical ? s.z : s.x
-              gaps = subtract(gaps, center - s.w / 2, center + s.w / 2)
+  for (const face of walls) {
+    const { x, z, a, w, opening, level } = face
+    const f = batch.frame(x, z, a, level * upper)
+    const h = headHeight(face)
+    const mezzanine = !level && x >= 11 && x <= 69 && (Math.abs(z) === 15.3 || x === 69)
+    const top = mezzanine ? upper : 10.71 - level * upper
+    if (!opening) {
+      f.box(cream, 0, h / 2, -0.129, w + 0.025, h, 0.24)
+      f.veneer('linen', 0xe6ded1, 0, h / 2, -0.004, w, h)
+      f.box(0x746354, 0, 0.092, 0.028, w, 0.162, 0.081)
+      if (w > 16 && mezzanine) {
+        const n = Math.round(w / 4.5)
+        for (let j = 1; j < n; j++) {
+          const u = w * (j / n - 0.5)
+          if (j % 3 === 1) {
+            const art = ['cascades', 'trail', 'winter']
+            const pair = Math.floor(j / 3) + (z > 0 ? 1 : 0)
+            for (const k of [-1, 1]) {
+              const x = u + k * 0.76
+              f.box(0x473e32, x, 2.13, 0.064, 1.394, 1.939, 0.113)
+              f.box(0xd4b889, x, 2.13, 0.125, 1.358, 1.908, 0.014)
+              f.print(art[(pair + (k > 0 ? 1 : 0)) % 3], x, 2.13, 0.135, 1.324, 1.861)
             }
-          for (const [i, j] of gaps) {
-            run(i, j, 0, h)
-            run(i, j, 0, 0.16, 0.16, 0.07, 0x6e5444)
-          }
-          // The dining mezzanine has its own perimeter at this elevation.
-          if (!vertical && Math.abs(axis) === 15.3) {
-            run(u, v, h, upper)
-            continue
-          }
-          if (vertical && axis === 69) {
-            run(u, v, h, upper)
-            continue
-          }
-          run(u, v, h, 10.72)
-          run(u, v, h, h + 0.18, 0.34, 0.24, plaster)
-          run(u, v, h + 0.18, h + 0.31, 0.27, 0.13, 0xcebaa3)
-          run(u, v, 7.94, 8.39, 1.68, 1.48, plaster)
-          const f = run(u, v, 8.4, 8.51, 1.66, 1.43, 0xc9bca8)
-          const n = Math.floor((v - u) / 3)
-          for (let j = 0; j < n; j++) {
-            const d = (v - u) * ((j + 0.5) / n - 0.5)
-            f.part('bulb', 0xffefc9, d, 7.925, 0.84, 0.227, 0.06, 0.227)
-            if (j % 3 === 1) {
-              f.rod(0xd2c1a8, d, 6.41, -0.01, 0.39, 3.02)
-              f.box(0xc39d67, d, h + 0.53, 0.185, 0.24, 0.34, 0.11)
-              f.part('lit', 0xffedc1, d, h + 0.55, 0.254, 0.19, 0.25, 0.073)
-            }
+          } else if (j % 3 === 2) {
+            f.veneer('reeds', 0xdfceb5, u, 2.12, 0.003, 3.8, 3.961)
+            f.box(0x3e3831, u, 2.32, 0.063, 2.58, 0.564, 0.134)
+            f.sign(
+              z < 0 ? '← CENTER COURT    •    EAST  →' : '←  EAST    •    CENTER COURT →',
+              u,
+              2.32,
+              0.136,
+              2.53,
+              0.492,
+              '#372e27',
+              '#fdf2cf',
+            )
           }
         }
       }
+      if (w > 4 && mezzanine) {
+        for (let j = 0, n = Math.round(w / 4.5); j < n; j++) {
+          const u = w * ((j + 0.5) / n - 0.5)
+          f.box(plaster, u, 2.1, 0.062, 0.18, 4.19, 0.184)
+          f.box(0x857968, u, 2.44, 0.194, 0.192, 0.578, 0.138)
+          f.part('lit', 0xffe7bd, u, 2.48, 0.283, 0.156, 0.391, 0.061)
+        }
+      }
+    }
+    f.box(cream, 0, (h + top) / 2, -0.128, w + 0.012, top - h + 0.003, 0.246)
+    f.box(plaster, 0, h + 0.081, 0.068, w + 0.015, 0.158, 0.349)
+    f.box(0xc9bdaa, 0, h + 0.183, 0.115, w, 0.056, 0.162)
+    if (level || mezzanine) continue
+    const soffit = x < -60 ? 6.11 : 5.69
+    f.box(plaster, 0, soffit + 0.177, 0.857, w + 0.017, 0.373, 1.991)
+    f.box(0xdfd4c2, 0, soffit + 0.481, 1.502, w, 0.321, 0.672)
+    f.part('lit', 0xffeac3, 0, soffit + 0.628, 1.218, w, 0.047, 0.212)
+    for (let j = 0, n = Math.round(w / 2.13); j < n; j++) {
+      const t = w * ((j + 0.5) / n - 0.5)
+      f.rod(0xaba397, t, soffit - 0.014, 1.103, 0.192, 0.03)
+      f.part('bulb', 0xfffae9, t, soffit - 0.027, 1.103, 0.133, 0.023, 0.132)
+      if (j % 4 === 2) {
+        f.box(0xd1c9b9, t, h + 0.642, 0.04, 0.141, 0.434, 0.152)
+        f.part('lit', 0xffefca, t, h + 0.666, 0.124, 0.128, 0.371, 0.063)
+      }
+    }
+  }
 }
+
+// Both sides of the original footprint meet Nordstrom at the threshold.
+// Its inset hall and end walls seal these openings instead of an opaque strip.
+export const behindNordstrom = (x, z) =>
+  (Math.abs(x + 28.45) < 0.25 && Math.abs(z - 109.8) < 12.5) ||
+  (Math.abs(z - 56.2) < 1.79 && Math.abs(x + 75.075) < 11.95)
 function pyramid(batch, x, z, y, w, d, h) {
   const f = batch.frame(x, z, 0, y)
   f.part('tent', 0x92b9bd, 0, h * 0.5, 0, w, h, d)
@@ -248,7 +247,7 @@ export function canopy(batch, x, z, a, w, west) {
     for (let i = 1; i <= 9; i++)
       for (const d of [-1, 1]) f.box(0xc2ad98, d * (w / 2 - 0.56), i * 1.24, 8.615, 1.06, 0.034, 0.021)
   }
-  f.brand('WASHINGTON SQUARE', 0, top - 0.78, west ? 8.399 : 0.72, w * 0.83, west ? 1.33 : 1.09)
+  f.brand('WASHINGTON SQUARE', 0, top - 0.78, west ? 8.399 : 0.72, w * 0.83, west ? 1.33 : 1.09, 0, 0.094)
   if (w >= 9) {
     const depth = west ? 5.85 : 0
     const apex = west ? 2.66 : 2.02
@@ -297,6 +296,7 @@ export function shell(root, batch, marble) {
         Z = (z + v) / 2
       if (Math.abs(X + 50.55) < 0.25 && Z < 58) continue
       if (X < -109 && Z > -99 && Z < 56) continue
+      if (behindNordstrom(X, Z)) continue
       if (
         site.doors.some(([a, b, deg, w]) => {
           const angle = (deg * Math.PI) / 180,
@@ -315,43 +315,55 @@ export function shell(root, batch, marble) {
   }
   for (const [i, [x, z, a, w]] of site.doors.entries()) canopy(batch, x, z, (a * Math.PI) / 180, w, i === 0)
 }
-function hanging(f) {
-  f.rod(iron, 0, 8.85, 0, 0.075, 3.38)
-  for (let i = 0; i < 3; i++) {
-    const w = 3.17 - i * 0.57,
-      y = 7.87 - i * 0.31
-    for (const d of [-1, 1]) {
-      f.box(0x85b7bb, 0, y, d * w * 0.26, w, 0.064, w * 0.44, 0, d * 0.19)
-      f.link(iron, 0.039, [0, y - 0.19, 0], [0, y + 0.181, w * 0.5 * d])
-      f.part('bulb', 0xffdf99, d * w * 0.17, y + 0.05, 0, 0.26, 0.22, 0.23)
-    }
-  }
-}
+
 function lounge(f) {
   for (const k of [-1, 1]) {
-    f.rod(0x59443a, 0, 0.39, 2.05 * k, 0.87, 0.77)
-    f.rod(0x3f382a, 0, 0.79, 2.05 * k, 0.89, 0.079)
-    for (let j = 0; j < 15; j++) {
+    const z = k * 2.05
+    f.detail('taper', 0x654332, 0, 0.367, z, 0.813, 0.719, 0.813)
+    f.detail('round', 0x4c3828, 0, 0.727, z, 0.81, 0.068, 0.81)
+    f.detail('round', 0x362e23, 0, 0.771, z, 0.777, 0.036, 0.777)
+    for (let j = 0; j < 25; j++) {
       const a = j * 2.4,
-        h = 0.67 + (j % 5) * 0.17
-      f.part(
-        'bulb',
-        [0x4d7445, 0x2d6245, 0x819448][j % 3],
-        Math.cos(a) * 0.34,
-        0.81 + h * 0.433,
-        k * 2.05 + Math.sin(a) * 0.34,
-        0.31,
+        spread = 0.18 + (j % 5) * 0.063,
+        h = 0.586 + (j % 6) * 0.071
+      const t = Math.sin(a) * spread,
+        v = Math.cos(a) * spread
+      f.link(0x405339, 0.012, [0, 0.76, z], [t, 0.828 + h * 0.583, z + v])
+      f.detail(
+        'sphere',
+        [0x536b39, 0x2a4a36, 0x28442b, 0x5d7835][j % 4],
+        t,
+        0.871 + h * 0.519,
+        z + v,
+        0.118,
         h,
-        0.14,
-        a + half,
-        0.59,
+        0.024,
+        a,
+        0.194 + spread * 1.212,
       )
     }
     for (let i = -1; i <= 1; i++) {
-      f.box(0x76604e, 0.44 * k, 0.26, i * 0.84, 0.82, 0.35, 0.81)
-      f.box(0x88694e, 0.18 * k, 0.67, i * 0.84, 0.26, 0.52, 0.83, half * k, 0.12)
-      f.box(0x9e7753, 0.51 * k, 0.467, i * 0.84, 0.7, 0.11, 0.81)
+      f.detail('cushion', 0x53433a, 0.44 * k, 0.26, i * 0.84, 0.82, 0.35, 0.81)
+      f.detail('cushion', 0x805e46, 0.18 * k, 0.67, i * 0.84, 0.26, 0.52, 0.83, half * k, 0.12)
+      f.detail('cushion', 0x846451, 0.51 * k, 0.467, i * 0.84, 0.7, 0.11, 0.81)
     }
+  }
+}
+function welcome(batch) {
+  const { x, z, a } = courtIndex
+  const f = batch.frame(x, z, a)
+  f.detail('bezel', iron, 0, 0.043, 0, 1.17, 0.087, 0.516)
+  f.detail('bezel', steel, 0, 0.107, 0, 1.108, 0.054, 0.462)
+  f.detail('bezel', 0x325055, 0, 1.16, 0, 1.068, 2.124, 0.243)
+  f.detail('bezel', 0xf2ece4, 0, 1.318, 0, 1.1, 1.912, 0.265)
+  for (const k of [-1, 1]) {
+    f.box(copper, k * 0.52, 1.236, 0, 0.014, 2.07, 0.284)
+    f.box(0x293238, 0, 1.271, k * 0.138, 0.984, 1.685, 0.021)
+    f.brand('WASHINGTON SQUARE', 0, 2.183, k * 0.146, 0.917, 0.092, k > 0 ? 0 : Math.PI)
+    f.print('court-plan', 0, 1.622, k * 0.15, 0.937, 0.934, k > 0 ? 0 : Math.PI, 1.055)
+    f.print('court-shops', 0, 0.819, k * 0.15, 0.937, 0.672, k > 0 ? 0 : Math.PI, 1.023)
+    f.part('lit', 0xfff1cd, 0, 0.381, k * 0.137, 0.978, 0.014, 0.013)
+    f.part('pane', 0xeef3fa, 0, 1.291, k * 0.16, 0.982, 1.694, 1, k > 0 ? 0 : Math.PI)
   }
 }
 function directory(f, title) {
@@ -370,140 +382,267 @@ function railing(batch, x, z, a, length) {
   for (let i = 1; i <= Math.ceil(length / 1.9); i++)
     f.rod(steel, length * (i / Math.ceil(length / 1.9) - 0.5), 0.58, 0, 0.065, 1.16)
 }
-function stairs(batch, x, z, X, Z, w, count) {
-  const f = batch.frame(x, z, Math.atan2(Z - z, X - x), 0),
-    len = Math.hypot(X - x, Z - z)
-  for (let j = 0; j < count; j++) {
-    const t = (len * (j + 0.5)) / count,
-      h = (upper * (j + 1)) / count
-    f.box(w > 3 ? 0xbcad96 : 0x555651, t, h - 0.13, 0, len / count + 0.005, 0.26, w)
-    f.box(w > 3 ? 0xe1d4b4 : 0xf1c567, t - len / count / 2, h, 0, 0.047, 0.028, w)
+
+function loungePair(f) {
+  for (const k of [-1, 1]) {
+    for (let j = -1; j <= 1; j++) {
+      const t = k * 1.298 + j * 0.475
+      f.detail('cushion', 0x272a28, t, 0.254, 0, 0.46, 0.141, 1.02)
+      f.box(0x494a44, t, 0.196, 0, 0.409, 0.038, 1.019)
+      for (const d of [-1, 1]) {
+        f.detail('cushion', 0x514940, t, 0.403, d * 0.336, 0.463, 0.203, 0.549)
+        f.detail('cushion', 0x4c443d, t, 0.705, d * 0.118, 0.453, 0.538, 0.148, 0, d * 0.156)
+        for (const end of [-1, 1])
+          f.link(0x938676, 0.008, [t + end * 0.19, 0.507, d * 0.223], [t + end * 0.19, 0.923, d * 0.161])
+        f.box(0x675750, t, 0.477, d * 0.598, 0.388, 0.011, 0.013)
+        f.rod(steel, t, 0.146, d * 0.382, 0.044, 0.173)
+      }
+    }
+    for (const end of [-1, 1]) {
+      const t = k * 1.298 + end * 0.731
+      f.detail('cushion', 0x4c4844, t, 0.486, 0, 0.091, 0.302, 1.117)
+      f.box(0xa88562, t, 0.635, 0, 0.072, 0.011, 1.091)
+    }
   }
-  for (const d of [-1, 1]) {
-    const u = (d * w) / 2
-    for (let j = 0; j <= count; j += 3)
-      f.rod(steel, (len * j) / count, (upper * j) / count + 0.42, u, 0.069, 1.13)
-    for (const [h, r] of [
-      [-0.22, 0.46],
-      [0.17, 0.12],
-      [0.98, 0.12],
-    ])
-      f.link(iron, r, [0, h, u], [len, upper + h, u])
-    for (let j = 0; j < count; j++)
-      f.box(
-        0x9bafad,
-        (len * (j + 0.5)) / count,
-        (upper * (j + 0.5)) / count + 0.44,
-        u,
-        len / count + 0.012,
-        0.94,
-        0.087,
+  f.rod(iron, 0, 0.281, 0, 0.09, 0.55)
+  f.rod(0x714932, 0, 0.558, 0, 0.69, 0.056)
+}
+
+function stairs(batch, x, z, X, Z, w, count) {
+  const f = batch.frame(x, z, Math.atan2(Z - z, X - x))
+  const length = Math.hypot(X - x, Z - z)
+  const b = Math.atan2(upper, length),
+    slope = Math.hypot(length, upper)
+  const moving = w < 3
+  const slopeBox = (paint, height, s, width, h) =>
+    f.box(paint, length / 2, upper / 2 + height, s, width, h, slope, half, b)
+  slopeBox(0xece8de, -0.412, 0, w + 0.278, 0.619)
+  for (let i = 0; i < count; i++) {
+    const t = (length * (i + 0.5)) / count,
+      h = (upper * (i + 1)) / count
+    f.box(moving ? 0x424649 : 0xbcb2a5, t, h - 0.097, 0, length / count + 0.001, 0.184, w)
+    f.box(moving ? 0xd7b344 : 0xe3dbd1, t - length / count / 2 + 0.021, h, 0, 0.036, 0.012, w)
+    if (moving)
+      for (const d of [-1, 1]) f.box(0xdfbc6d, t, h, d * (w * 0.5 - 0.106), length / count, 0.013, 0.036)
+  }
+  for (const k of [-1, 1]) {
+    const s = (k * w) / 2
+    slopeBox(0xeae7df, -0.165, s, 0.322, 1.047)
+    slopeBox(0xc0bfb8, 0.426, s, 0.128, 0.112)
+    slopeBox(0x888b8e, 0.982, s, 0.079, 0.047)
+    f.detail('railPane', 0xcededf, length / 2, upper / 2 + 0.687, s, 1, 0.496, slope, half, b)
+    for (let j = 0; j <= 8; j++) f.rod(steel, (length * j) / 8, 0.694 + (upper * j) / 8, s, 0.045, 0.651)
+    f.link(0x1b1d1e, 0.098, [0, 1.041, s], [length, upper + 1.041, s])
+    for (const d of [0, 1]) {
+      f.rod(0x8a8d8d, length * d, upper * d + 0.505, s, 0.081, 1.019)
+      f.box(0x242325, length * d + (d ? 1 : -1) * 0.281, upper * d + 1.034, s, 0.591, 0.081, 0.094)
+      if (moving) {
+        f.part('tire', 0x2c2a27, length * d + (d ? 1 : -1) * 0.544, upper * d + 0.871, s, 0.34, 0.342, 0.088)
+        f.part('tire', 0xa7b9b4, length * d + (d ? 1 : -1) * 0.544, upper * d + 0.871, s, 0.257, 0.26, 0.089)
+      }
+    }
+  }
+}
+function summit(batch) {
+  const f = batch.frame(11, 0, half)
+  // Projecting plate, overlapping rails and relief lettering observed together.
+  f.box(0xe0d8ce, 0, 4.747, 0.055, 9.06, 1.014, 0.341)
+  f.box(0xf1d890, 0, 4.958, 0.237, 6.27, 0.418, 0.14)
+  f.box(0xefddad, 0, 4.772, 0.291, 7.165, 0.212, 0.17)
+  for (const k of [-1, 1]) {
+    for (const y of [4.56, 4.687]) {
+      if (k === 1) f.link(0x878b8d, 0.083, [-3.85, y, 0.481], [3.85, y, 0.481])
+      if (k === 1) f.link(0xcbd1d1, 0.027, [-3.85, y + 0.026, 0.502], [3.85, y + 0.026, 0.502])
+    }
+    f.rod(0x313136, k * 3.513, 4.638, 0.49, 0.056, 0.409)
+    f.rod(0x313136, k * 3.611, 4.638, 0.49, 0.031, 0.368)
+    f.detail('round', 0x4c5963, k * 4.57, 8.01, -0.221, 0.527, 5.39, 0.527)
+    f.box(0xe3dfd7, k * 4.57, 4.721, -0.208, 0.849, 2.638, 0.89)
+    f.detail('round', 0xadada6, k * 4.57, 5.994, -0.221, 0.692, 0.169, 0.692)
+  }
+  f.part('tire', 0x948d83, 0.083, 4.422, 0.449, 1.26, 1.26, 0.301)
+  f.part('tire', 0xf0eee5, 0.083, 4.445, 0.649, 1.12, 1.12, 0.105)
+  f.detail('oval', 0xc5c2bd, 0.083, 4.446, 0.704, 1.003, 1.003, 0.12)
+  for (const k of [-1, 1]) {
+    const x = 0.081 + k * 0.587
+    f.link(0xf0f0e5, 0.053, [x, 4.058, 0.696], [x + 0.143, 4.935, 0.696])
+    if (k === 1) f.detail('sphere', 0xf5f3e6, x + 0.161, 4.923, 0.693, 0.153, 0.317, 0.061, 0, 0.115)
+    else
+      for (const v of [-0.05, 0, 0.05])
+        f.link(0xfff9ed, 0.026, [x + 0.136 + v, 4.837, 0.686], [x + 0.182 + v, 5.052, 0.687])
+  }
+  // The two glazed peaks and the dinner plate sit in different depth planes.
+  for (const k of [-1, 1]) {
+    f.link(0xabb3b6, 0.033, [0, 6.318, 0.291], [k * 1.584, 5.474, 0.291])
+    f.link(0xd1ccba, 0.022, [0, 6.318, 0.297], [k * 0.355, 5.679, 0.297])
+  }
+  f.box(0x512f3d, 0, 4.308, 0.774, 5.41, 0.229, 0.081)
+  f.brand('FOOD COLLECTION', 0, 4.313, 0.823, 4.772, 0.208, 0, 0.016)
+  f.brand('SUMMIT', 0, 5.339, 0.467, 4.75, 1.337, 0, 0.137)
+}
+
+// The inside of the original shell is screened off. A few unfinished bays,
+// dust sheets and lighting rigs extend above the plywood, beyond the barrier.
+function construction(batch) {
+  const { start, end, side, height: h } = hoarding
+  const steel = 0xa7a8a4,
+    dark = 0x474949,
+    oak = 0xc4965a,
+    chalk = 0xf0eee4,
+    amber = 0xe7a02e
+  const panel = (f, w) => {
+    const count = Math.ceil(w / 1.225),
+      width = w / count
+    f.box(0x827964, 0, h / 2, -0.081, w, h, 0.142)
+    for (let i = 0; i < count; i++) {
+      const x = (i + 0.5) * width - w / 2
+      f.box([0xe9e6de, 0xf0efe8, 0xf0ede2, 0xecebe4][i % 4], x, h / 2, -0.011, width - 0.012, h - 0.023, 0.027)
+      f.box(0xddd9cc, x - width / 2, h / 2, 0.012, 0.032, h, 0.022)
+      if (i % 4 === 0) f.rod(steel, x - width / 2, h + 0.141, -0.087, 0.063, 0.577)
+    }
+    f.box(0x464845, 0, 0.098, 0.023, w, 0.194, 0.061)
+    f.box(0xb7a688, 0, h, 0.018, w, 0.071, 0.09)
+    f.box(0x17444a, 0, 0.409, 0.019, w, 0.146, 0.014)
+    f.box(0xb68d58, 0, 0.507, 0.023, w, 0.021, 0.018)
+  }
+  for (const k of [-1, 1]) {
+    const f = batch.frame((start + end) / 2, k * side, k < 0 ? 0 : Math.PI, upper)
+    panel(f, end - start)
+    // Covered ends face the central court from both sides of the escalators.
+    const cap = batch.frame(start, (k * (side + 13.37)) / 2, half, upper)
+    panel(cap, 13.37 - side)
+    cap.print('work-site', 0, 1.638, 0.04, 3.245, 1.797)
+    for (const i of [-2, -1, 0, 1, 2]) {
+      const a = i * 11.1
+      const x = a + 1.32 * k
+      f.box(0x365352, x, 1.657, 0.031, 3.237, 1.813, 0.051)
+      f.print(i % 2 ? 'work-landscape' : 'work-site', x, 1.657, 0.062, 3.154, 1.739)
+      f.rod(dark, x, 4.111, -0.04, 0.023, 1.497)
+      f.box(0x838279, x, 3.412, 0.101, 1.327, 0.098, 0.229)
+      f.part('lit', 0xffe7ba, x, 3.365, 0.12, 1.236, 0.045, 0.208)
+      const door = a - 3.141 * k
+      f.box(0x515658, door, 1.135, 0.032, 1.257, 2.27, 0.06)
+      f.box(0xdad9d1, door, 1.117, 0.063, 1.152, 2.2, 0.021)
+      f.box(0x50524e, door + 0.429, 1.012, 0.078, 0.068, 0.22, 0.02)
+      f.box(steel, door + 0.354, 1.041, 0.134, 0.218, 0.029, 0.076)
+      f.print('work-restricted', door, 1.566, 0.097, 0.748, 0.415)
+      for (const y of [0.21, 1.13, 2.02]) f.box(steel, door - 0.58, y, 0.098, 0.078, 0.114, 0.064)
+      // Galvanised framing and suspended services are seen over the top.
+      for (let j = -4; j <= 4; j++) {
+        const u = a + 1.195 * j
+        f.box(i % 2 ? steel : oak, u, 3.31, -1.642, 0.066, 2.24, 0.124)
+        if (j % 2 === 0) f.box(dark, u, 4.324, -2.577, 0.033, 0.527, 0.033)
+      }
+      f.box(steel, a, 4.43, -1.642, 11.124, 0.092, 0.112)
+      f.box(0x737a78, a, 4.07, -2.577, 11.12, 0.33, 0.731)
+      f.part('pane', 0xf3e9d2, a, 3.635, -1.55, 10.93, 1.554, 1)
+      if (i % 2) {
+        f.box(0xb79b67, a, 2.96, -2.007, 4.34, 0.125, 1.681)
+        for (const n of [-1, 1]) {
+          f.rod(amber, a + n * 1.996, 2.48, -1.114, 0.069, 4.114)
+          f.link(0xaf7633, 0.061, [a + n * 1.996, 2.71, -1.114], [a - n * 1.996, 4.3, -1.114])
+          f.box(amber, a, 3.801 + n * 0.429, -1.114, 4.231, 0.045, 0.043)
+        }
+      } else {
+        f.box(0x94a0a2, a, 3.73, -1.332, 6.37, 1.927, 0.074)
+        for (let j = -4; j <= 4; j++) f.box(0xb5bdb9, a + j * 0.69, 3.697, -1.282, 0.087, 1.823, 0.049)
+      }
+    }
+  }
+  const endWall = batch.frame(end, 0, half, upper)
+  panel(endWall, side * 2)
+  endWall.print('work-site', 0, 1.692, 0.043, 3.455, 1.886)
+  for (const k of [-1, 1]) {
+    endWall.print('work-restricted', k * 4.916, 1.527, 0.033, 1.075, 0.598)
+    for (const t of [2.36, 6.41]) {
+      // Taper points up. Footplates stay inside the collision clearance.
+      const x = k * t
+      endWall.box(dark, x, 0.032, 0.206, 0.338, 0.061, 0.332)
+      endWall.detail('taper', 0xe56820, x, 0.24, 0.206, 0.228, 0.381, 0.228, 0, Math.PI)
+      endWall.detail('taper', chalk, x, 0.298, 0.206, 0.171, 0.097, 0.171, 0, Math.PI)
+      endWall.rod(amber, x, 0.473, 0.206, 0.061, 0.103)
+      endWall.part('bulb', 0xffbc36, x, 0.538, 0.206, 0.123, 0.124, 0.123)
+    }
+    endWall.box(chalk, k * 4.39, 0.456, 0.21, 4.049, 0.207, 0.078)
+    for (let j = 0; j < 12; j++)
+      endWall.link(
+        0xe15b21,
+        0.101,
+        [k * 4.39 + j * 0.33 - 1.871, 0.388, 0.243],
+        [k * 4.39 + j * 0.33 - 1.727, 0.519, 0.243],
       )
   }
 }
-function dining(root, batch, mat) {
-  const f = batch.frame(0, 0, 0, 0)
-  for (const [x, z, r, b] of [
-    [11, -15.3, 65, -3.3],
-    [11, 3.3, 65, 15.3],
-    [11, -3.3, 18, 3.3],
-    [34, -3.3, 46, 3.3],
-    [56, -3.3, 65, 3.3],
-    [46, -3.3, 56, -2.61],
-    [46, 2.61, 56, 3.3],
-  ]) {
-    f.box(cream, (x + r) / 2, upper - 0.29, (z + b) / 2, r - x, 0.55, b - z)
-    slab(root, rect(x, z, r, b), upper, mat)
+
+const underside = new T.MeshLambertMaterial({ color: 0xe7ded0, side: T.DoubleSide })
+function balcony(root, batch, mat) {
+  const f = batch.frame(0, 0)
+  const cutouts = [rect(21.6, -4.5, 44.3, 4.5), rect(49, -2.6, 60, 2.6)]
+  slab(root, upperRing, upper, mat, cutouts)
+  slab(root, upperRing, upper - 0.591, underside, cutouts)
+  for (const path of [upperRing, ...cutouts]) {
+    for (let i = 1; i < path.length; i++) strip(batch, path[i - 1], path[i], upper - 0.293, 0.115, 0.611, cream)
   }
   for (const k of [-1, 1]) {
-    railing(batch, 26, k * 3.3, 0, 16)
-    railing(batch, 51, k * 2.61, 0, 10)
-    railing(batch, 11, k * 10.73, half, 9.2)
-    stairs(batch, 0, k * escalatorZ(0), 11, k * escalatorZ(11), 2.12, 33)
-    f.box(cream, 38, 9.65, k * 15.37, 54, 2.36, 0.29)
-    f.box(plaster, 23.48, 7.36, k * 15.45, 24.97, 4.56, 0.31)
-    for (const x of [17, 33, 45, 57]) f.rod(0xbfbab3, x, 2.34, k * 3.58, 0.48, 4.69)
-    f.box(cream, 64.93, 7.96, k * 10.16, 0.23, 5.69, 10.37)
-  }
-  stairs(batch, 56, 0, 46, 0, 4.7, 31)
-  railing(batch, 18, 0, half, 6.6)
-  railing(batch, 11, 0, half, 7)
-  railing(batch, 65, 0, half, 5.26)
-  f.box(cream, 11, upper - 0.54, 0, 0.26, 1.12, 30.6)
-  f.box(copper, 10.81, upper - 0.84, 0, 0.18, 0.18, 30.6)
-  f.sign('S U M M I T   •   FOOD COURT', 10.798, upper - 0.38, 0, 6.3, 0.65, '#554033', '#ffe4af', half)
-  for (const [x, z] of tables) {
-    const g = batch.frame(x, z, 0, upper)
-    g.rod(steel, 0, 0.39, 0, 0.119, 0.78)
-    g.rod(0xdeba89, 0, 0.815, 0, 1.39, 0.085)
-    for (let i = 0; i < 4; i++) {
-      const a = i * half,
-        u = Math.cos(a),
-        v = Math.sin(a)
-      g.box(0xa47554, u, 0.45, v, 0.47, 0.098, 0.47, a)
-      g.box(0x9f5e43, 1.21 * u, 0.67, 1.21 * v, 0.07, 0.51, 0.49, a)
-      g.rod(iron, u, 0.21, v, 0.092, 0.42)
+    railing(batch, 32.95, k * 4.5, 0, 22.7)
+    railing(batch, 54.5, k * 2.61, 0, 11)
+    railing(batch, 11, k * 10.626, half, 5.484)
+    stairs(batch, 0, k * escalatorZ(0), 11, k * escalatorZ(11), 2.053, 32)
+    for (const x of columns) {
+      f.detail('round', 0xb0aba1, x, 2.283, k * 4.5, 0.54, 4.626, 0.54)
+      f.detail('round', 0xbdbab2, x, 0.171, k * 4.5, 0.612, 0.328, 0.612)
+      f.detail('round', 0xadb3b3, x, 4.321, k * 4.5, 0.63, 0.404, 0.63)
     }
-    g.rod(iron, 0, 4.3, 0, 0.022, 2.48)
-    g.part('bulb', 0xffdfac, 0, 3.05, 0, 0.67, 0.49, 0.67)
+    for (let x = 12.7; x < 66; x += 3.24) {
+      for (const d of [6.421, 12.05]) {
+        f.rod(steel, x, 4.55, d * k, 0.192, 0.029)
+        f.part('bulb', 0xffefd4, x, 4.529, d * k, 0.143, 0.025, 0.143)
+        f.part('lit', 0xfff9eb, x, 9.955, d * k, 0.197, 0.054, 0.19)
+      }
+    }
+    f.box(plaster, 39.265, 10.322, k * 8.774, 55.55, 0.649, 8.925)
+    f.box(0xffdd96, 39.265, 10.143, k * 4.243, 55.539, 0.381, 0.133)
+    f.part('lit', 0xffe8b9, 39.265, 10.283, k * 4.079, 55.539, 0.125, 0.239)
   }
-  for (const d of [-1, 1]) {
-    f.rod(steel, 33, 5.25, d * 1.45, 0.16, 10.5)
-    f.part('pane', cream, 33, 5.22, d * 1.42, 3.12, 10.4, 1, d > 0 ? 0 : Math.PI)
-    for (const x of [31.52, 34.55]) f.rod(iron, x, 5.23, d * 1.44, 0.133, 10.46)
+  stairs(batch, 60, 0, 49, 0, 4.7, 31)
+  railing(batch, 21.6, 0, half, 9)
+  for (const k of [-1, 1]) railing(batch, 44.3, k * 3.17, half, 2.706)
+  railing(batch, 11, 0, half, 11.247)
+  railing(batch, 67.115, 0, half, 8.855)
+  summit(batch)
+
+  construction(batch)
+
+  for (const k of [-1, 1]) {
+    for (const b of [0, Math.PI]) f.part('pane', cream, 43, 5.25, k * 1.779, 3.44, 10.495, 1, b)
+    for (const x of [41.244, 42.83, 44.739]) f.rod(iron, x, 5.233, k * 1.783, 0.122, 10.46)
+    f.rod(steel, 43.603, 5.233, k * 1.673, 0.062, 10.46)
   }
   for (const y of [0, upper]) {
-    for (const d of [-1, 1]) f.box(steel, 34.53, y + 1.5, d * 0.71, 0.13, 3, 1.39)
-    f.sign('↕  ELEVATOR', 34.65, y + 3.26, 0, 2.24, 0.45, '#322f29', '#fff2ca', -half)
-    f.part('lit', 0xffcf7f, 34.63, y + 1.32, 1.24, 0.12, 0.28, 0.11)
-    f.box(iron, 32.99, y + 4.08, 0, 3.15, 1.49, 2.96)
-    f.box(0x76543b, 31.5, y + 2.18, 0, 0.055, 3.47, 2.94)
-    f.sign('↑ DINING   /   2', 31.44, y + 2.75, 0, 2.41, 0.47, '#4c3927', '#ffded2', half)
+    for (const k of [-1, 1]) {
+      f.box(0xa39f97, 44.684, y + 1.427, k * 1.39, 0.173, 2.851, 0.99)
+      f.box(steel, 44.713, y + 1.383, k * 0.463, 0.115, 2.77, 0.892)
+      f.box(iron, 44.793, y + 1.416, 1.259, 0.043, 0.452, 0.132)
+      f.part('lit', 0xffba58, 44.822, y + 1.41, 1.26, 0.033, 0.108, 0.099)
+    }
+    f.box(0x665c52, 44.621, y + 3.191, 0, 0.239, 0.735, 3.582)
+    f.sign('↕  ELEVATOR', 44.759, y + 3.153, 0, 2.27, 0.457, '#403a35', '#fff4e6', -half)
+    f.box(iron, 43, y + 4.219, 0, 3.538, 1.59, 3.6)
+    f.box(0x8d7354, 41.295, y + 1.782, 0, 0.136, 3.57, 3.553)
+    f.sign(
+      y ? '↓ GALLERY  /  1' : '↑ LEVEL 2  •  WORKS',
+      41.21,
+      y + 2.75,
+      0,
+      2.41,
+      0.47,
+      '#4c3927',
+      '#ffded2',
+      half,
+    )
   }
 }
-// An original illustration of the Cascades for the long, unleased wall bays.
-function mountainPanels(batch) {
-  for (const side of [-1, 1]) {
-    const f = batch.frame(0, 15.22 * side, side < 0 ? 0 : Math.PI, 0)
-    for (const x of [13, 21, 29]) {
-      const t = -side * x
-      for (const y of [0.29, 3.99]) f.box(copper, t, y, 0.02, 7.89, 0.08, 0.15)
-      for (const s of [-1, 1]) {
-        f.box(0xc6b59e, t + s * 3.92, 2.09, 0, 0.24, 4.18, 0.32)
-        f.part('lit', 0xffdfa0, t + s * 3.92, 2.86, 0.192, 0.18, 0.39, 0.11)
-      }
-      for (const h of [0, upper]) {
-        f.box(0x9f8265, t, 2.18 + h, 0.071, 5.96, 2.68, 0.081)
-        f.box(0x364e53, t, 2.18 + h, 0.132, 5.77, 2.5, 0.071)
-        f.part('bulb', 0xffbb70, t + 1.36, 2.74 + h, 0.18, 0.74, 0.74, 0.034)
-        for (let i = 0; i < 15; i++) {
-          const u = i - 7
-          const high = 1.63 - Math.abs(Math.sin(i * 0.36 + x)) * 0.82
-          f.box(0x779995, t + u * 0.377, 1 + h + high * 0.5, 0.204, 0.361, high, 0.058)
-          f.box(0xdddecd, t + u * 0.377, 1.02 + h + high, 0.223, 0.362, 0.052, 0.036)
-        }
-        f.sign(
-          x === 21 ? 'WASHINGTON   SQUARE' : x === 13 ? 'T I G A R D' : 'O R E G O N',
-          t,
-          1.57 + h,
-          0.262,
-          3.76,
-          0.47,
-          '#254248',
-          '#fff2d6',
-        )
-        f.box(iron, t, 3.66 + h, 0.25, 5.46, 0.082, 0.59)
-        f.part('lit', 0xffebcc, t, 3.61 + h, 0.39, 5.27, 0.043, 0.073)
-      }
-    }
-    for (let i = 0; i < 8; i++) {
-      const z = side * (4.32 + i * 1.44)
-      const g = batch.frame(10.84, z, half)
-      g.box(copper, 0, 4.65, 0.1, 0.38, 0.41, 0.12)
-      g.part('lit', 0xffedc4, 0, 4.65, 0.177, 0.26, 0.3, 0.115)
-    }
-  }
-}
+
 const ribbonSurface = new T.MeshStandardMaterial({
   side: T.DoubleSide,
   vertexColors: true,
@@ -520,7 +659,7 @@ function ribbon(root, batch, x) {
   for (let j = 0; j <= 152; j++) {
     const t = j / 152,
       a = t * Math.PI * 4.28,
-      y = 2.56 + 7.3 * t
+      y = 2.73 + 7.19 * t
     const r = 0.59 + 0.15 * Math.cos(a * 2)
     const width = 0.06 + 0.23 * Math.sin(Math.PI * t)
     const c = red.clone().lerp(amber, T.MathUtils.smoothstep(Math.sin(a), -0.25, 0.25))
@@ -541,103 +680,111 @@ function ribbon(root, batch, x) {
   root.add(new T.Mesh(g, ribbonSurface))
   f.rod(steel, 0.74, 9.94, 0, 0.019, 1.4)
 }
-function ornaments(root, batch) {
-  const f = batch.frame(0, 0)
-  for (const x of [21, 29]) ribbon(root, batch, x)
-  mountainPanels(batch)
-  for (const [x, z] of [
-    [38, 0],
-    [0, 0],
-    [0, 109.8],
-    [89, -116.5],
-  ]) {
-    const g = batch.frame(x, z)
-    for (let i = 0; i < 36; i++) {
-      const p = (j) => [5.96 * Math.cos((j * Math.PI) / 18), 8.72, 5.96 * Math.sin((j * Math.PI) / 18)]
-      g.link(copper, 0.205, p(i), p(i + 1))
-      const [X, Y, Z] = p(i)
-      if (i % 6 === 0) g.rod(steel, X, 9.74, Z, 0.044, 1.94)
-      g.part('bulb', 0xffefbe, X, Y - 0.09, Z, 0.162, 0.126, 0.167)
+
+function hanging(f, y) {
+  f.rod(iron, 0, (10.58 + y) * 0.5, 0, 0.071, 10.58 - y)
+  for (let i = 0; i < 3; i++) {
+    const w = 3.17 - i * 0.387,
+      h = y - i * 0.183
+    f.rod(0x9ba4a1, 0, h, 0, 0.317, 0.19)
+    for (const k of [-1, 1]) {
+      const tilt = -k * 0.148
+      f.detail('wingPane', [0xa2f2ee, 0x78e9df, 0x74ddd9][i], 0, h, k * w * 0.212, w, 1, w * 0.421, 0, tilt)
+      for (const end of [-1, 1]) {
+        f.box(0x336669, end * w * 0.5, h, k * w * 0.212, 0.015, 0.026, w * 0.417, 0, tilt)
+        for (let j = 0; j < 4; j++) {
+          f.rod(0xb0a896, end * (w * 0.46), h + 0.079, k * w * (0.04 + j * 0.106), 0.045, 0.031)
+        }
+        f.box(0x8aa8a4, end * 0.293, h + 0.021, k * w * 0.212, 0.026, 0.031, w * 0.42, 0, tilt)
+      }
+      f.box(0x185e62, 0, h, k * 0.061, w, 0.019, 0.013)
+      f.box(iron, 0, h + 0.095, k * w * 0.415, w, 0.026, 0.022, 0, tilt)
+      f.link(steel, 0.022, [0, h - 0.116, 0], [0, h + 0.12, w * 0.414 * k])
+      f.part('bulb', 0x68ffe9, k * w * 0.171, h + 0.095, 0, 0.361, 0.221, 0.325)
+      f.part('lit', 0x37c5b8, 0, h + 0.043, k * 0.099, w * 0.468, 0.054, 0.109)
     }
   }
-  for (const k of [-1, 1]) {
-    for (const x of [15, 22, 29, 36, 43, 50, 57, 64]) {
-      f.box(plaster, x, 10.09, 9.94 * k, 6.94, 0.38, 10.62)
-      for (const t of [-2, 0, 2]) f.part('lit', 0xffe8b5, x + t, 9.89, 12.41 * k, 0.26, 0.074, 0.26)
-      f.box(copper, x, 9.89, 4.6 * k, 7.01, 0.086, 0.12)
-    }
-    for (const x of [12.4, 25.4, 39.2, 48.1, 57.2]) {
-      f.rod(steel, x, 2.25, 3.45 * k, 0.35, 4.5)
-      f.rod(iron, x, 0.35, 3.45 * k, 0.45, 0.7)
-      f.rod(copper, x, 4.39, 3.45 * k, 0.51, 0.31)
-    }
-    for (const z of [-80, -59, -40, -24, 16, 37]) {
-      const g = batch.frame(-75 + 6.9 * k, z)
-      g.box(0x9e8c73, 0, 6.1, 0, 0.55, 0.32, 3.97)
-      for (let i = -8; i < 9; i++)
-        g.part(
-          'bulb',
-          i % 3 ? 0x426348 : 0x6b8347,
-          0.16 * Math.sin(i),
-          6.41 + 0.17 * Math.cos(i),
-          i * 0.22,
-          0.41,
-          0.65,
-          0.47,
-        )
-    }
+  for (const d of [-1, 1]) {
+    f.rod(0x464d51, d * 0.548, y + 0.585, 0, 0.036, 1.89)
+    f.box(0x416762, 0, y - 0.377, d * 0.296, 2.076, 0.044, 0.063)
+    f.box(steel, 0, y - 0.478, d * 0.179, 0.903, 0.071, 0.094)
+    f.link(iron, 0.019, [d * 0.477, y - 0.31, 0.166], [d * 0.141, y + 0.151, 0.296])
   }
-  for (const [x, z, a, label] of [
-    [7, -22, half, 'UNIQLO'],
-    [-7, 12, -half, 'Vuori'],
-    [7, 28, half, 'Aritzia'],
-    [-7, -61, -half, 'H&M'],
-    [7, -86, half, 'MADE IN OREGON'],
-  ]) {
-    const g = batch.frame(x, z, a)
-    g.box(iron, 0, 5.47, 0.93, 0.066, 0.075, 2.09)
-    g.box(0xa4896a, 0, 4.89, 1.59, 0.107, 1.06, 0.72)
-    for (const d of [-1, 1]) g.sign(label, d * 0.07, 4.89, 1.59, 0.7, 0.73, '#fff3df', '#382a21', d * half)
-  }
-  for (const [x, z] of [
-    [37, -2.9],
-    [43.1, 8],
-    [28.3, -8.8],
-  ]) {
-    const m = batch.frame(x, z, 0, upper)
-    m.rod(0x573926, 0, 0.48, 0, 0.96, 0.96)
-    for (let i = 0; i < 14; i++)
-      m.part(
-        'bulb',
-        i % 3 ? 0x54734e : 0x7a9045,
-        0.36 * Math.cos(i * 2.4),
-        1.48 + 0.25 * Math.cos(i),
-        0.36 * Math.sin(i * 2.4),
-        0.25,
-        1.4,
-        0.31,
-        2.4 * i,
-        0.58,
-      )
+  for (let i = -2; i <= 2; i++) {
+    f.rod(iron, i * 0.145, y - 0.493, 0, 0.104, 0.151)
+    f.part('bulb', 0xfff4cf, i * 0.145, y - 0.592, 0, 0.104, 0.074, 0.118)
   }
 }
+function canopyLights(batch) {
+  // Slot lamps, ventilation grilles and silver uprights frame the escalators.
+  const c = batch.frame(0, 0)
+  for (const k of [-1, 1]) {
+    const v = k * 5.93
+    c.detail('round', 0xc9ced0, -1.95, 5.102, v, 0.558, 10.203, 0.558)
+    c.detail('round', 0xb4b5b6, -1.95, 0.21, v, 0.597, 0.42, 0.597)
+    c.detail('round', 0xe1dddb, -1.95, 9.713, v, 0.608, 0.414, 0.608)
+    c.box(plaster, 0, 10.144, 10.284 * k, 17.885, 1.041, 3.337)
+    for (let i = -4; i <= 4; i++)
+      for (const m of [-1, 1]) {
+        const x = i * 1.98,
+          z = 10.29 * k + m * 0.819
+        c.rod(0xc0c0c1, x, 9.604, z, 0.28, 0.063)
+        c.part('bulb', 0xfffaef, x, 9.572, z, 0.194, 0.055, 0.194)
+      }
+    for (const u of [-4.95, 4.95]) {
+      c.box(0x605e59, u, 9.606, k * 10.295, 0.703, 0.036, 0.854)
+      for (let i = -6; i <= 6; i++) c.box(0x9a9691, u, 9.579, k * 10.295 + i * 0.061, 0.691, 0.021, 0.022)
+    }
+  }
+}
+function nordstromSoffit(batch) {
+  const f = batch.frame(-19.2, 109.8, half)
+  for (const k of [-1, 1]) {
+    f.box(cream, k * 5.083, 6.167, 0, 4.682, 0.522, 18.569)
+    f.part('lit', 0xffebc9, k * 2.757, 6.406, 0, 0.123, 0.134, 18.586)
+    f.box(0xe9dfd3, 0, 6.166, k * 6.514, 5.511, 0.524, 5.516)
+    for (let i = -4; i <= 4; i++) {
+      f.rod(0xb4aea8, k * 3.859, 5.898, i * 2.036, 0.221, 0.046)
+      f.part('bulb', 0xfff7ed, k * 3.859, 5.856, i * 2.036, 0.158, 0.067, 0.158)
+    }
+  }
+  f.box(0xd4d2c9, 0, 7.269, 0, 5.872, 0.116, 7.968)
+  for (const k of [-1, 1]) {
+    f.box(0xe5e1d8, k * 2.808, 6.674, 0, 0.13, 1.21, 7.974)
+    f.box(0xe5e1d8, 0, 6.674, k * 3.83, 5.653, 1.21, 0.19)
+  }
+  hanging(f, 5.814)
+  // Low menu easel with the same footprint used by the walking test.
+  const menu = batch.frame(-18.47, 111.12, half)
+  for (const k of [-1, 1]) {
+    menu.box(0x30221e, k * 0.341, 0.891, 0, 0.031, 1.615, 0.08)
+    menu.box(0x413131, k * 0.341, 0.09, 0, 0.044, 0.053, 0.591)
+    for (const d of [-1, 1]) menu.rod(iron, k * 0.341, 0.051, d * 0.252, 0.071, 0.072)
+    menu.link(0x623e2d, 0.036, [k * 0.34, 0.096, -0.29], [k * 0.34, 1.42, -0.029])
+  }
+  menu.box(0x44362f, 0, 0.995, 0, 0.672, 1.339, 0.036)
+  menu.print('ebar-board', 0, 1, 0.022, 0.619, 1.248)
+  menu.print('ebar-board', 0, 1, -0.022, 0.619, 1.248, Math.PI)
+  for (let j = 0; j < 2; j++) menu.box(steel, 0, 0.366 + j * 1.279, 0.021, 0.672, 0.017, 0.029)
+}
 export function publicSpace(root, batch, mat) {
-  ornaments(root, batch)
   perimeter(batch)
-  dining(root, batch, mat)
-  for (const [x, z] of lights) if (x === -75 || x === -42) hanging(batch.frame(x, z))
-  for (const p of seats) lounge(batch.frame(...p))
-  for (const p of islands) kiosk(batch, ...p)
+  balcony(root, batch, mat)
+  canopyLights(batch)
+  welcome(batch)
+  nordstromSoffit(batch)
+  for (const x of [25, 33]) ribbon(root, batch, x)
+  for (const [x, z] of lights) if (x === -75 || x === -42) hanging(batch.frame(x, z), 6.63)
+  for (const [x, z, a] of seats) lounge(batch.frame(x, z, a))
+  for (const [x, z] of armchairs) loungePair(batch.frame(x, z))
   for (const [x, z, a, t] of [
-    [-63, 0, -half, '↑ Food Court    •    Macy’s ↖'],
+    [-57.85, 0, -half, '↑ Center Court    •    Macy’s ↖'],
     [-75, -8, Math.PI, '← Nordstrom   |   Macy’s →'],
-    [-0.3, -17, 0, '↑ Macy’s      JCPenney →'],
-    [77, -116.5, -half, '← Macy’s    •    Food Court ↑'],
-    [0, 101, 0, 'Nordstrom ←    ↑ Food Court'],
+    [-0.3, -13.2, 0, '↑ Macy’s      JCPenney →'],
+    [77, -116.5, -half, '← Macy’s    •    Center Court ↑'],
+    [0, 98.85, 0, 'Nordstrom ←    ↑ Center Court'],
   ])
     directory(batch.frame(x, z, a), t)
-  for (const [name, x, z, a, w] of anchors) {
-    const f = batch.frame(x, z, (a * Math.PI) / 180)
-    anchorDisplay(f, name, w)
-  }
+  for (const [name, x, z, a, w] of anchors)
+    anchorDisplay(batch.frame(x, z, (a * Math.PI) / 180), name, w, x > -60)
 }

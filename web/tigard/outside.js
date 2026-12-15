@@ -2,7 +2,7 @@ import { Group } from 'three'
 import { site, decks, platforms, buses } from '../../world/tigard/plan.js'
 import { car, tree } from '../city/props.js'
 import { half, iron, randomStream } from '../city/kit.js'
-import { slab, strip, rect } from './halls.js'
+import { slab, strip, rect, behindNordstrom } from './halls.js'
 const stone = 0xe2d8ca,
   brass = 0xb57b45,
   steel = 0x7b817e
@@ -26,6 +26,7 @@ function block(root, batch, [id, height, name, p]) {
     const [x, z] = p[i - 1],
       [X, Z] = p[i],
       w = Math.hypot(x - X, z - Z)
+    if (id === 961737872 && behindNordstrom((x + X) * 0.5, (z + Z) * 0.5)) continue
     const a = Math.atan2(Z - z, X - x)
     const f = batch.frame((x + X) / 2, (z + Z) / 2, a)
     f.box(color, 0, height / 2, 0, w + 0.059, height, 0.24)
@@ -62,7 +63,7 @@ function anchorDoor(batch, x, z, a, name, h, w) {
   f.box(brick ? 0x6a3829 : stone, 0, h * 0.51, 0.26, w + 0.92, h * 0.98, 1.17)
   f.box(brick ? 0x432823 : 0xe8ddcc, 0, h - 1.95, 0.96, w + 1.07, 3.89, 0.37)
   if (name === 'NORDSTROM') f.box(0x857567, 0, h - 1.87, 1.18, w, 2.88, 0.21)
-  f.brand(name, 0, h - 1.87, 1.31, w * 0.88, 1.9)
+  f.brand(name, 0, h - 1.87, 1.31, w * 0.88, 1.9, 0, 0.103)
   f.box(iron, 0, 4.14, 1.56, w, 0.28, 3.07)
   f.box(0x384751, 0, 2.05, 1, w - 0.67, 3.92, 0.65)
   for (let i = -3; i <= 3; i++) {
@@ -95,16 +96,23 @@ function western(batch) {
       arch = name === 'Altar’d State' || name.startsWith('The Cheese')
     const h = yeti ? 9.63 : arch ? 11.22 : 10.49
     const frame = arch ? 0x644135 : 0x302c28
-    f.box(0xbba692, 0, 5.37, -3.66, w, 10.74, 0.18)
+    const beauty = name === 'SEPHORA'
+    if (!beauty) f.box(0xbba692, 0, 5.37, -3.66, w, 10.74, 0.18)
+    else {
+      f.box(0xc3b09c, 0, 7.256, -2.26, w, 6.953, 0.217)
+      f.box(0xddd4c4, -w / 2 + 1.4725, 1.89, -2.26, 2.945, 3.78, 0.217)
+      f.box(0xe2d5c3, 0, 0.016, -1.12, w, 0.04, 2.215)
+      f.box(0xf0e9d4, 0, 3.833, -1.12, w, 0.12, 2.215)
+      f.box(0xd6cebe, w / 2 - 0.079, 1.908, -1.12, 0.156, 3.792, 2.21)
+    }
     f.box(c, 0, h - 0.95, 0, w, 1.95, 0.66)
     f.box(c, 0, h + 0.05, 0, w + 0.12, 0.167, 0.85)
     f.box(frame, 0, h - 1.95, 0.01, w, 0.13, 0.93)
     if (name === 'SEPHORA')
       for (let i = 0; i < 10; i++)
         f.box(i % 2 ? 0xffffff : 0x272625, w * 0.396, 0.5 + i * 0.84, 0.42, w * 0.17, 0.84, 0.115)
-    if (['Avocado', 'Arc’teryx', 'LOVESAC', 'Pottery Barn'].includes(name))
-      f.sign(name, 0, h - 1.15, 0.375, Math.min(w * 0.88, 10), 1.25, '#3b3730', '#fff4d8')
-    else f.brand(name, 0, h - 1.08, 0.389, w * 0.8, 1.31)
+    if (['LOVESAC', 'Avocado'].includes(name)) f.box(0xe7e3d8, 0, h - 1.031, 0.398, w * 0.797, 1.43, 0.081)
+    f.brand(name, 0, h - 1.053, 0.449, w * 0.789, 1.285, 0, 0.084)
     if (kitchen) {
       f.box(0x4a372b, 0, 6.33, 0.67, w - 2.6, 3.58, 0.17, 0, -0.22)
       for (let i = -1; i <= 1; i++) f.box(0x705343, i * 3.21, 6.33, 0.79, 0.044, 3.57, 0.19, 0, -0.22)
@@ -115,11 +123,18 @@ function western(batch) {
         t = width * (i + 0.5) - w / 2
       const m = h - 2
       f.box(frame, t - width / 2, m * 0.5, 0.075, 0.162, m, 0.23)
-      f.box(c, t - width / 2, m * 0.5, -1.58, 0.126, m, 3.4)
+      if (!beauty) f.box(c, t - width / 2, m * 0.5, -1.58, 0.126, m, 3.4)
       f.part('pane', stone, t, m * 0.5, 0.1, width - 0.1, m, 1)
       f.box(frame, t, m * 0.52, 0, width, 0.158, 0.33)
       f.box(frame, t, 2.98, 0.07, width, 0.087, 0.16)
       f.box(c, t, 0.224, 0, width, 0.446, 0.5)
+      if (beauty) {
+        f.part('pane', stone, t, m * 0.5, 0.102, width - 0.1, m, 1, Math.PI)
+        for (const k of [-1, 1]) f.box(0x161616, t + k * 0.142, 1.216, 0.155, 0.031, 0.759, 0.119)
+        for (let j = 0; j < 5; j++)
+          f.box(j % 2 ? 0xffffff : 0x222020, t, 4.469 + j * 0.803, -0.249, width - 0.016, 0.813, 0.156)
+        continue
+      }
       f.part('bounce', yeti ? 0x987659 : 0xf1d7a0, t, m * 0.245, -3.45, width, m * 0.49, 1)
       f.box(kitchen ? 0x893526 : brass, t, 0.779, -1.34, width * 0.79, 0.751, 1.12)
       for (let j = -1; j <= 1; j++) {
@@ -283,20 +298,23 @@ export function streets(root, batch, asphalt) {
   }
 }
 // Swap at cell boundaries with hysteresis. Large static contours stay resident.
-export function tiles(root, lib, build) {
+export function tiles(root, lib, build, span = 44, detail = 74, range = 164) {
   const cells = new Map()
   function index(x, z, draw) {
-    const i = Math.floor(x / 44),
-      j = Math.floor(z / 44),
+    const i = Math.floor(x / span),
+      j = Math.floor(z / span),
       key = i * 1000 + j
-    if (!cells.has(key)) cells.set(key, { x: i * 44 + 22, z: j * 44 + 22, items: [], mode: 0 })
-    cells.get(key).items.push(draw)
+    if (!cells.has(key)) cells.set(key, { x: (i + 0.5) * span, z: (j + 0.5) * span, items: [], mode: 0 })
+    const cell = cells.get(key)
+    cell.items.push(draw)
+    return cell
   }
   build(index)
   return (pos, dispose) => {
     for (const cell of cells.values()) {
       const r = pos ? Math.hypot(pos.x - cell.x, pos.z - cell.z) : Infinity
-      const mode = r < (cell.mode === 2 ? 83 : 74) ? 2 : r < (cell.mode ? 181 : 164) ? 1 : 0
+      const mode =
+        r < (cell.mode === 2 ? detail + 6 : detail) ? 2 : r < (cell.mode ? range + 13 : range) ? 1 : 0
       if (mode === cell.mode) continue
       if (cell.group) dispose(cell.group)
       cell.mode = mode

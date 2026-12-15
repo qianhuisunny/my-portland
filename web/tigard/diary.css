@@ -1,0 +1,263 @@
+.tigard #shop-diary[open] {
+  display: block;
+  position: fixed;
+  inset: 0 28px 0 auto;
+  margin: auto 0;
+  width: min(382px, 42vw);
+  box-sizing: border-box;
+  max-height: calc(100vh - 42px);
+  overflow: auto;
+  background: #fffdf7;
+  color: #283935;
+  border: 0;
+  border-radius: 19px;
+  padding: 18px 22px 17px;
+  box-shadow: 0 18px 60px #141a2247;
+}
+.tigard #shop-diary::backdrop {
+  background: linear-gradient(90deg, #1d23190a, #11241e20);
+}
+.tigard #shop-diary button {
+  cursor: pointer;
+  padding: 0;
+  border-radius: 6px;
+}
+.tigard #shop-diary button:focus-visible {
+  outline: 2px solid #378076;
+  outline-offset: 3px;
+}
+.tigard #shop-diary .diary-top,
+.tigard #shop-diary .diary-bottom,
+.tigard #shop-diary .exits,
+.tigard #shop-diary .swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tigard #shop-diary .diary-top {
+  color: var(--ink);
+  font: bold 10px/1.4 Arial;
+  letter-spacing: 0.18em;
+}
+.tigard #shop-diary .dismiss {
+  font: normal 25px/28px Arial;
+  width: 28px;
+}
+.tigard #shop-diary h2 {
+  font:
+    normal 28px/1.12 Georgia,
+    serif;
+  letter-spacing: -0.022em;
+  margin: 5px 0 8px;
+  color: var(--ink);
+}
+.tigard #shop-diary .sub {
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  color: #66716b;
+}
+.tigard #shop-diary p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 17px 0 14px;
+}
+.tigard #shop-diary .brand-mark {
+  width: 94px;
+  height: 49px;
+  float: right;
+  margin: 20px 0 5px 14px;
+  border-radius: 7px;
+}
+.tigard #shop-diary .dimensions,
+.tigard #shop-diary .picks {
+  white-space: pre-line;
+  margin: 12px 0 18px;
+  line-height: 1.7;
+  font-size: 12px;
+  color: #68594a;
+}
+.tigard #shop-diary .tabs {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 11px;
+  background: #f0ece3;
+}
+.tigard #shop-diary .tabs button {
+  font-size: 13px;
+  padding: 9px 1px;
+  flex: 1;
+  color: #4d524a;
+  white-space: nowrap;
+}
+.tigard #shop-diary .tabs [aria-pressed='true'] {
+  background: #fffefa;
+  color: var(--ink);
+  box-shadow: 0 2px 7px #4533271a;
+}
+.tigard #shop-diary .product {
+  display: grid;
+  grid-template-columns: 89px 1fr;
+  gap: 15px;
+  align-items: center;
+  margin: 19px 0 16px;
+  min-height: 98px;
+}
+.tigard #shop-diary .product canvas {
+  border-radius: 10px;
+  width: 89px;
+  height: 89px;
+}
+.tigard #shop-diary .product strong {
+  font:
+    normal 19px/1.3 Georgia,
+    serif;
+  display: block;
+  color: var(--ink);
+}
+.tigard #shop-diary .product p {
+  font-size: 13px;
+  color: #48534f;
+  margin: 4px 0 0;
+  line-height: 1.62;
+}
+.tigard #shop-diary .swatches {
+  margin: 3px 0 19px;
+  justify-content: flex-start;
+  gap: 12px;
+  font-size: 12px;
+}
+.tigard #shop-diary .swatches span {
+  margin-right: auto;
+}
+.tigard #shop-diary .swatches [aria-pressed] {
+  display: block;
+  border-radius: 50%;
+  background: var(--swatch);
+  width: 21px;
+  height: 21px;
+  padding: 0;
+}
+.tigard #shop-diary .swatches [aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--ink);
+}
+.tigard #shop-diary .swatches .restore {
+  font-size: 12px;
+  color: var(--ink);
+  margin-left: 2px;
+}
+.tigard #shop-diary .diary-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tigard #shop-diary .primary,
+.tigard #shop-diary .keep {
+  display: block;
+  width: 100%;
+  padding: 13px 7px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.tigard #shop-diary .primary {
+  color: white;
+  background: var(--ink);
+}
+.tigard #shop-diary .keep {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.tigard #shop-diary .picks {
+  margin: 13px 0;
+  color: #45564e;
+}
+.tigard #shop-diary .picks b {
+  margin-right: 8px;
+  color: var(--ink);
+}
+.tigard #shop-diary .exits {
+  justify-content: flex-start;
+  gap: 24px;
+  margin-top: 8px;
+}
+.tigard #shop-diary .exits button {
+  color: var(--ink);
+  font-size: 13px;
+  padding: 5px 0;
+}
+.tigard #shop-diary .diary-bottom {
+  margin-top: 15px;
+  padding-top: 14px;
+  border-top: 1px solid #ddd7cc;
+}
+.tigard #shop-diary .diary-bottom a {
+  font-size: 12px;
+  color: #726858;
+  text-decoration: none;
+}
+.tigard #shop-diary .diary-bottom button {
+  color: var(--ink);
+  font-size: 13px;
+  padding: 5px 0;
+}
+.tigard #shop-diary .diary-bottom kbd {
+  font:
+    normal 11px Helvetica,
+    Arial;
+  border: 1px solid #ccc3b5;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.tigard #shop-diary output {
+  display: block;
+  color: #a34c23;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.tigard #shop-diary button:hover,
+.tigard #shop-diary a:hover {
+  filter: brightness(1.18);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tigard #shop-diary .primary:hover {
+  filter: brightness(1.17);
+  text-decoration: none;
+}
+@media (max-height: 710px) {
+  .tigard #shop-diary[open] {
+    padding-block: 12px;
+  }
+  .tigard #shop-diary p {
+    margin: 10px 0;
+  }
+  .tigard #shop-diary .product {
+    margin-block: 10px;
+  }
+  .tigard #shop-diary .diary-bottom {
+    margin-top: 8px;
+    padding-top: 9px;
+  }
+}
+
+.tigard #shop-diary .prints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  color: var(--ink);
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+.tigard #shop-diary .prints button {
+  border-radius: 7px;
+  background: #f0ece3;
+  padding: 8px 12px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.tigard #shop-diary .prints button:hover {
+  background: #e9e4d6;
+}
